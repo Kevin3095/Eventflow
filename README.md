@@ -1,6 +1,6 @@
 # EventFlow
 
-Aplicación web para crear, publicar y analizar actividades. La definición funcional está en [docs/PRD.md](docs/PRD.md).
+Aplicación web para crear, publicar y analizar actividades. La definición funcional está en [docs/PRD.md](docs/PRD.md) y el progreso en [docs/SEGUIMIENTO.md](docs/SEGUIMIENTO.md).
 
 **Estado:** fase 3. Funcionan el acceso de organizadores, la gestión de eventos y la zona pública con inscripción. De la fase 4 ya se pueden consultar los inscritos; falta cancelar inscripciones y registrar la asistencia.
 
@@ -40,7 +40,7 @@ Usa solo datos ficticios. Antes de recoger datos reales hay que completar el avi
 
 ## Límite de intentos
 
-Cada dirección IP puede enviar 30 inscripciones cada 10 minutos (`lib/rate-limit.ts`). El contador está en memoria: se reinicia con la aplicación y no se comparte entre servidores. Al publicarla, el proxy debe sobrescribir `X-Forwarded-For`; si no, el límite se puede eludir.
+Cada 10 minutos se admiten 30 inscripciones por dirección IP y, en el acceso de organizadores, 30 intentos por dirección y 10 por cuenta (`lib/rate-limit.ts`). El contador está en memoria: se reinicia con la aplicación y no se comparte entre servidores. Al publicarla, el proxy debe sobrescribir `X-Forwarded-For`; si no, el límite se puede eludir.
 
 ## Pruebas
 

@@ -1,11 +1,10 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { headers } from 'next/headers';
 import { asService } from '@/lib/db';
 import type { RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
-import { allowAttempt } from '@/lib/rate-limit';
+import { allowAttempt, clientAddress } from '@/lib/rate-limit';
 
 // Las reglas viven en register_for_event(); aquí solo se traducen sus errores.
 const ERRORS: Record<string, RegistrationState> = {
@@ -19,8 +18,10 @@ const ERRORS: Record<string, RegistrationState> = {
 };
 
 export async function registerForEvent(_: RegistrationState, formData: FormData): Promise<RegistrationState> {
-  const address = (await headers()).get('x-forwarded-for') ?? 'desconocida';
-  if (!allowAttempt(address)) return { message: 'Demasiados intentos. Espera unos minutos y vuelve a probar.' };
+  // Es holgado porque en un centro muchas personas comparten la misma dirección.
+  if (!allowAttempt(`inscripcion:${await clientAddress()}`, 30)) {
+    return { message: 'Demasiados intentos. Espera unos minutos y vuelve a probar.' };
+  }
   const value = (name: string) => String(formData.get(name) ?? '').trim();
   const eventId = value('eventId');
   if (!isUuid(eventId)) return ERRORS.EVENT_NOT_FOUND;

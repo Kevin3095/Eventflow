@@ -6,7 +6,8 @@ import { loginAction } from '@/app/login/actions';
 export function LoginForm() {
   const [error, action, pending] = useActionState(loginAction, null);
   return (
-    <form className="card stack" onSubmit={(e) => {
+    // `action` evita que la contraseña acabe en la URL si se envía antes de cargar el JavaScript.
+    <form className="card stack" action={action} onSubmit={(e) => {
       e.preventDefault(); // Evita que React vacíe el formulario si hay un error.
       const data = new FormData(e.currentTarget);
       startTransition(() => action(data));

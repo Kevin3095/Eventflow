@@ -13,7 +13,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | B | Acceso de organizadores y gestión de eventos | MVP | — | PROBADO (22/12/2026) |
 | C | Zona pública e inscripción | MVP | — | PROBADO (23/12/2026) |
 | D | Consulta de inscritos: datos, búsqueda y filtro | MVP | — | PROBADO (23/12/2026) |
-| 0 | Base segura: Git, formulario de acceso y límite de intentos de acceso | MVP | Baja | PENDIENTE |
+| 0 | Base segura: Git, formulario de acceso y límite de intentos de acceso | MVP | Baja | COMPLETADO (23/12/2026) |
 | 1 | Sistema de diseño y rediseño de las pantallas actuales | MVP | Media | PENDIENTE |
 | 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV | MVP | Media | PENDIENTE |
 | 3 | Organizaciones, centros, usuarios y roles | MVP | Alta | PENDIENTE |
@@ -69,7 +69,7 @@ Resultado: 9 de 13 probados de principio a fin.
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago. Se conserva.
 - **Tablas:** `organizers`, `centers`, `events`, `registrations`, y la vista `event_stats`.
 - **Funciones:** `get_public_events`, `register_for_event`, `cancel_registration`, `set_attendance`.
-- **Pruebas:** 32 (12 de base de datos, 20 en navegador real).
+- **Pruebas:** 34 (12 de base de datos, 22 en navegador real).
 
 | Área | Archivos |
 |---|---|
@@ -80,11 +80,19 @@ Resultado: 9 de 13 probados de principio a fin.
 
 ### Errores y riesgos pendientes
 
-1. No hay control de versiones: un error no se puede deshacer. (Bloque 0)
-2. Si el formulario de acceso se envía antes de cargar el JavaScript, la contraseña puede quedar en la URL. (Bloque 0)
-3. El acceso no limita los intentos de contraseña. (Bloque 0)
+1. Git solo guarda el historial en este equipo: no protege si se estropea el disco. Falta una copia externa. (Bloque 8)
+2. Los límites de intentos están en memoria y dependen de `X-Forwarded-For`. Hay que revisarlos al publicar. (Bloque 8)
+3. Cualquiera puede bloquear durante 10 minutos el acceso de una cuenta fallando 10 veces a propósito. Es el precio de frenar ataques desde varias direcciones. (Revisar en el bloque 8)
 4. Cualquier organizador ve los datos de todos los centros. Era lo previsto en el PRD, pero no sirve para varias organizaciones. (Bloque 3)
 5. El aviso de privacidad no tiene responsable ni plazo de conservación. BLOQUEADO hasta que lo decida la organización; impide usar datos reales. (Bloque 8)
+
+### Resueltos
+
+| Fecha | Problema | Solución |
+|---|---|---|
+| 23/12/2026 | Sin control de versiones | Repositorio Git local, rama `main` |
+| 23/12/2026 | La contraseña podía quedar en la URL | El formulario se envía siempre por POST (`components/login-form.tsx`) |
+| 23/12/2026 | Intentos de contraseña ilimitados | Cada 10 minutos, 10 por cuenta y 30 por dirección (`lib/rate-limit.ts`) |
 
 ## 5. Arquitectura objetivo
 
@@ -100,18 +108,18 @@ Una sola aplicación Next.js con dos zonas y una base de datos común. Las regla
 
 ## 6. Contradicciones entre el PRD y el prompt maestro
 
-El PRD no se cambia hasta aprobar estas propuestas.
+Las cinco marcadas con ✔ se aprobaron el 23/12/2026 y están en el PRD 0.4. Las demás se confirmarán al llegar a su bloque.
 
 | Tema | PRD 0.3 | Prompt maestro | Propuesta |
 |---|---|---|---|
-| Organizaciones | Una sola | Varias e independientes | Prepararlo en el bloque 3, antes de que crezcan los datos |
-| Permisos | Todo organizador gestiona todos los centros | Roles por centro | Adoptar roles en el bloque 3 |
-| Correos | No se envían | Confirmación y avisos | Mantener la confirmación en pantalla; correo en el bloque 8 |
-| Baja del participante | Mediante el contacto | Enlace seguro | Mostrar un enlace privado al confirmar; enviarlo por correo desde el bloque 8 |
+| ✔ Organizaciones | Una sola | Varias e independientes | Prepararlo en el bloque 3, antes de que crezcan los datos |
+| ✔ Permisos | Todo organizador gestiona todos los centros | Roles por centro | Adoptar roles en el bloque 3 |
+| ✔ Correos | No se envían | Confirmación y avisos | Mantener la confirmación en pantalla; correo en el bloque 8 |
+| ✔ Baja del participante | Mediante el contacto | Enlace seguro | Mostrar un enlace privado al confirmar; enviarlo por correo desde el bloque 8 |
 | Consultar mis inscripciones | No previsto | Sí | Solo con enlace enviado al correo: escribir un correo no demuestra que sea tuyo |
 | Lista de espera, QR y Excel | Futuro | Incluidos | Lista de espera en el MVP; lo demás en segunda fase. CSV en el bloque 2 |
 | Despublicar | No permitido | Sí | Permitirlo solo si no hay inscritos |
-| Eliminar eventos | Solo borradores | Eliminar | Mantener la regla y añadir archivar, para no perder inscripciones |
+| ✔ Eliminar eventos | Solo borradores | Eliminar | Mantener la regla y añadir archivar, para no perder inscripciones |
 | Categorías | Deporte, bienestar, etc. | Deportes | Mantener la categoría y añadir el deporte |
 
 ## 7. Servicios externos y coste

@@ -5,11 +5,11 @@ import { saveOrganizer } from '../scripts/local-postgres.mjs';
 import { startApp } from './app-harness.mjs';
 
 const EMAIL = 'prueba@example.com';
-let app, BASE, admin, page, password, browserErrors, shot, button, see;
+let app, BASE, admin, browser, page, password, browserErrors, shot, button, see;
 
 before(async () => {
   app = await startApp({ name: 'panel', port: 3987, dbPort: 54988 });
-  ({ base: BASE, admin, page, browserErrors, shot, button, see } = app);
+  ({ base: BASE, admin, browser, page, browserErrors, shot, button, see } = app);
   password = await saveOrganizer(app.db, EMAIL, 'Organizador Ficticio');
 });
 after(() => app?.stop());
@@ -146,6 +146,52 @@ test('cancelar es definitivo y eliminar solo afecta a borradores', async () => {
   await button('Eliminar borrador').click();
   await see('Borrador eliminado.');
   assert.equal((await admin.query(`select 1 from public.events where name = 'Borrador temporal'`)).rowCount, 0);
+});
+
+test('el acceso funciona sin JavaScript y la contraseña no llega a la URL', async () => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const plain = await context.newPage();
+  const urls = [];
+  plain.on('request', (r) => urls.push(r.url()));
+  const enter = async (pass) => {
+    await plain.goto(`${BASE}/login`);
+    await plain.getByLabel('Correo electrónico').fill(EMAIL);
+    await plain.getByLabel('Contraseña').fill(pass);
+    await plain.getByRole('button', { name: 'Entrar' }).click();
+  };
+  await enter('clave-erronea');
+  await plain.getByText('Correo o contraseña incorrectos.').waitFor();
+  await enter(password);
+  await plain.waitForURL(`${BASE}/panel`);
+  assert.ok(!urls.some((url) => url.includes('clave-erronea') || url.includes(password)));
+  await context.close();
+});
+
+test('diez contraseñas erróneas bloquean esa cuenta, no las demás', async () => {
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  const enter = async (email, pass) => {
+    await other.getByLabel('Correo electrónico').fill(email);
+    await other.getByLabel('Contraseña').fill(pass);
+    const response = other.waitForResponse((r) => r.request().method() === 'POST');
+    await other.getByRole('button', { name: 'Entrar' }).click();
+    await (await response).finished();
+    await other.getByRole('button', { name: 'Entrar' }).waitFor(); // Mientras envía dice «Entrando…».
+  };
+  await other.goto(`${BASE}/login`);
+  const blocked = other.getByText('Demasiados intentos. Espera 10 minutos y vuelve a probar.');
+  for (let i = 0; i < 10; i++) await enter('otra@example.com', 'mal');
+  await other.getByText('Correo o contraseña incorrectos.').waitFor();
+  assert.equal(await blocked.count(), 0);
+  await enter(' OTRA@example.com ', 'mal');
+  await blocked.waitFor();
+  await context.close();
+
+  await page.goto(`${BASE}/panel`);
+  await button('Cerrar sesión').click();
+  await page.waitForURL(`${BASE}/login`);
+  await login();
+  await page.waitForURL(`${BASE}/panel`);
 });
 
 test('cerrar sesión y desactivar la cuenta quitan el acceso', async () => {

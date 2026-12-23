@@ -2,12 +2,24 @@
 
 | | |
 |---|---|
-| **Versión** | 0.3 |
-| **Fecha** | 22/12/2026 |
+| **Versión** | 0.4 |
+| **Fecha** | 23/12/2026 |
 | **Presupuesto objetivo** | 0 € |
 | **Primer contexto** | Deporte del Mes — Decathlon |
 | **Estado** | Definición funcional para prototipo |
-| **Sustituye a** | v0.2 (17/11/2026) |
+| **Sustituye a** | v0.3 (22/12/2026) |
+
+## Decisiones aprobadas el 23/12/2026
+
+Describen el objetivo. Hasta que se complete el bloque indicado en [SEGUIMIENTO.md](SEGUIMIENTO.md), la aplicación sigue como se describe en el resto del documento. Si hay contradicción, prevalece esta tabla.
+
+| Tema | Decisión | Bloque |
+|---|---|---|
+| Organizaciones | Varias organizaciones independientes, con sus datos separados | 3 |
+| Permisos | Roles por organización y centro, en lugar de que todo organizador gestione todo | 3 |
+| Correos | La confirmación sigue en pantalla; se añade el correo al publicar la aplicación | 8 |
+| Baja del participante | Enlace privado que se muestra al inscribirse | 7 |
+| Eventos publicados | No se eliminan: se archivan, para conservar las inscripciones | 5 |
 
 ## 1. Visión
 
@@ -169,6 +181,8 @@ Códigos QR, exportación a Excel, encuestas de satisfacción, notificaciones po
 - No utilizar información real sin autorización.
 
 ## 13. Fases
+
+Fases originales del prototipo. El plan vigente, por bloques, está en [SEGUIMIENTO.md](SEGUIMIENTO.md).
 
 1. Base de datos, permisos y función de inscripción, con pruebas.
 2. Acceso de organizadores y gestión de eventos.
