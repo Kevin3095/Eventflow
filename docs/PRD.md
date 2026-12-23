@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versión** | 0.4 |
+| **Versión** | 0.5 |
 | **Fecha** | 23/12/2026 |
 | **Presupuesto objetivo** | 0 € |
 | **Primer contexto** | Deporte del Mes — Decathlon |
@@ -29,15 +29,29 @@ El MVP dará servicio a una sola organización con varios centros. Los centros s
 
 ## 2. Tipos de usuarios
 
-### Organizadores
+### Personas con acceso al panel
 
 - Acceso privado mediante autenticación.
 - Crear, editar, publicar y cancelar eventos.
 - Consultar y gestionar inscripciones.
 - Controlar asistencia y consultar estadísticas.
 - Filtrar actividades por centro.
-- Todo organizador activo gestiona los eventos de todos los centros.
-- Las cuentas las crea manualmente el administrador del proyecto.
+- Cada persona tiene un rol y uno o varios centros. Las reglas se aplican en la base de datos.
+
+| Permiso | Administración general | Responsable de centro | Organizador/a | Colaborador/a |
+|---|---|---|---|---|
+| Centros | Todos | Los asignados | Los asignados | Los asignados |
+| Eventos | Todos | Todos los de sus centros | Solo los que crea | Ve los de sus centros, salvo borradores |
+| Inscritos | Todos | Los de sus centros | Los de sus eventos | Solo nombre, centro y asistencia |
+| Pasar lista | Sí | Sí | En sus eventos | Sí |
+| Añadir, corregir, cancelar y descargar | Sí | Sí | En sus eventos | No |
+| Centros, accesos y actividad | Sí | No | No | No |
+
+- La administración general es una sola persona y no se puede ceder ni quitar desde el panel.
+- Da acceso con un enlace de un solo uso, válido 7 días, con el que cada persona elige su contraseña.
+- Quitar un acceso cierra las sesiones al momento y conserva los eventos.
+- Un centro inactivo no admite eventos nuevos ni se puede elegir al inscribirse. Lo que ya tenía se conserva.
+- Queda registrado quién da accesos, descarga listas y cambia eventos, centros o inscripciones, sin datos de los participantes.
 
 ### Participantes
 
@@ -119,7 +133,10 @@ No cuentan los borradores, los eventos cancelados ni las inscripciones cancelada
 
 | Tabla | Contenido |
 |---|---|
-| `organizers` | Organizadores autorizados, vinculados a `auth.users` |
+| `organizations` | Organizaciones independientes. De momento, una |
+| `organizers` | Personas con acceso y su rol, vinculadas a `auth.users` |
+| `organizer_centers` | Centros asignados a cada persona |
+| `activity_log` | Quién hizo qué en el panel |
 | `centers` | Centros disponibles |
 | `events` | Actividades; cada una pertenece a un centro |
 | `registrations` | Inscripciones y asistencia; cada una pertenece a un evento y a un centro de trabajo |
@@ -150,7 +167,7 @@ La definición exacta está en `supabase/migrations`.
 
 ## 9. Funcionalidades futuras
 
-Códigos QR, exportación a Excel, encuestas de satisfacción, notificaciones por correo, historial personal, lista de espera, comparativas entre centros, roles avanzados y soporte para otras organizaciones.
+Códigos QR, exportación a Excel, encuestas de satisfacción, notificaciones por correo, historial personal, lista de espera, comparativas entre centros y soporte para otras organizaciones.
 
 ## 10. Arquitectura técnica
 

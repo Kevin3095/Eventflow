@@ -2,7 +2,7 @@
 
 Aplicación web para crear, publicar y analizar actividades. La definición funcional está en [docs/PRD.md](docs/PRD.md) y el progreso en [docs/SEGUIMIENTO.md](docs/SEGUIMIENTO.md).
 
-**Estado:** fase 3. Funcionan el acceso de organizadores, la gestión de eventos y la zona pública con inscripción. De la fase 4 ya se pueden consultar los inscritos; falta cancelar inscripciones y registrar la asistencia.
+**Estado:** bloques 0 a 3 terminados. Funcionan la web pública con inscripción, los eventos, los inscritos y la asistencia, y los centros y accesos por rol.
 
 Todo se ejecuta en este equipo: no necesita Docker, Supabase ni ninguna cuenta externa.
 
@@ -24,13 +24,15 @@ Abre <http://localhost:3000> para ver la zona pública; el panel está en <http:
 
 Se usa `npm.cmd` porque PowerShell puede bloquear `npm`.
 
-### Crear un organizador o cambiar su contraseña
+### Tu cuenta y las de los demás
+
+La primera cuenta es la administración general: la única que ve todos los centros. Los demás accesos se dan en el panel, en «Personas y accesos». Para generar una contraseña nueva para una cuenta que ya existe:
 
 ```
 npm.cmd run organizer -- correo@example.com "Nombre y apellidos"
 ```
 
-Genera una contraseña nueva y cierra las sesiones abiertas de esa cuenta.
+También actualiza el nombre y cierra sus sesiones abiertas. Para que tu cuenta de administración pase a usar otro correo, escribe el correo nuevo y añade `--cambiar-correo` al final.
 
 ## Datos
 

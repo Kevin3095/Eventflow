@@ -1,5 +1,6 @@
 import { requireOrganizer } from '@/lib/auth';
 import { csvCell } from '@/lib/csv';
+import { asUser } from '@/lib/db';
 import { ATTENDANCE } from '@/lib/event-options';
 import { getEvent, isUuid, listRegistrations } from '@/lib/events';
 
@@ -12,8 +13,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const organizer = await requireOrganizer();
   const { id } = await params;
   const event = isUuid(id) ? await getEvent(organizer.id, id) : null;
-  if (!event) return new Response('El evento no existe.', { status: 404 });
+  if (!event || organizer.role === 'collaborator') return new Response('El evento no existe.', { status: 404 });
 
+  // Primero se anota la descarga: si no se puede, no se entrega la lista.
+  await asUser(organizer.id, (c) => c.query('select public.log_download($1)', [id]));
   const rows = [
     ['Nombre', 'Correo', 'Centro de trabajo', 'Fecha de inscripción', 'Estado', 'Fecha de cancelación', 'Asistencia'],
     ...(await listRegistrations(organizer.id, id)).map((r) => [

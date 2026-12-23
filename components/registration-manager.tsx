@@ -5,10 +5,12 @@ import { addRegistration, cancelRegistration, setAttendance, updateRegistration 
 import { Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
 import { PersonForm } from '@/components/person-form';
-import { ATTENDANCE, plain, type Attendance, type Person } from '@/lib/event-options';
+import { ATTENDANCE, initials, plain, type Attendance, type Person } from '@/lib/event-options';
 
 type Props = {
   eventId: string; eventName: string; capacity: number; badge: ReactNode;
+  /** Solo pasar lista: sin correos, fechas, cambios ni descarga. */
+  limited: boolean;
   /** La actividad ha empezado: ya se puede marcar la asistencia. */
   started: boolean;
   /** El evento admite cambios (está publicado). */
@@ -18,11 +20,6 @@ type Props = {
 };
 type View = 'all' | Attendance | 'cancelled';
 type Side = { kind: 'add' } | { kind: 'person' | 'edit'; id: string } | null;
-
-const initials = (name: string) => {
-  const words = name.trim().split(/\s+/);
-  return [words[0], words.length > 1 ? words.at(-1) : ''].map((w) => [...(w ?? '')][0] ?? '').join('').toUpperCase();
-};
 
 function AttendanceButtons({ person, onMark }: { person: Person; onMark: (value: Attendance) => void }) {
   return (
@@ -40,7 +37,7 @@ function AttendanceButtons({ person, onMark }: { person: Person; onMark: (value:
 }
 
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
-export function RegistrationManager({ eventId, eventName, capacity, badge, started, editable, centers, people }: Props) {
+export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people }: Props) {
   const [shown, showAttendance] = useOptimistic(people, (list, change: { id: string; attendance: Attendance }) =>
     list.map((p) => (p.id === change.id ? { ...p, attendance: change.attendance } : p)));
   const [pending, startTransition] = useTransition();
@@ -65,7 +62,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, start
   const views: [View, string, number][] = [
     ['all', 'Todas', active.length],
     ...(started ? [['pending', 'Sin marcar', unmarked], ['attended', 'Asistieron', attended], ['absent', 'No asistieron', absent]] as [View, string, number][] : []),
-    ['cancelled', 'Canceladas', shown.length - active.length],
+    ...(limited ? [] : [['cancelled', 'Canceladas', shown.length - active.length]] as [View, string, number][]),
   ];
   const inView = (p: Person) => (view === 'cancelled' ? p.cancelledAt : !p.cancelledAt && (view === 'all' || p.attendance === view));
   const term = plain(search.trim());
@@ -124,10 +121,10 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, start
       <div className="heading people-heading">
         <h1>Inscritos en {eventName}</h1>
         <div className="row-actions">
-          {people.length > 0 && (
+          {!limited && people.length > 0 && (
             <a className="button secondary" href={`/panel/eventos/${eventId}/inscritos/csv`} download><Icon name="download" />Descargar lista<span className="wide-only"> (CSV)</span></a>
           )}
-          {editable && spots > 0 && (
+          {!limited && editable && spots > 0 && (
             <button className="button" type="button" onClick={(e) => open({ kind: 'add' }, e.currentTarget)}><Icon name="plus" />Añadir persona</button>
           )}
         </div>
@@ -149,7 +146,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, start
       <div className={`occupancy wide ${started ? 'wide-only' : ''}`}>
         <p><b>{active.length} de {capacity} plazas ocupadas</b></p>
         <Occupancy taken={active.length} capacity={capacity} />
-        {editable && spots === 0 && <p className="hint">Completo. Para añadir a alguien, libera una plaza.</p>}
+        {!limited && editable && spots === 0 && <p className="hint">Completo. Para añadir a alguien, libera una plaza.</p>}
       </div>
       <div aria-live="polite">
         {!pending && notice && <p className={`notice ${notice.ok ? 'ok' : 'error'}`}>{notice.text}</p>}
@@ -166,7 +163,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, start
               </div>
               <div className="columns people-filter">
                 <div className="field">
-                  <label htmlFor="buscar">Buscar por nombre o correo</label>
+                  <label htmlFor="buscar">{limited ? 'Buscar por nombre' : 'Buscar por nombre o correo'}</label>
                   <input id="buscar" type="search" autoComplete="off" value={search} onChange={(e) => setSearch(e.target.value)} />
                 </div>
                 <div className="field">
@@ -186,7 +183,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, start
                   <thead>
                     <tr>
                       <th scope="col">Persona</th><th scope="col">Centro de trabajo</th>
-                      <th scope="col">{view === 'cancelled' ? 'Cancelada' : started ? 'Asistencia' : 'Fecha de inscripción'}</th>
+                      <th scope="col">{view === 'cancelled' ? 'Cancelada' : started || limited ? 'Asistencia' : 'Fecha de inscripción'}</th>
                       <th scope="col"><span className="sr-only">Ficha</span></th>
                     </tr>
                   </thead>
@@ -196,13 +193,14 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, start
                         <td>
                           <div className="with-tile">
                             <span className="avatar" aria-hidden="true">{initials(p.fullName)}</span>
-                            <div>{p.fullName}<span className="email">{p.email}</span></div>
+                            <div>{p.fullName}{!limited && <span className="email">{p.email}</span>}</div>
                           </div>
                         </td>
                         <td>{p.centerName}</td>
                         <td>{p.cancelledAt ? <><span className="mobile-only">Cancelada: </span>{p.cancelledAt}</>
                           : canMark ? <AttendanceButtons person={p} onMark={(value) => mark(p, value)} />
                             : started ? ATTENDANCE[p.attendance]
+                              : limited ? 'Aún no ha empezado'
                               : <><span className="mobile-only">Inscripción: </span>{p.createdAt}</>}</td>
                         <td><button className="text-button" type="button" onClick={(e) => open({ kind: 'person', id: p.id }, e.currentTarget)}>
                           Ficha<span className="sr-only"> de {p.fullName}</span></button></td>
@@ -259,18 +257,18 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, start
                 )}
                 <dl>
                   <div><dt>Centro de trabajo</dt><dd>{person.centerName}</dd></div>
-                  <div><dt>Se inscribió</dt><dd>{person.createdAt}</dd></div>
+                  {!limited && <><div><dt>Se inscribió</dt><dd>{person.createdAt}</dd></div>
                   <div><dt>Estado</dt><dd>{person.cancelledAt
                     ? <><span className="badge cancelled">Cancelada</span> {person.cancelledAt}</>
-                    : <span className="badge published">Activa</span>}</dd></div>
+                    : <span className="badge published">Activa</span>}</dd></div></>}
                 </dl>
-                <section>
+                {!limited && <section>
                   <h3>Otras actividades</h3>
                   {person.others.length === 0 ? <p className="hint">No se ha apuntado a ninguna otra.</p> : (
                     <ul>{person.others.map((o) => <li key={o.id}><span>{o.name}</span><span>{o.state}</span></li>)}</ul>
                   )}
-                </section>
-                {editable && !person.cancelledAt && (
+                </section>}
+                {!limited && editable && !person.cancelledAt && (
                   <div className="row-actions">
                     <button className="button secondary" type="button" onClick={() => { setNotice(null); setSide({ kind: 'edit', id: person.id }); }}>Corregir datos</button>
                     <button className="button destructive" type="button" disabled={pending} onClick={() => setCancelling(person)}>Cancelar plaza</button>

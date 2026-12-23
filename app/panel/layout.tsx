@@ -6,7 +6,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   const organizer = await requireOrganizer();
   return (
     <div className="panel">
-      <PanelNav userName={organizer.fullName} />
+      <PanelNav userName={organizer.fullName} role={organizer.role} />
       <main className="panel-main">{children}</main>
     </div>
   );

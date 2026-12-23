@@ -16,7 +16,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 0 | Base segura: Git, formulario de acceso y límite de intentos de acceso | MVP | Baja | COMPLETADO (23/12/2026) |
 | 1 | Sistema de diseño y rediseño de las pantallas actuales. [Propuesta visual, versión 2](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
-| 3 | Centros, personas, roles y registro de actividad. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación | MVP | Alta | EN PLANIFICACIÓN |
+| 3 | Centros, personas, roles y registro de actividad. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (23/12/2026) |
 | 4 | Dashboard y estadísticas | MVP | Media | PENDIENTE |
 | 5 | Eventos completos: deporte, imagen, material, normas, duplicar, archivar | MVP | Media | PENDIENTE |
 | 6 | Web pública completa: portada, buscador, filtros, compartir, añadir al calendario | MVP | Media | PENDIENTE |
@@ -52,41 +52,44 @@ Resultado: 12 de 13 probados de principio a fin.
 | 8 Lista de espera | — | Todo | 7 | PENDIENTE |
 | 9 Notificaciones | — | Todo. Necesita servicio de correo | 8, 10 | PENDIENTE |
 | 10 Estadísticas | Cálculo por evento en la base de datos | Pantallas, comparativas, informes | 4, 11 | PENDIENTE |
-| 11 Multicentro | Eventos e inscritos por centro; filtro en panel y web | Gestión de centros, organizaciones, separación de datos | 3 | EN DESARROLLO |
-| 12 Usuarios y permisos | Acceso, sesiones, rutas protegidas, RLS, alta por comando | Roles, invitaciones, recuperar contraseña, pantalla de usuarios | 3, 8 | EN DESARROLLO |
+| 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una; comparativas | 4, sin fecha | EN DESARROLLO |
+| 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos | Enviar enlaces por correo; recuperar la contraseña sin ayuda | 8 | EN DESARROLLO |
 | 13 Instalaciones | — | Todo | 12 | PENDIENTE |
 | 14 Experiencia del participante | — | Consultar y cancelar, calendario, historial, cuenta opcional | 7, 12 | PENDIENTE |
 | 15 Valoraciones | — | Todo | 11 | PENDIENTE |
 | 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
 | 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; 360, 820 y 1024 px; etiquetas y errores accesibles | Fotos por evento (bloque 5), estados de carga, modo oscuro (sin fecha) | 5 | EN DESARROLLO |
-| 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo | Separar organizaciones, registro de acciones, copias, borrado de datos, política | 0, 3, 8 | EN DESARROLLO |
+| 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo, separación por centro y organización, registro de actividad | Copias, borrado de datos, política | 8 | EN DESARROLLO |
 | 19 Marketing | — | Todo | 13 | PENDIENTE |
-| 20 Configuración | — | Datos de la organización, deportes, centros, plantillas | 3, 10 | PENDIENTE |
+| 20 Configuración | — | Datos de la organización, deportes, plantillas | 5, 10 | PENDIENTE |
 | 21 Integraciones | Esquema compatible con Supabase | Correo, `.ics`, mapas; después Google y Outlook, pagos, API | 6, 8, 13 | PENDIENTE |
 
 ## 4. Auditoría técnica
 
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago. Se conserva.
-- **Tablas:** `organizers`, `centers`, `events`, `registrations`, y la vista `event_stats`.
-- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`.
-- **Pruebas:** 45 (14 de base de datos, 31 en navegador real).
+- **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `activity_log`, y la vista `event_stats`.
+- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`.
+- **Pruebas:** 67 (23 de base de datos, 44 en navegador real).
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
 |---|---|
 | Panel | `app/panel/`, `components/panel-nav.tsx`, `event-form.tsx`, `event-actions.tsx`, `registration-manager.tsx`, `person-form.tsx` |
 | Web pública | `app/(public)/`, `components/registration-form.tsx`, `lib/public-events.ts` |
+| Centros y accesos | `app/panel/personas/`, `centros/`, `actividad/`, `app/entrar/`, `components/access-*.tsx`, `grant-access.tsx`, `center-manager.tsx`, `lib/access.ts` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs` |
 
 ### Errores y riesgos pendientes
 
 1. Git solo guarda el historial en este equipo: no protege si se estropea el disco. Falta una copia externa. (Bloque 8)
 2. Los límites de intentos están en memoria y dependen de `X-Forwarded-For`. Hay que revisarlos al publicar. (Bloque 8)
 3. Cualquiera puede bloquear durante 10 minutos el acceso de una cuenta fallando 10 veces a propósito. Es el precio de frenar ataques desde varias direcciones. (Revisar en el bloque 8)
-4. Cualquier organizador ve los datos de todos los centros. Era lo previsto en el PRD, pero no sirve para varias organizaciones. (Bloque 3)
+4. `event_stats` se calcula con los permisos de quien consulta: a quien colabora le saldrían cero inscripciones. Ninguna pantalla la usa todavía. (Tenerlo en cuenta en el bloque 4)
 5. El aviso de privacidad no tiene responsable ni plazo de conservación. BLOQUEADO hasta que lo decida la organización; impide usar datos reales. (Bloque 8)
-6. La lista descargada (CSV) contiene datos personales y queda fuera del control de EventFlow. Quien la descarga debe custodiarla y borrarla. (Registro de descargas en el bloque 3)
+6. La lista descargada (CSV) contiene datos personales y queda fuera del control de EventFlow. Quien la descarga debe custodiarla y borrarla. Cada descarga queda anotada en «Actividad».
+7. La base de datos separa organizaciones, pero la web pública muestra juntos los eventos y centros de todas. Hoy solo hay una. (Antes de añadir una segunda)
+8. El registro de actividad no se borra nunca. Hay que decidir cuánto tiempo se conserva. (Bloque 8)
 
 ### Resueltos
 
@@ -94,15 +97,16 @@ Resultado: 12 de 13 probados de principio a fin.
 |---|---|---|
 | 23/12/2026 | Sin control de versiones | Repositorio Git local, rama `main` |
 | 23/12/2026 | La contraseña podía quedar en la URL | El formulario se envía siempre por POST (`components/login-form.tsx`) |
+| 23/12/2026 | Cualquier organizador veía los datos de todos los centros | Roles por centro, aplicados en la base de datos |
 | 23/12/2026 | Intentos de contraseña ilimitados | Cada 10 minutos, 10 por cuenta y 30 por dirección (`lib/rate-limit.ts`) |
 
 ## 5. Arquitectura objetivo
 
 Una sola aplicación Next.js con dos zonas y una base de datos común. Las reglas críticas siguen en PostgreSQL.
 
-**Datos previstos:** `organizations` → `centers` → `events` → `registrations`; `memberships` (usuario, organización, centro opcional y rol) sustituirá a `organizers`; `sports`, `waitlist` y `audit_log`. Cada tabla con datos privados quedará ligada a una organización y protegida con RLS.
+**Datos previstos:** `organizations` → `centers` → `events` → `registrations`, con `organizers` y `organizer_centers` para los accesos y `activity_log` para el registro (hechos en el bloque 3). Faltan `sports` y `waitlist`. Cada tabla con datos privados quedará ligada a una organización y protegida con RLS.
 
-**Roles:** superadministrador, administrador de organización, responsable de centro, organizador y colaborador. El participante no necesita cuenta.
+**Roles:** administración general (una sola persona), responsable de centro, organizador y colaborador. Los permisos de cada uno están en el PRD, sección 2. El participante no necesita cuenta.
 
 **Navegación del panel:** Inicio · Eventos (detalle, inscritos, asistencia) · Calendario · Participantes · Estadísticas · Centros · Usuarios · Configuración. Cada entrada aparece cuando su pantalla funcione.
 

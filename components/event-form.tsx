@@ -46,7 +46,7 @@ export function EventForm({ centers, event }: Props) {
             </select>
           ))}
           {field('centerId', 'Centro organizador', (
-            <select {...bind('centerId')}>
+            <select {...bind('centerId')} defaultValue={event?.centerId ?? (centers.length === 1 ? centers[0].id : '')}>
               <option value="" disabled>Elige un centro</option>
               {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>

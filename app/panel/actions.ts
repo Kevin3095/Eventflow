@@ -33,12 +33,14 @@ function validate(v: EventValues): FormState['errors'] {
 
 // Las reglas de fechas, capacidad y estados viven en la base de datos; aquí solo se traducen.
 function explain(error: unknown): FormState {
-  const { message = '', constraint = '' } = error as { message?: string; constraint?: string };
+  const { message = '', constraint = '', code = '' } = error as { message?: string; constraint?: string; code?: string };
   if (constraint === 'events_end_after_start') return { errors: { endsAt: 'El fin debe ser posterior al inicio.' } };
   if (constraint === 'events_deadline_before_start') {
     return { errors: { registrationDeadline: 'El límite de inscripción no puede ser posterior al inicio.' } };
   }
   if (constraint === 'events_center_id_fkey') return { errors: { centerId: 'Elige un centro de la lista.' } };
+  if (message === 'INVALID_CENTER') return { errors: { centerId: 'Este centro está desactivado. Elige otro.' } };
+  if (code === '42501') return { message: 'No tienes permiso para gestionar eventos en ese centro.' };
   if (message === 'CAPACITY_BELOW_REGISTRATIONS') {
     return { errors: { capacity: 'Ya hay más personas inscritas que esa capacidad.' } };
   }

@@ -88,18 +88,33 @@ export async function prepareDatabase(db) {
 export const hasOrganizers = (db) => withClient(db.adminUrl, async (client) =>
   (await client.query('select 1 from public.organizers limit 1')).rowCount > 0);
 
-/** Crea un organizador, o le cambia la contraseña si ya existe. Devuelve la contraseña generada. */
-export async function saveOrganizer(db, email, fullName) {
+/**
+ * Crea la administración general si aún no existe, o genera una contraseña nueva para una cuenta existente.
+ * Los demás accesos se dan desde el panel. Con `changeEmail`, la administración general pasa a usar este correo.
+ * Devuelve la contraseña generada.
+ */
+export async function saveOrganizer(db, email, fullName, changeEmail = false) {
   const password = randomBytes(9).toString('base64url');
   const hash = await hashPassword(password);
   await withClient(db.adminUrl, async (client) => {
     await client.query('begin');
-    const { rows } = await client.query(
-      `insert into auth.users (email) values (lower($1))
-       on conflict (email) do update set email = excluded.email returning id`, [email]);
-    const id = rows[0].id;
-    await client.query(`insert into public.organizers (id, full_name) values ($1, $2)
-      on conflict (id) do update set full_name = excluded.full_name, active = true`, [id, fullName]);
+    const find = async (sql, params) => (await client.query(sql, params)).rows[0]?.id;
+    const adminId = await find(`select id from public.organizers where role = 'admin'`);
+    let id = await find('select id from auth.users where email = lower($1)', [email]);
+    if (!id && adminId && !changeEmail) {
+      throw new Error('Ya hay una administración general. Da acceso a otras personas desde el panel, en «Personas y accesos».\n'
+        + 'Si lo que quieres es usar este correo para tu propia cuenta, repite el comando añadiendo --cambiar-correo al final.');
+    }
+    if (!id && adminId) {
+      id = adminId;
+      await client.query('update auth.users set email = lower($2) where id = $1', [id, email]);
+    }
+    id ??= await find('insert into auth.users (email) values (lower($1)) returning id', [email]);
+    if (adminId) await client.query('update public.organizers set full_name = $2, active = true where id = $1', [id, fullName]);
+    else {
+      await client.query(`insert into public.organizers (id, full_name, organization_id, role)
+        select $1, $2, id, 'admin' from public.organizations order by created_at limit 1`, [id, fullName]);
+    }
     await client.query(`insert into local_auth.credentials values ($1, $2)
       on conflict (user_id) do update set password_hash = excluded.password_hash`, [id, hash]);
     await client.query('delete from local_auth.sessions where user_id = $1', [id]);

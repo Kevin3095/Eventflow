@@ -11,6 +11,8 @@ import { prepareDatabase, removeLocalPostgres, startLocalPostgres } from '../scr
 const ORGANIZER = '11111111-1111-4111-8111-111111111111';
 const OUTSIDER = '22222222-2222-4222-8222-222222222222';
 const INACTIVE = '33333333-3333-4333-8333-333333333333';
+const ORG = '00000000-0000-4000-8000-00000000000a';
+const CENTER2 = '00000000-0000-4000-8000-000000000002';
 const CENTER = '00000000-0000-4000-8000-000000000001';
 
 let server, pool, dir;
@@ -61,8 +63,9 @@ before(async () => {
   pool = new pg.Pool({ connectionString: server.adminUrl, max: 25 });
   await pool.query(await readFile(new URL('../supabase/seed.sql', import.meta.url), 'utf8')); // Debe poder repetirse.
   await pool.query(`insert into auth.users (id) values ('${ORGANIZER}'), ('${OUTSIDER}'), ('${INACTIVE}');
-    insert into public.organizers (id, full_name, active) values
-      ('${ORGANIZER}', 'Organizador Ficticio', true), ('${INACTIVE}', 'Inactivo Ficticio', false);`);
+    insert into public.organizers (id, organization_id, role, full_name, active) values
+      ('${ORGANIZER}', '${ORG}', 'admin', 'Organizador Ficticio', true), ('${INACTIVE}', '${ORG}', 'manager', 'Inactivo Ficticio', false);
+    insert into public.organizer_centers values ('${INACTIVE}', '${CENTER}');`);
 });
 
 after(async () => {
@@ -211,7 +214,7 @@ test('el público no accede a datos privados ni puede inscribir directamente', a
   assert.equal(rows.find((e) => e.id.endsWith('101')).available_spots, 11);
 });
 
-test('usuarios que no son organizadores activos no ven ni modifican nada', async () => {
+test('usuarios sin acceso activo no ven ni modifican nada', async () => {
   const id = await createEvent();
   const reg = await register(id, 'a@example.com');
   for (const user of [OUTSIDER, INACTIVE]) {
@@ -234,4 +237,185 @@ test('un organizador no puede saltarse las funciones ni falsear la autoría', as
   await assert.rejects(organizer(`update public.registrations set attendance = 'attended' where id = $1`, [reg]), /permission denied/);
   await assert.rejects(organizer('select private.insert_registration($1,$2,$3,$4,true)', [id, 'A', 'b@example.com', CENTER]), /permission denied/);
   await assert.rejects(organizer('update public.events set created_by = null where id = $1', [id]), /permission denied/);
+});
+
+// ---------------------------------------------------------------------------
+// Roles y centros
+// ---------------------------------------------------------------------------
+
+const asPerson = (id) => (sql, params) => as('authenticated', id, (c) => c.query(sql, params));
+let people = 0;
+async function person(role, centers) {
+  const { rows } = await pool.query('insert into auth.users (email) values ($1) returning id', [`persona${++people}@example.com`]);
+  await organizer('select public.save_access($1,$2,$3,$4)', [rows[0].id, `Persona ${people}`, role, centers]);
+  return { id: rows[0].id, q: asPerson(rows[0].id) };
+}
+const newEvent = (q, center, status = 'published') => q(
+  `insert into public.events (center_id, name, category, location, contact, starts_at, ends_at, registration_deadline, capacity, status)
+   values ($1, 'De centro', 'deporte', 'Sala', 'eventos@example.com', now() + interval '7 days', now() + interval '8 days', now() + interval '5 days', 5, $2)
+   returning id`, [center, status]).then((r) => r.rows[0].id);
+const sees = async (q, id) => (await q('select 1 from public.events where id = $1', [id])).rowCount === 1;
+
+test('una persona responsable gestiona sus centros y no ve nada de los demás', async () => {
+  const { q } = await person('manager', [CENTER]);
+  const [mine, foreign] = [await createEvent(), await newEvent(organizer, CENTER2)];
+  const [regMine, regForeign] = [await register(mine, 'a@example.com'), await register(foreign, 'b@example.com')];
+  assert.ok(await sees(q, mine));
+  assert.ok(!(await sees(q, foreign)));
+  const { rows } = await q('select distinct center_id from public.events');
+  assert.deepEqual(rows, [{ center_id: CENTER }]);
+  assert.equal((await q('select 1 from public.registrations where id = $1', [regForeign])).rowCount, 0);
+  assert.equal((await q('select 1 from public.registrations where id = $1', [regMine])).rowCount, 1);
+
+  assert.equal((await q(`update public.events set name = 'X' where id = $1`, [foreign])).rowCount, 0);
+  await assert.rejects(q('update public.events set center_id = $2 where id = $1', [mine, CENTER2]), /row-level security/);
+  await assert.rejects(newEvent(q, CENTER2), /row-level security/);
+  for (const [sql, params] of [
+    ['select public.cancel_registration($1)', [regForeign]], ['select public.set_attendance($1, $2)', [regForeign, 'attended']],
+    ['select public.update_registration($1,$2,$3)', [regForeign, 'X', CENTER]], ['select public.add_registration($1,$2,$3,$4)', [foreign, 'X', 'x@example.com', CENTER]],
+    ['select * from public.get_attendance_list($1)', [foreign]], ['select public.log_download($1)', [foreign]],
+  ]) await assert.rejects(q(sql, params), /NOT_AUTHORIZED/, sql);
+  await q('select public.update_registration($1,$2,$3)', [regMine, 'Corregida', CENTER2]);
+  await q('select public.log_download($1)', [mine]);
+  await q('select public.cancel_registration($1)', [regMine]);
+  assert.ok(await sees(q, await newEvent(q, CENTER)));
+});
+
+test('un organizador solo gestiona los eventos que ha creado', async () => {
+  const { id, q } = await person('organizer', [CENTER]);
+  const other = await createEvent();
+  const own = await newEvent(q, CENTER, 'draft');
+  assert.deepEqual((await q('select id, created_by from public.events')).rows, [{ id: own, created_by: id }]);
+  await assert.rejects(q('select public.log_download($1)', [other]), /NOT_AUTHORIZED/);
+  await assert.rejects(q('select public.cancel_registration($1)', [await register(other, 'a@example.com')]), /NOT_AUTHORIZED/);
+  await q(`update public.events set status = 'published' where id = $1`, [own]);
+  const reg = await register(own, 'a@example.com');
+  assert.deepEqual((await q('select id from public.registrations')).rows, [{ id: reg }]);
+  // Al quitarle el centro deja de ver también lo que creó en él.
+  await organizer('select public.save_access($1,$2,$3,$4)', [id, 'Persona', 'organizer', [CENTER2]]);
+  assert.ok(!(await sees(q, own)));
+  assert.equal((await q('select 1 from public.registrations')).rowCount, 0);
+});
+
+test('quien colabora pasa lista sin ver correos ni cambiar nada más', async () => {
+  const { q } = await person('collaborator', [CENTER]);
+  const [id, draft, foreign] = [await createEvent(), await createEvent({ status: 'draft' }), await newEvent(organizer, CENTER2)];
+  const reg = await register(id, 'secreto@example.com');
+  assert.deepEqual([await sees(q, id), await sees(q, draft), await sees(q, foreign)], [true, false, false]);
+  assert.equal((await q('select * from public.registrations')).rowCount, 0);
+  const { rows } = await q('select * from public.get_attendance_list($1)', [id]);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['attendance', 'center_id', 'center_name', 'full_name', 'id']);
+  await assert.rejects(q('select * from public.get_attendance_list($1)', [draft]), /NOT_AUTHORIZED/);
+  await assert.rejects(q('select * from public.get_attendance_list($1)', [foreign]), /NOT_AUTHORIZED/);
+  assert.equal((await q(`update public.events set name = 'X'`)).rowCount, 0);
+  assert.equal((await q('delete from public.events')).rowCount, 0);
+  await assert.rejects(newEvent(q, CENTER), /row-level security/);
+  await assert.rejects(q('select public.cancel_registration($1)', [reg]), /NOT_AUTHORIZED/);
+  await assert.rejects(q('select public.add_registration($1,$2,$3,$4)', [id, 'X', 'x@example.com', CENTER]), /NOT_AUTHORIZED/);
+  await assert.rejects(q('select public.log_download($1)', [id]), /NOT_AUTHORIZED/);
+  await startEvent(id);
+  await q('select public.set_attendance($1,$2)', [reg, 'attended']);
+  await q('select public.set_attendance($1,$2)', [reg, 'absent']);
+  // Pasar lista se anota una sola vez.
+  assert.equal((await organizer(`select 1 from public.activity_log where action = 'attendance' and event_id = $1`, [id])).rowCount, 1);
+});
+
+test('solo la administración general da accesos, gestiona centros y ve la actividad', async () => {
+  const target = await person('collaborator', [CENTER]);
+  const calls = [
+    ['select public.save_access($1,$2,$3,$4)', [target.id, 'X', 'manager', [CENTER, CENTER2]]],
+    ['select public.set_access_active($1,false)', [target.id]], ['select public.authorize_access_link($1)', [target.id]],
+    ['select * from public.list_people()', []], ['select public.save_center(null,$1)', ['Pirata']], ['select public.set_center_active($1,false)', [CENTER]],
+  ];
+  for (const q of [(await person('manager', [CENTER, CENTER2])).q, target.q, asPerson(OUTSIDER), asPerson(INACTIVE)]) {
+    for (const [sql, params] of calls) await assert.rejects(q(sql, params), /NOT_AUTHORIZED/, sql);
+    assert.equal((await q('select * from public.activity_log')).rowCount, 0);
+    assert.ok((await q('select * from public.organizers')).rowCount <= 1);
+    await assert.rejects(q('select private.log($1,$2)', ['x', 'y']), /permission denied/);
+    await assert.rejects(q(`update public.organizers set role = 'admin'`), /permission denied/);
+    await assert.rejects(q('insert into public.organizer_centers values ($1,$2)', [target.id, CENTER2]), /permission denied/);
+  }
+  for (const [sql, params] of calls) await assert.rejects(anon(sql, params), /permission denied/, sql);
+  assert.ok((await organizer('select * from public.list_people()')).rows.some((p) => p.id === target.id && p.role === 'collaborator'));
+});
+
+test('no puede haber dos administraciones generales ni quitarse la única', async () => {
+  const { id } = await person('manager', [CENTER]);
+  await assert.rejects(organizer('select public.save_access($1,$2,$3,$4)', [id, 'X', 'admin', [CENTER]]), /INVALID_DATA/);
+  await assert.rejects(organizer('select public.save_access($1,$2,$3,$4)', [ORGANIZER, 'X', 'manager', [CENTER]]), /NOT_AUTHORIZED/);
+  await assert.rejects(organizer('select public.set_access_active($1,false)', [ORGANIZER]), /ACCESS_NOT_FOUND/);
+  await assert.rejects(organizer('select public.save_access($1,$2,$3,$4)', [id, 'X', 'manager', []]), /INVALID_CENTER/);
+  await assert.rejects(pool.query(`update public.organizers set role = 'admin' where id = $1`, [id]), /organizers_one_admin/);
+});
+
+test('quitar el acceso surte efecto al momento y conserva los eventos', async () => {
+  const { id, q } = await person('manager', [CENTER]);
+  const event = await newEvent(q, CENTER);
+  await organizer('select public.set_access_active($1,false)', [id]);
+  assert.ok(!(await sees(q, event)));
+  await assert.rejects(newEvent(q, CENTER), /row-level security/);
+  assert.ok(await sees(organizer, event));
+  await organizer('select public.set_access_active($1,true)', [id]);
+  assert.ok(await sees(q, event));
+});
+
+test('un centro inactivo no admite eventos nuevos y conserva los que tiene', async () => {
+  await organizer('select public.save_center(null,$1)', [' Centro Temporal ']);
+  const { id } = (await organizer(`select id from public.centers where name = 'Centro Temporal'`)).rows[0];
+  await assert.rejects(organizer('select public.save_center(null,$1)', ['centro temporal']), /CENTER_EXISTS/);
+  await assert.rejects(organizer('select public.save_center($1,$2)', [id, 'ALCOBENDAS']), /CENTER_EXISTS/);
+  await assert.rejects(organizer('select public.save_center($1,$2)', [id, ' ']), /INVALID_DATA/);
+  const event = await newEvent(organizer, id);
+  await organizer('select public.set_center_active($1,false)', [id]);
+  await assert.rejects(newEvent(organizer, id), /INVALID_CENTER/);
+  await organizer(`update public.events set name = 'Sigue editable' where id = $1`, [event]);
+  await assert.rejects(organizer('update public.events set center_id = $2 where id = $1', [await createEvent(), id]), /INVALID_CENTER/);
+});
+
+test('las organizaciones no comparten datos', async () => {
+  const [admin2, center2] = ['44444444-4444-4444-8444-444444444444', '00000000-0000-4000-8000-0000000000c2'];
+  await pool.query(`insert into auth.users (id) values ('${admin2}');
+    insert into public.organizations (id, name) values ('${OUTSIDER}', 'Otra organización');
+    insert into public.centers (id, organization_id, name) values ('${center2}', '${OUTSIDER}', 'Alcobendas');
+    insert into public.organizers (id, organization_id, role, full_name) values ('${admin2}', '${OUTSIDER}', 'admin', 'Otra Administración');`);
+  const q = asPerson(admin2);
+  const event = await newEvent(q, center2);
+  assert.deepEqual((await q('select id from public.events')).rows, [{ id: event }]);
+  assert.ok(!(await sees(organizer, event)));
+  assert.equal((await q('select * from public.registrations')).rowCount, 0);
+  assert.equal((await q('select * from public.list_people()')).rowCount, 1);
+  assert.ok((await q('select organization_id from public.activity_log')).rows.every((l) => l.organization_id === OUTSIDER));
+  const { id } = await person('manager', [CENTER]);
+  await assert.rejects(q('select public.save_access($1,$2,$3,$4)', [id, 'X', 'manager', [center2]]), /NOT_AUTHORIZED/);
+  await assert.rejects(q('select public.set_access_active($1,false)', [id]), /ACCESS_NOT_FOUND/);
+  await assert.rejects(q('select public.set_center_active($1,false)', [CENTER]), /INVALID_CENTER/);
+  await assert.rejects(organizer('select public.save_access($1,$2,$3,$4)', [id, 'X', 'manager', [center2]]), /INVALID_CENTER/);
+});
+
+test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde nada', async () => {
+  const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+  await pool.query('create database actualizacion');
+  const old = new pg.Client({ connectionString: server.adminUrl.replace(/postgres$/, 'actualizacion') });
+  await old.connect();
+  try {
+    await old.query(await read('scripts/local-setup.sql'));
+    await old.query(await read('supabase/migrations/20261222000000_initial_schema.sql'));
+    await old.query(await read('supabase/migrations/20261223000000_manage_registrations.sql'));
+    await old.query(`insert into auth.users (id) values ('${ORGANIZER}'), ('${OUTSIDER}');
+      insert into public.organizers (id, full_name, created_at) values ('${OUTSIDER}', 'Reciente', now()), ('${ORGANIZER}', 'Antigua', now() - interval '1 day');
+      insert into public.centers (id, name) values ('${CENTER}', 'Uno'), ('${CENTER2}', 'Dos');
+      insert into public.events (center_id, name, category, location, contact, starts_at, ends_at, registration_deadline, capacity)
+        values ('${CENTER}', 'Previo', 'otro', 'Sala', 'x', now() + interval '1 day', now() + interval '2 days', now(), 5);
+      insert into public.registrations (event_id, work_center_id, full_name, email) select id, '${CENTER2}', 'Ana', 'ana@example.com' from public.events;`);
+    await old.query('begin');
+    await old.query(await read('supabase/migrations/20261224000000_roles_and_centers.sql'));
+    await old.query('commit');
+    assert.deepEqual((await old.query('select full_name, role from public.organizers order by role')).rows,
+      [{ full_name: 'Antigua', role: 'admin' }, { full_name: 'Reciente', role: 'manager' }]);
+    const { rows } = await old.query(`select (select count(*)::int from public.organizer_centers) oc, (select count(*)::int from public.centers) c,
+      (select count(*)::int from public.events) e, (select count(*)::int from public.registrations) r`);
+    assert.deepEqual(rows[0], { oc: 2, c: 2, e: 1, r: 1 });
+  } finally {
+    await old.end();
+  }
 });

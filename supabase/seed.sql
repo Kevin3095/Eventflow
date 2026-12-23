@@ -1,9 +1,9 @@
 -- Datos FICTICIOS para desarrollo. No usar en producción.
 -- Se puede ejecutar más de una vez sin duplicar filas.
 
-insert into public.centers (id, name) values
-  ('00000000-0000-4000-8000-000000000001', 'San Sebastián de los Reyes'),
-  ('00000000-0000-4000-8000-000000000002', 'Alcobendas')
+insert into public.centers (id, organization_id, name) values
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-00000000000a', 'San Sebastián de los Reyes'),
+  ('00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-00000000000a', 'Alcobendas')
 on conflict do nothing;
 
 insert into public.events

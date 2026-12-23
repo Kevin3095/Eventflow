@@ -21,11 +21,33 @@ export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, 
 
 export const isEmail = (text: string) => text.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
 
+/** Roles que se pueden dar desde el panel, con lo que permite cada uno. */
+export const GRANTABLE_ROLES = {
+  manager: { label: 'Responsable de centro', can: 'Todo lo de sus centros' },
+  organizer: { label: 'Organizador/a', can: 'Solo los eventos que cree' },
+  collaborator: { label: 'Colaborador/a', can: 'Pasar lista, sin ver correos' },
+} as const;
+export type GrantableRole = keyof typeof GRANTABLE_ROLES;
+export type Role = 'admin' | GrantableRole;
+export const roleLabel = (role: Role) => (role === 'admin' ? 'Administración general' : GRANTABLE_ROLES[role].label);
+
+export const list = (items: string[]) => new Intl.ListFormat('es', { type: 'conjunction' }).format(items);
+
+/** Iniciales del nombre y del último apellido. */
+export const initials = (name: string) => {
+  const words = name.trim().split(/\s+/);
+  return [words[0], words.length > 1 ? words.at(-1) : ''].map((w) => [...(w ?? '')][0] ?? '').join('').toUpperCase();
+};
+
 export const ATTENDANCE = { pending: 'Sin registrar', attended: 'Asistió', absent: 'No asistió' } as const;
 export type Attendance = keyof typeof ATTENDANCE;
 
 export type EventStatus = keyof typeof STATUS;
-export type Center = { id: string; name: string; active: boolean };
+export type Center = {
+  id: string; name: string; active: boolean;
+  /** La persona conectada tiene acceso a este centro. */
+  mine: boolean;
+};
 export type EventValues = {
   name: string; description: string; category: string; centerId: string; location: string; contact: string;
   startsAt: string; endsAt: string; registrationDeadline: string; capacity: string;
@@ -41,3 +63,8 @@ export type Person = {
   others: { id: string; name: string; state: string }[];
 };
 export type FormState = { errors?: Partial<Record<keyof EventValues, string>>; message?: string; ok?: boolean };
+export type AccessState = {
+  errors?: Partial<Record<'fullName' | 'email' | 'role' | 'centers', string>>; message?: string; ok?: boolean;
+  /** Código del enlace recién creado. Solo se muestra una vez: en la base de datos queda su huella. */
+  token?: string;
+};

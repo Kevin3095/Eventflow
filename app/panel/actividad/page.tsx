@@ -1,0 +1,68 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ACTIVITY_LIMIT, listActivity, listPeople, type Activity } from '@/lib/access';
+import { requireAdmin } from '@/lib/auth';
+import { formatDate } from '@/lib/event-options';
+import { isUuid } from '@/lib/events';
+
+export const metadata: Metadata = { title: 'Actividad' };
+
+const ACTIONS: Record<string, (target: string | null) => string> = {
+  event_created: () => 'Creó un borrador',
+  event_published: () => 'Publicó un evento',
+  event_updated: () => 'Editó un evento',
+  event_cancelled: () => 'Canceló un evento',
+  event_deleted: () => 'Eliminó un borrador',
+  registration_added: () => 'Añadió a una persona',
+  registration_updated: () => 'Corrigió los datos de una persona',
+  registration_cancelled: () => 'Canceló una plaza',
+  attendance: () => 'Pasó lista',
+  list_downloaded: () => 'Descargó la lista de inscritos',
+  access_granted: (who) => `Dio acceso a ${who}`,
+  access_changed: (who) => `Cambió el acceso de ${who}`,
+  access_removed: (who) => `Quitó el acceso a ${who}`,
+  access_restored: (who) => `Devolvió el acceso a ${who}`,
+  link_created: (who) => `Creó un enlace nuevo para ${who}`,
+  center_created: () => 'Añadió un centro',
+  center_renamed: () => 'Cambió el nombre de un centro',
+  center_activated: () => 'Activó un centro',
+  center_deactivated: () => 'Desactivó un centro',
+};
+const describe = (a: Activity) => ACTIONS[a.action]?.(a.target) ?? a.action;
+
+export default async function ActivityPage({ searchParams }: { searchParams: Promise<{ persona?: string | string[] }> }) {
+  const admin = await requireAdmin();
+  const { persona } = await searchParams;
+  const actorId = isUuid(persona) ? persona : undefined;
+  const [people, activity] = await Promise.all([listPeople(admin.id), listActivity(admin.id, actorId)]);
+  return (
+    <>
+      <div>
+        <h1>Actividad</h1>
+        <p className="subtitle">Quién ha hecho qué en el panel. Solo la ves tú.</p>
+      </div>
+      <form className="filter" key={actorId}>
+        <div className="field">
+          <label htmlFor="persona">Persona</label>
+          <select id="persona" name="persona" defaultValue={actorId ?? ''}>
+            <option value="">Todas las personas</option>
+            {people.map((p) => <option key={p.id} value={p.id}>{p.fullName}</option>)}
+          </select>
+        </div>
+        <button className="button secondary">Filtrar</button>
+        {actorId && <Link href="/panel/actividad">Quitar filtros</Link>}
+      </form>
+      {activity.length === 0 ? <p className="card">Todavía no hay actividad.</p> : (
+        <table className="events activity">
+          <thead><tr><th scope="col">Cuándo</th><th scope="col">Quién</th><th scope="col">Qué hizo</th><th scope="col">Dónde</th></tr></thead>
+          <tbody>
+            {activity.map((a) => (
+              <tr key={a.id}><td>{formatDate.format(a.createdAt)}</td><td><b>{a.actor}</b></td><td>{describe(a)}</td><td>{a.place}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {activity.length === ACTIVITY_LIMIT && <p className="hint">Se muestran las {ACTIVITY_LIMIT} anotaciones más recientes.</p>}
+    </>
+  );
+}

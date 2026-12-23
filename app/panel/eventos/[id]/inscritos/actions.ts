@@ -8,6 +8,7 @@ import { isUuid } from '@/lib/events';
 
 // Las reglas viven en la base de datos; aquí solo se traducen sus errores.
 const ERRORS: Record<string, RegistrationState> = {
+  NOT_AUTHORIZED: { message: 'No tienes permiso para hacer este cambio.' },
   INVALID_DATA: { message: 'Revisa el nombre y el correo.' },
   INVALID_CENTER: { errors: { workCenterId: 'Elige un centro de la lista.' } },
   EVENT_NOT_FOUND: { message: 'El evento ya no existe.' },

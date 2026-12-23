@@ -7,6 +7,9 @@ const PATHS = {
   close: <path d="M5 5l10 10M15 5L5 15" />,
   download: <path d="M10 3v9M6 8.5l4 4 4-4M4 16h12" />,
   menu: <path d="M3 5h14M3 10h14M3 15h14" />,
+  key: <><circle cx="6.5" cy="13.5" r="3.5" /><path d="M9 11l8-8M14 6l2.5 2.5" /></>,
+  clock: <><circle cx="10" cy="10" r="7.5" /><path d="M10 5.5V10l3 2" /></>,
+  copy: <><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M13 7V5a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2" /></>,
   pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
 };
 

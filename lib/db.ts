@@ -14,14 +14,17 @@ export function getPool(): pg.Pool {
 
 type Work<T> = (client: pg.PoolClient) => Promise<T>;
 
-/** Consultas de un organizador: se aplican sus políticas RLS. */
+/** Consultas de quien usa el panel: se aplican sus políticas RLS. */
 export const asUser = <T>(userId: string, fn: Work<T>) => asRole('authenticated', userId, fn);
 /** Consultas de la zona pública: solo centros activos y get_public_events(). */
 export const asAnon = <T>(fn: Work<T>) => asRole('anon', '', fn);
 /** Solo para inscribir. Se salta las políticas RLS: no usar para nada más. */
 export const asService = <T>(fn: Work<T>) => asRole('service_role', '', fn);
 
-async function asRole<T>(role: 'anon' | 'authenticated' | 'service_role', userId: string, fn: Work<T>): Promise<T> {
+/** Cuentas y contraseñas (lib/auth.ts). Para lo demás, cambiar a `authenticated` dentro de la misma transacción. */
+export const asAccounts = <T>(userId: string, fn: Work<T>) => asRole('authenticator', userId, fn);
+
+async function asRole<T>(role: 'anon' | 'authenticated' | 'service_role' | 'authenticator', userId: string, fn: Work<T>): Promise<T> {
   const client = await getPool().connect();
   try {
     await client.query('begin');

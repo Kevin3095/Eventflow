@@ -13,6 +13,7 @@ export default async function EventPage({ params, searchParams }: {
   params: Promise<{ id: string }>; searchParams: Promise<{ aviso?: string }>;
 }) {
   const organizer = await requireOrganizer();
+  if (organizer.role === 'collaborator') notFound();
   const { id } = await params;
   const { aviso } = await searchParams;
   const event = isUuid(id) ? await getEvent(organizer.id, id) : null;
@@ -34,7 +35,7 @@ export default async function EventPage({ params, searchParams }: {
       <StatusBadge status={event.status} past={event.past} full={event.registrations >= Number(event.capacity)} />
       {aviso === 'creado' && <p className="notice ok" role="status">Evento creado.</p>}
       {event.status === 'cancelled' && <p className="notice">Este evento está cancelado y ya no se puede modificar.</p>}
-      <EventForm event={event} centers={centers.filter((c) => c.active || c.id === event.centerId)} />
+      <EventForm event={event} centers={centers.filter((c) => (c.active && c.mine) || c.id === event.centerId)} />
       <EventActions id={event.id} status={event.status} registrations={event.registrations} />
     </>
   );
