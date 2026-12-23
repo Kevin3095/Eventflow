@@ -19,6 +19,8 @@ export const dateParts = (date: Date) => ({ day: day.format(date), month: month.
 /** Permite encontrar «Pérez» escribiendo «perez». */
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
+export const isEmail = (text: string) => text.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
+
 export const ATTENDANCE = { pending: 'Sin registrar', attended: 'Asistió', absent: 'No asistió' } as const;
 export type Attendance = keyof typeof ATTENDANCE;
 
@@ -31,5 +33,11 @@ export type EventValues = {
 export type RegistrationValues = { fullName: string; email: string; workCenterId: string };
 export type RegistrationState = {
   errors?: Partial<Record<keyof RegistrationValues, string>>; message?: string; registeredEmail?: string;
+};
+/** Una inscripción, tal como la muestra el panel. */
+export type Person = {
+  id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;
+  createdAt: string; cancelledAt: string | null;
+  others: { id: string; name: string; state: string }[];
 };
 export type FormState = { errors?: Partial<Record<keyof EventValues, string>>; message?: string; ok?: boolean };

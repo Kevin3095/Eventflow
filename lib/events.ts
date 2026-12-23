@@ -25,19 +25,25 @@ export const listEvents = (userId: string, centerId?: string): Promise<EventRow[
     [centerId ?? null])).rows);
 
 export type Registration = {
-  id: string; fullName: string; email: string; centerName: string; attendance: Attendance;
+  id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;
   createdAt: Date; cancelledAt: Date | null;
+  /** Otras inscripciones activas con el mismo correo. */
+  others: { id: string; name: string; status: EventStatus; upcoming: boolean; attendance: Attendance }[];
 };
 
 /** Todas las inscripciones de un evento: primero las activas, por orden de llegada. */
 export const listRegistrations = (userId: string, eventId: string): Promise<Registration[]> => asUser(userId, async (c) =>
   (await c.query(
-    `select r.id, r.full_name as "fullName", r.email, c.name as "centerName", r.attendance,
-            r.created_at as "createdAt", r.cancelled_at as "cancelledAt"
+    `select r.id, r.full_name as "fullName", r.email, c.id as "centerId", c.name as "centerName", r.attendance,
+            r.created_at as "createdAt", r.cancelled_at as "cancelledAt",
+            (select coalesce(json_agg(json_build_object('id', o.id, 'name', e.name, 'status', e.status,
+                      'upcoming', e.starts_at > now(), 'attendance', o.attendance) order by e.starts_at desc), '[]')
+             from public.registrations o join public.events e on e.id = o.event_id
+             where o.email = r.email and o.event_id <> r.event_id and o.status = 'active') as others
      from public.registrations r join public.centers c on c.id = r.work_center_id
      where r.event_id = $1 order by r.status, r.created_at, r.full_name`, [eventId])).rows);
 
-export type EventDetail = EventValues & { id: string; status: EventStatus; past: boolean; registrations: number };
+export type EventDetail = EventValues & { id: string; status: EventStatus; past: boolean; started: boolean; registrations: number };
 
 // Las fechas del formulario son siempre hora de Madrid, sea cual sea la zona del equipo.
 export const getEvent = (userId: string, id: string): Promise<EventDetail | null> => asUser(userId, async (c) =>
@@ -46,7 +52,7 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
             to_char(starts_at at time zone 'Europe/Madrid', 'YYYY-MM-DD"T"HH24:MI') as "startsAt",
             to_char(ends_at at time zone 'Europe/Madrid', 'YYYY-MM-DD"T"HH24:MI') as "endsAt",
             to_char(registration_deadline at time zone 'Europe/Madrid', 'YYYY-MM-DD"T"HH24:MI') as "registrationDeadline",
-            capacity::text, ends_at < now() as past,
+            capacity::text, ends_at < now() as past, starts_at <= now() as started,
             (select count(*)::int from public.registrations r
              where r.event_id = events.id and r.status = 'active') as registrations
      from public.events where id = $1`, [id])).rows[0] ?? null);

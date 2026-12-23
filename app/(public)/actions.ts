@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { asService } from '@/lib/db';
-import type { RegistrationState } from '@/lib/event-options';
+import { isEmail, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
 import { allowAttempt, clientAddress } from '@/lib/rate-limit';
 
@@ -32,7 +32,7 @@ export async function registerForEvent(_: RegistrationState, formData: FormData)
   const errors: NonNullable<RegistrationState['errors']> = {};
   if (!fullName) errors.fullName = 'Escribe tu nombre y apellidos.';
   else if (fullName.length > 120) errors.fullName = 'Usa como máximo 120 caracteres.';
-  if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = 'Escribe un correo válido, como nombre@ejemplo.com.';
+  if (!isEmail(email)) errors.email = 'Escribe un correo válido, como nombre@ejemplo.com.';
   if (!isUuid(workCenterId)) errors.workCenterId = 'Elige tu centro de trabajo.';
   if (Object.keys(errors).length) return { errors };
 

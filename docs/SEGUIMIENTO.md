@@ -15,7 +15,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | D | Consulta de inscritos: datos, búsqueda y filtro | MVP | — | COMPLETADO (23/12/2026) |
 | 0 | Base segura: Git, formulario de acceso y límite de intentos de acceso | MVP | Baja | COMPLETADO (23/12/2026) |
 | 1 | Sistema de diseño y rediseño de las pantallas actuales. [Propuesta visual, versión 2](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
-| 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobar | MVP | Media | EN PLANIFICACIÓN |
+| 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 3 | Organizaciones, centros, usuarios y roles | MVP | Alta | PENDIENTE |
 | 4 | Dashboard y estadísticas | MVP | Media | PENDIENTE |
 | 5 | Eventos completos: deporte, imagen, material, normas, duplicar, archivar | MVP | Media | PENDIENTE |
@@ -33,10 +33,10 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | Criterio | Estado |
 |---|---|
 | 1 Acceso · 2 Crear y publicar · 3 Inscribirse · 4 Mismo correo · 5 Última plaza · 7 Inscripciones no admitidas · 8 Consultar inscritos · 11 Privacidad · 13 Móvil y escritorio | COMPLETADO |
-| 6 Cancelar libera la plaza · 9 Registrar asistencia · 10 Cálculo del 75 % | Probado en la base de datos; falta la pantalla (bloques 2 y 4) |
+| 6 Cancelar libera la plaza · 9 Registrar asistencia · 10 Cálculo del porcentaje | COMPLETADO |
 | 12 Los datos permanecen tras reiniciar | IMPLEMENTADO, sin prueba automática |
 
-Resultado: 9 de 13 probados de principio a fin.
+Resultado: 12 de 13 probados de principio a fin.
 
 ## 3. Módulos
 
@@ -44,9 +44,9 @@ Resultado: 9 de 13 probados de principio a fin.
 |---|---|---|---|---|
 | 1 Dashboard | Vista de base `event_stats` | Pantalla, KPI, gráficos, filtros, alertas | 4 | PENDIENTE |
 | 2 Eventos | Listado por estado, búsqueda, crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto | Deporte, imagen, material, normas, nivel, apertura de inscripción, duplicar, archivar, QR; después recurrentes y sesiones | 5, 11, 12 | EN DESARROLLO |
-| 3 Participantes | Listado por evento, búsqueda, filtro por centro, estado, control de duplicados | Cancelar, editar, alta manual, CSV, ficha con historial, listado general | 2 | EN DESARROLLO |
+| 3 Participantes | Listado por evento, búsqueda, filtros, ficha con otras actividades, alta manual, corregir, cancelar, CSV | Listado general de participantes | 4 | EN DESARROLLO |
 | 4 Calendario | — | Todo | 9 | PENDIENTE |
-| 5 Asistencia | Función `set_attendance` y reglas; se muestra en la lista | Marcar desde móvil, resumen, exportar; después QR y horas | 2, 11 | EN DESARROLLO |
+| 5 Asistencia | Marcar y corregir desde móvil y ordenador, resumen con porcentaje, exportar | QR y horas | 11 | EN DESARROLLO |
 | 6 Web pública | Listado, filtro por centro, plazas, página de evento, móvil | Portada, buscador, filtros por deporte y fecha, imágenes, mapa, compartir | 6 | EN DESARROLLO |
 | 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos | Campos propios, condiciones, cancelar con enlace, correo | 7, 8 | EN DESARROLLO |
 | 8 Lista de espera | — | Todo | 7 | PENDIENTE |
@@ -68,13 +68,13 @@ Resultado: 9 de 13 probados de principio a fin.
 
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago. Se conserva.
 - **Tablas:** `organizers`, `centers`, `events`, `registrations`, y la vista `event_stats`.
-- **Funciones:** `get_public_events`, `register_for_event`, `cancel_registration`, `set_attendance`.
-- **Pruebas:** 36 (12 de base de datos, 24 en navegador real).
+- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`.
+- **Pruebas:** 45 (14 de base de datos, 31 en navegador real).
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
 |---|---|
-| Panel | `app/panel/`, `components/panel-nav.tsx`, `event-form.tsx`, `event-actions.tsx`, `registration-list.tsx` |
+| Panel | `app/panel/`, `components/panel-nav.tsx`, `event-form.tsx`, `event-actions.tsx`, `registration-manager.tsx`, `person-form.tsx` |
 | Web pública | `app/(public)/`, `components/registration-form.tsx`, `lib/public-events.ts` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
 | Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs` |
@@ -86,6 +86,7 @@ Resultado: 9 de 13 probados de principio a fin.
 3. Cualquiera puede bloquear durante 10 minutos el acceso de una cuenta fallando 10 veces a propósito. Es el precio de frenar ataques desde varias direcciones. (Revisar en el bloque 8)
 4. Cualquier organizador ve los datos de todos los centros. Era lo previsto en el PRD, pero no sirve para varias organizaciones. (Bloque 3)
 5. El aviso de privacidad no tiene responsable ni plazo de conservación. BLOQUEADO hasta que lo decida la organización; impide usar datos reales. (Bloque 8)
+6. La lista descargada (CSV) contiene datos personales y queda fuera del control de EventFlow. Quien la descarga debe custodiarla y borrarla. (Registro de descargas en el bloque 3)
 
 ### Resueltos
 

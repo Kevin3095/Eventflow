@@ -3,6 +3,9 @@ const PATHS = {
   plus: <path d="M10 4v12M4 10h12" />,
   out: <path d="M8 4H4v12h12v-4M11 3h6v6M17 3l-8 8" />,
   exit: <path d="M8 4H4v12h4M8 10h9M13 6l4 4-4 4" />,
+  check: <path d="M4 10.5l4 4 8-9" />,
+  close: <path d="M5 5l10 10M15 5L5 15" />,
+  download: <path d="M10 3v9M6 8.5l4 4 4-4M4 16h12" />,
   menu: <path d="M3 5h14M3 10h14M3 15h14" />,
   pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
 };

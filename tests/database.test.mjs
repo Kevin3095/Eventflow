@@ -104,6 +104,47 @@ test('cancelar libera la plaza y permite volver a inscribirse', async () => {
   await assert.rejects(organizer('select public.cancel_registration($1)', [reg]), /REGISTRATION_NOT_FOUND/);
 });
 
+test('el alta manual ignora el plazo, pero no el aforo ni los duplicados', async () => {
+  const add = (id, email, name = 'Persona Ficticia', center = CENTER) =>
+    organizer('select public.add_registration($1,$2,$3,$4)', [id, name, email, center]);
+  const id = await createEvent({ capacity: 2, deadline: '-1 minute' });
+  await assert.rejects(register(id, 'ana@example.com'), /REGISTRATION_CLOSED/);
+  await add(id, ' ANA@example.com ');
+  await assert.rejects(add(id, 'ana@example.com'), /ALREADY_REGISTERED/);
+  await assert.rejects(add(id, 'sin-arroba'), /INVALID_DATA/);
+  await assert.rejects(add(id, 'luis@example.com', 'Luis', OUTSIDER), /INVALID_CENTER/);
+  await startEvent(id);
+  // Una plaza libre y diez altas a la vez: solo entra una.
+  const results = await Promise.allSettled(Array.from({ length: 10 }, (_, i) => add(id, `p${i}@example.com`)));
+  assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+  assert.ok(results.every((r) => r.status === 'fulfilled' || /EVENT_FULL/.test(r.reason.message)));
+  await assert.rejects(add(await createEvent({ status: 'draft' }), 'a@example.com'), /EVENT_NOT_FOUND/);
+  await organizer(`update public.events set status = 'cancelled' where id = $1`, [id]);
+  await assert.rejects(add(id, 'otra@example.com'), /EVENT_CANCELLED/);
+});
+
+test('corregir datos cambia el nombre y el centro de una inscripción activa', async () => {
+  const id = await createEvent();
+  const reg = await register(id, 'ana@example.com');
+  const update = (name, center) => organizer('select public.update_registration($1,$2,$3)', [reg, name, center]);
+  const other = (await pool.query(`select id from public.centers where name = 'Alcobendas'`)).rows[0].id;
+  await update(' Ana Corregida ', other);
+  const row = async () => (await organizer('select full_name, email, work_center_id from public.registrations where id = $1', [reg])).rows[0];
+  assert.deepEqual(await row(), { full_name: 'Ana Corregida', email: 'ana@example.com', work_center_id: other });
+  await assert.rejects(update('  ', other), /INVALID_DATA/);
+  await assert.rejects(update('Ana', OUTSIDER), /INVALID_CENTER/);
+  // Un centro inactivo se puede conservar, pero no elegir.
+  try {
+    await pool.query('update public.centers set active = false where id = any($1)', [[other, CENTER]]);
+    await update('Ana', other);
+    await assert.rejects(update('Ana', CENTER), /INVALID_CENTER/);
+  } finally {
+    await pool.query('update public.centers set active = true where id = any($1)', [[other, CENTER]]);
+  }
+  await organizer('select public.cancel_registration($1)', [reg]);
+  await assert.rejects(update('Ana', other), /REGISTRATION_NOT_FOUND/);
+});
+
 test('se rechazan borradores, cancelados, plazos vencidos y datos no válidos', async () => {
   await assert.rejects(register(await createEvent({ status: 'draft' }), 'a@example.com'), /EVENT_NOT_FOUND/);
   await assert.rejects(register(await createEvent({ deadline: '-1 minute' }), 'a@example.com'), /REGISTRATION_CLOSED/);
@@ -159,6 +200,8 @@ test('el público no accede a datos privados ni puede inscribir directamente', a
   }
   await assert.rejects(anon('select public.register_for_event($1,$2,$3,$4)', [draft, 'A', 'a@example.com', CENTER]), /permission denied/);
   await assert.rejects(anon('select public.cancel_registration($1)', [draft]), /permission denied/);
+  await assert.rejects(anon('select public.add_registration($1,$2,$3,$4)', [draft, 'A', 'a@example.com', CENTER]), /permission denied/);
+  await assert.rejects(anon('select public.update_registration($1,$2,$3)', [draft, 'A', CENTER]), /permission denied/);
   await assert.rejects(anon(`insert into public.centers (name) values ('X')`), /permission denied/);
 
   const { rows } = await anon('select * from public.get_public_events()');
@@ -178,6 +221,8 @@ test('usuarios que no son organizadores activos no ven ni modifican nada', async
     assert.equal((await q('select * from public.event_stats')).rowCount, 0);
     assert.equal((await q(`update public.events set name = 'X'`)).rowCount, 0);
     await assert.rejects(q('select public.cancel_registration($1)', [reg]), /NOT_AUTHORIZED/);
+    await assert.rejects(q('select public.add_registration($1,$2,$3,$4)', [id, 'A', 'b@example.com', CENTER]), /NOT_AUTHORIZED/);
+    await assert.rejects(q('select public.update_registration($1,$2,$3)', [reg, 'A', CENTER]), /NOT_AUTHORIZED/);
     await assert.rejects(q('select public.set_attendance($1,$2)', [reg, 'attended']), /NOT_AUTHORIZED/);
     await assert.rejects(q(`insert into public.organizers (id, full_name) values ('${OUTSIDER}', 'X')`), /permission denied/);
   }
@@ -187,5 +232,6 @@ test('un organizador no puede saltarse las funciones ni falsear la autoría', as
   const id = await createEvent();
   const reg = await register(id, 'a@example.com');
   await assert.rejects(organizer(`update public.registrations set attendance = 'attended' where id = $1`, [reg]), /permission denied/);
+  await assert.rejects(organizer('select private.insert_registration($1,$2,$3,$4,true)', [id, 'A', 'b@example.com', CENTER]), /permission denied/);
   await assert.rejects(organizer('update public.events set created_by = null where id = $1', [id]), /permission denied/);
 });

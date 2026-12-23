@@ -94,7 +94,13 @@ Resumen global: total de actividades, próximas actividades, total de inscripcio
 
 ### D. Participantes
 
-Se gestionan dentro de cada evento: consulta, búsqueda, filtro por centro de trabajo y cancelación de inscripciones por el organizador.
+Se gestionan dentro de cada evento. El organizador puede:
+
+- Consultar, buscar y filtrar la lista, y ver en la ficha las demás actividades con el mismo correo.
+- Añadir personas aunque el plazo haya terminado o la actividad haya empezado. Nunca por encima del aforo ni con un correo ya inscrito.
+- Corregir el nombre y el centro, pero no el correo, que identifica a la persona.
+- Cancelar una inscripción, siempre con confirmación.
+- Descargar la lista en CSV.
 
 ### E. Asistencia
 

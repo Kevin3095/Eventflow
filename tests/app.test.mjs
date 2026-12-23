@@ -1,6 +1,7 @@
 // Panel de organizadores, de principio a fin en un navegador real.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { saveOrganizer } from '../scripts/local-postgres.mjs';
 import { startApp } from './app-harness.mjs';
 
@@ -141,27 +142,159 @@ test('en el móvil el menú del panel se abre y se cierra al navegar', async () 
   await shot('nuevo');
 });
 
+const TORNEO = '00000000-0000-4000-8000-000000000103'; // Ya celebrado: 2 asistieron, 1 no.
+const row = (text) => page.getByRole('row').filter({ hasText: text });
+const stored = async (email, eventId = TORNEO) => (await admin.query(
+  `select r.full_name, r.status, r.attendance, c.name as center from public.registrations r
+   join public.centers c on c.id = r.work_center_id where r.email = $1 and r.event_id = $2`, [email, eventId])).rows;
+
 test('el organizador consulta, busca y filtra los inscritos', async () => {
-  const torneo = '00000000-0000-4000-8000-000000000103';
   await admin.query(`insert into public.registrations (event_id, work_center_id, full_name, email, status, cancelled_at)
-    values ($1, '00000000-0000-4000-8000-000000000001', 'Íñigo Pérez', 'baja@example.com', 'cancelled', now())`, [torneo]);
-  await page.goto(`${BASE}/panel/eventos/${torneo}`);
+    values ($1, '00000000-0000-4000-8000-000000000001', 'Íñigo Pérez', 'baja@example.com', 'cancelled', now())`, [TORNEO]);
+  await page.goto(`${BASE}/panel/eventos/${TORNEO}`);
   await page.getByRole('link', { name: 'Ver inscritos (3)' }).click();
-  await see('4 inscripciones');
-  const row = page.getByRole('row').filter({ hasText: 'tres@example.com' });
-  for (const text of ['Persona Ficticia Tres', 'Alcobendas', 'Activa', 'No asistió']) assert.match(await row.innerText(), new RegExp(text));
+  await see('3 inscripciones');
+  await see('67 %');
   await shot('inscritos');
 
+  await button('Canceladas 1').click();
   await page.getByLabel('Buscar por nombre o correo').fill('inigo perez');
   await see('1 inscripción');
   await see('baja@example.com');
-  await see('Cancelada');
-  await page.getByLabel('Buscar por nombre o correo').fill('@example');
-  await page.getByLabel('Centro de trabajo').selectOption('Alcobendas');
-  await see('2 inscripciones');
-  await page.getByLabel('Buscar por nombre o correo').fill('nadie');
+  await button('Todas 3').click();
   await see('Nadie coincide con la búsqueda.');
-  assert.ok(!page.url().includes('nadie'));
+  await page.getByLabel('Buscar por nombre o correo').fill('@example');
+  await page.getByLabel('Centro', { exact: true }).selectOption('Alcobendas');
+  await see('2 inscripciones');
+  assert.ok(!page.url().includes('example'));
+});
+
+test('la asistencia se marca, se corrige y se deja sin marcar', async () => {
+  await page.goto(`${BASE}/panel/eventos/${TORNEO}/inscritos`);
+  const attended = row('tres@example.com').getByRole('button', { name: 'Asistió', exact: true });
+  assert.equal(await attended.getAttribute('aria-pressed'), 'false');
+  await attended.click();
+  await see('Persona Ficticia Tres: asistió.');
+  await see('100 %');
+  assert.equal((await stored('tres@example.com'))[0].attendance, 'attended');
+
+  await button('Ficha de Persona Ficticia Tres').click();
+  await page.getByRole('heading', { name: 'Persona Ficticia Tres' }).waitFor();
+  await button('Dejar sin marcar').click();
+  await see('Persona Ficticia Tres: sin registrar.');
+  assert.equal((await stored('tres@example.com'))[0].attendance, 'pending');
+  await button('Cerrar').click();
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Ficha de Persona Ficticia Tres');
+  await button('Sin marcar 1').click();
+  await row('tres@example.com').getByRole('button', { name: 'No asistió' }).click();
+  await see('No queda nadie por marcar.');
+  await page.reload();
+  await see('67 %');
+});
+
+test('la ficha muestra las demás actividades de la persona', async () => {
+  await button('Ficha de Persona Ficticia Uno').click();
+  const side = page.getByRole('complementary', { name: 'Persona Ficticia Uno' });
+  await side.waitFor();
+  assert.match(await side.innerText(), /uno@example\.com[\s\S]*Activa[\s\S]*Iniciación al pádel\s+Próxima/);
+  await shot('ficha');
+});
+
+test('se añade a una persona a mano aunque el plazo haya terminado', async () => {
+  await page.goto(`${BASE}/panel/eventos/${TORNEO}/inscritos`);
+  await button('Añadir persona').click();
+  await see('Quedan 13 plazas');
+  const fill = async (name, email) => {
+    await page.getByLabel('Nombre y apellidos').fill(name);
+    await page.getByLabel('Correo electrónico').fill(email);
+    await page.getByLabel('Centro de trabajo').selectOption({ label: 'Alcobendas' });
+  };
+  await fill('Repetida', ' DOS@example.com');
+  await shot('alta');
+  await button('Añadir a la lista').click();
+  await see('Este correo ya está inscrito en el evento.');
+  assert.equal(await page.getByLabel('Nombre y apellidos').inputValue(), 'Repetida');
+
+  await fill('=SUMA(1;1)', 'formula@example.com');
+  await button('Añadir y seguir con otra').click();
+  await see('=SUMA(1;1) ya está en la lista.');
+  await see('Quedan 12 plazas');
+  assert.equal(await page.getByLabel('Nombre y apellidos').inputValue(), '');
+  await fill('Berta Ficticia', 'berta@example.com');
+  await button('Añadir a la lista').click();
+  await see('Berta Ficticia ya está en la lista.');
+  await see('5 inscripciones');
+  assert.equal(await page.getByLabel('Nombre y apellidos').count(), 0);
+  assert.deepEqual(await stored('berta@example.com'),
+    [{ full_name: 'Berta Ficticia', status: 'active', attendance: 'pending', center: 'Alcobendas' }]);
+});
+
+test('se corrigen los datos y se cancela la plaza con confirmación', async () => {
+  await button('Ficha de Berta Ficticia').click();
+  await button('Corregir datos').click();
+  assert.equal(await page.getByLabel('Correo electrónico').count(), 0);
+  await page.getByLabel('Nombre y apellidos').fill('Berta Corregida');
+  await page.getByLabel('Centro de trabajo').selectOption({ label: 'San Sebastián de los Reyes' });
+  await button('Guardar cambios').click();
+  await see('Datos corregidos.');
+  await page.getByRole('heading', { name: 'Berta Corregida' }).waitFor();
+  assert.equal((await stored('berta@example.com'))[0].center, 'San Sebastián de los Reyes');
+
+  await button('Cancelar plaza').click();
+  await page.getByRole('dialog').waitFor();
+  await shot('confirmar');
+  await button('No, volver').click();
+  assert.equal((await stored('berta@example.com'))[0].status, 'active');
+  await button('Cancelar plaza').click();
+  await button('Sí, cancelar la plaza').click();
+  await see('Plaza de Berta Corregida cancelada.');
+  await button('Canceladas 2').waitFor();
+  assert.equal((await stored('berta@example.com'))[0].status, 'cancelled');
+  await see('4 inscripciones');
+});
+
+test('la lista se descarga en CSV, solo con sesión y sin fórmulas activas', async () => {
+  const download = page.waitForEvent('download');
+  await page.getByRole('link', { name: 'Descargar lista (CSV)' }).click();
+  const file = await download;
+  assert.equal(file.suggestedFilename(), 'inscritos-torneo-de-badminton.csv');
+  const text = await readFile(await file.path(), 'utf8');
+  const lines = text.trimEnd().split('\r\n');
+  assert.equal(lines[0], '\uFEFFNombre;Correo;Centro de trabajo;Fecha de inscripción;Estado;Fecha de cancelación;Asistencia');
+  assert.equal(lines.length, 7);
+  assert.match(text, /\nPersona Ficticia Dos;dos@example\.com;Alcobendas;\d\d\/\d\d\/\d{4} \d\d:\d\d;Activa;;Asistió\r/);
+  assert.match(text, /\n"'=SUMA\(1;1\)";formula@example\.com;/);
+  assert.match(text, /\nBerta Corregida;[^\r]*;Cancelada;\d\d\/[^;]*;\r/);
+
+  const anonymous = await fetch(`${BASE}/panel/eventos/${TORNEO}/inscritos/csv`, { redirect: 'manual' });
+  assert.equal(anonymous.status, 307);
+  assert.ok(!(await anonymous.text()).includes('example.com'));
+});
+
+test('antes de empezar no se puede marcar la asistencia', async () => {
+  await page.goto(`${eventUrl}/inscritos`);
+  await see('Completo. Para añadir a alguien, libera una plaza.');
+  assert.equal(await button('Añadir persona').count(), 0);
+  assert.equal(await button('Asistió').count(), 0);
+  await row('p1@example.com').getByRole('button', { name: 'Ficha' }).click();
+  await see('Se marca cuando empiece la actividad.');
+});
+
+test('en el móvil se empieza por quien falta por marcar', async () => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`${BASE}/panel/eventos/${TORNEO}/inscritos`);
+  await see('1 inscripción');
+  assert.equal(await button('Sin marcar 1').getAttribute('aria-pressed'), 'true');
+  await shot('movil-pasar-lista');
+  await button('Ficha de =SUMA(1;1)').click();
+  await page.getByRole('heading', { name: '=SUMA(1;1)' }).waitFor();
+  assert.ok(!(await page.getByLabel('Buscar por nombre o correo').isVisible()));
+  await shot('movil-ficha');
+  await button('Cancelar plaza').click();
+  await shot('movil-confirmar');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await button('No, volver').click();
+  await page.setViewportSize({ width: 1280, height: 900 });
   await app.fits('ancho-inscritos', page.url());
 });
 
