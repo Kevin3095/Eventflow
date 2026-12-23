@@ -17,7 +17,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 1 | Sistema de diseño y rediseño de las pantallas actuales. [Propuesta visual, versión 2](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 3 | Centros, personas, roles y registro de actividad. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (23/12/2026) |
-| 4 | Dashboard y estadísticas | MVP | Media | PENDIENTE |
+| 4 | Inicio, estadísticas y participantes. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación | MVP | Media | EN PLANIFICACIÓN |
 | 5 | Eventos completos: deporte, imagen, material, normas, duplicar, archivar | MVP | Media | PENDIENTE |
 | 6 | Web pública completa: portada, buscador, filtros, compartir, añadir al calendario | MVP | Media | PENDIENTE |
 | 7 | Cancelación por el participante y lista de espera | MVP | Alta | PENDIENTE |
