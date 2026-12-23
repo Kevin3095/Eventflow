@@ -1,0 +1,178 @@
+# EventFlow · Documento maestro (PRD)
+
+| | |
+|---|---|
+| **Versión** | 0.3 |
+| **Fecha** | 22/12/2026 |
+| **Presupuesto objetivo** | 0 € |
+| **Primer contexto** | Deporte del Mes — Decathlon |
+| **Estado** | Definición funcional para prototipo |
+| **Sustituye a** | v0.2 (17/11/2026) |
+
+## 1. Visión
+
+EventFlow es una aplicación web para crear, organizar, publicar y analizar actividades y eventos. Comenzará resolviendo las necesidades de Deporte del Mes.
+
+El MVP dará servicio a una sola organización con varios centros. Los centros son datos configurables, no valores fijos en el código. El soporte para varias organizaciones queda fuera del MVP.
+
+## 2. Tipos de usuarios
+
+### Organizadores
+
+- Acceso privado mediante autenticación.
+- Crear, editar, publicar y cancelar eventos.
+- Consultar y gestionar inscripciones.
+- Controlar asistencia y consultar estadísticas.
+- Filtrar actividades por centro.
+- Todo organizador activo gestiona los eventos de todos los centros.
+- Las cuentas las crea manualmente el administrador del proyecto.
+
+### Participantes
+
+- Acceso público sin cuenta.
+- Consultar actividades, detalles y plazas disponibles.
+- Inscribirse mediante formulario.
+- Recibir la confirmación en pantalla. No se envían correos.
+- Para darse de baja, usar el contacto que figura en el evento.
+
+## 3. Gestión multicentro
+
+Cada evento pertenece a un centro organizador. Centros iniciales de prueba: San Sebastián de los Reyes y Alcobendas.
+
+Cualquier participante puede inscribirse en actividades de cualquier centro. Se distinguen el centro organizador del evento y el centro de trabajo del participante. Ambos se eligen de la misma lista de centros.
+
+## 4. Identificación de participantes
+
+- El correo electrónico identifica la inscripción. No se requiere cuenta.
+- Se guarda sin espacios exteriores y en minúsculas.
+- Solo puede existir una inscripción **activa** por correo y evento. Tras una cancelación se permite volver a inscribirse.
+- El correo no se verifica. Es una limitación aceptada del MVP.
+
+## 5. Módulos del MVP
+
+### A. Dashboard
+
+Resumen global: total de actividades, próximas actividades, total de inscripciones, porcentaje de asistencia y gráfico sencillo de participación.
+
+### B. Eventos
+
+**Campos:** identificador, nombre, descripción, categoría, centro organizador, ubicación, contacto (preferiblemente un buzón genérico), inicio, fin, límite de inscripción, capacidad y estado.
+
+**Categorías:** deporte, bienestar, formación, social y otro.
+
+**Reglas:**
+
+- Transiciones permitidas: borrador → publicado → cancelado. Un evento cancelado no se reactiva.
+- Solo pueden eliminarse los borradores.
+- El fin es posterior al inicio y el límite de inscripción no es posterior al inicio.
+- La capacidad es un entero mayor que 0 y no puede reducirse por debajo de las inscripciones activas.
+- Un evento es pasado al superar su hora de fin. Las horas se muestran en Europe/Madrid.
+- Los eventos cancelados siguen visibles al público con la etiqueta «Cancelado».
+
+### C. Inscripciones
+
+**Datos solicitados:** nombre y apellidos, correo electrónico, centro de trabajo y evento.
+
+**Reglas:**
+
+- Solo en eventos publicados, dentro de plazo y con plazas.
+- Estados: activa y cancelada. Cancelar libera la plaza.
+- Se aplica un límite básico de intentos para evitar abusos.
+- Mensajes diferenciados: plazo cerrado, evento completo, evento cancelado y correo ya inscrito.
+
+### D. Participantes
+
+Se gestionan dentro de cada evento: consulta, búsqueda, filtro por centro de trabajo y cancelación de inscripciones por el organizador.
+
+### E. Asistencia
+
+- Valores: sin registrar (por defecto), asistió y no asistió.
+- Se registra y corrige en inscripciones activas, desde el inicio del evento.
+- **% de asistencia = asistieron ÷ (asistieron + no asistieron) × 100.**
+- Se muestra aparte cuántas inscripciones quedan sin registrar. Si no hay registros se muestra «—», no 0 %.
+
+### F. Estadísticas
+
+Detalle por actividad: inscripciones, asistencia real y porcentaje. Participación por centro de trabajo.
+
+No cuentan los borradores, los eventos cancelados ni las inscripciones canceladas.
+
+## 6. Base de datos
+
+| Tabla | Contenido |
+|---|---|
+| `organizers` | Organizadores autorizados, vinculados a `auth.users` |
+| `centers` | Centros disponibles |
+| `events` | Actividades; cada una pertenece a un centro |
+| `registrations` | Inscripciones y asistencia; cada una pertenece a un evento y a un centro de trabajo |
+
+- Unicidad de evento y correo entre las inscripciones activas.
+- La inscripción se realiza en una función de PostgreSQL que bloquea el evento, valida e inserta, para no superar nunca la capacidad.
+- Fechas, estados y capacidad se validan en la base de datos.
+
+La definición exacta está en `supabase/migrations`.
+
+## 7. Diseño
+
+- Interfaz moderna, profesional y minimalista, en español.
+- Adaptación a móvil y ordenador, con navegación sencilla.
+- Panel administrativo diferenciado del espacio público.
+- Accesibilidad (objetivo: WCAG 2.2 AA) y mensajes de error comprensibles.
+
+## 8. Seguridad y privacidad
+
+- Autenticación obligatoria para organizadores, sin registro público.
+- Seguridad a nivel de fila (RLS) en todas las tablas.
+- El público solo accede a los centros activos y a los eventos publicados o cancelados. De las inscripciones solo conoce el número de plazas libres.
+- Las inscripciones se validan y envían desde el servidor. Las credenciales de la base de datos nunca llegan al navegador.
+- El formulario informa del responsable, la finalidad, la conservación y los derechos.
+- Solo se recoge la información necesaria.
+
+**Condición de privacidad:** durante las pruebas se usan datos ficticios. No se utilizarán datos reales sin autorización y revisión de la organización responsable, que fijará también el plazo de conservación y el procedimiento de borrado.
+
+## 9. Funcionalidades futuras
+
+Códigos QR, exportación a Excel, encuestas de satisfacción, notificaciones por correo, historial personal, lista de espera, comparativas entre centros, roles avanzados y soporte para otras organizaciones.
+
+## 10. Arquitectura técnica
+
+- **Next.js:** aplicación web.
+- **Prototipo en local:** PostgreSQL y acceso de organizadores en el propio equipo, sin servicios externos.
+- **Supabase:** opción prevista para publicar la aplicación. El esquema de la base de datos es compatible.
+- **GitHub:** control de versiones.
+- **VS Code:** entorno de desarrollo.
+- **Canva:** recursos gráficos.
+- **Alojamiento:** aplazado mientras el prototipo sea local. Antes de elegir, comprobar que el plan gratuito permite el uso previsto y cómo se resuelven las copias de seguridad.
+
+## 11. Criterios de aceptación
+
+1. Un organizador inicia sesión; un usuario sin sesión no puede abrir el panel.
+2. Un organizador crea un evento, elige centro y lo publica, y aparece en la zona pública.
+3. Un participante se inscribe y ve la confirmación en pantalla.
+4. ` Ana@Test.com ` y `ana@test.com` se detectan como el mismo correo.
+5. Con una plaza libre y dos inscripciones simultáneas, solo se acepta una.
+6. Cancelar una inscripción libera la plaza y permite volver a inscribirse.
+7. No se admiten inscripciones en borradores, eventos cancelados o con el plazo vencido.
+8. El organizador consulta, busca y filtra los inscritos.
+9. El organizador registra y corrige la asistencia.
+10. Con 10 inscritos, 6 asistentes, 2 ausentes y 2 sin registrar, la asistencia es del 75 %.
+11. Una petición anónima a las inscripciones no devuelve datos.
+12. Los datos permanecen tras cerrar sesión y reiniciar la aplicación.
+13. Las funciones principales se pueden usar a 360 px y a 1280 px de ancho.
+
+## 12. Principios de desarrollo
+
+- Construcción progresiva y prioridad a la funcionalidad.
+- Diseño profesional desde el inicio.
+- Código documentado y pruebas antes de incorporar funcionalidades.
+- No pagar por herramientas durante el prototipo.
+- No utilizar información real sin autorización.
+
+## 13. Fases
+
+1. Base de datos, permisos y función de inscripción, con pruebas.
+2. Acceso de organizadores y gestión de eventos.
+3. Zona pública e inscripción.
+4. Inscritos y asistencia.
+5. Dashboard y estadísticas.
+6. Accesibilidad, móvil y despliegue.

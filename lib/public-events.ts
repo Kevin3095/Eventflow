@@ -1,0 +1,40 @@
+import { connection } from 'next/server';
+import { cache } from 'react';
+import { asAnon } from './db';
+import type { CATEGORIES } from './event-options';
+
+export type PublicEvent = {
+  id: string; name: string; description: string; category: keyof typeof CATEGORIES; centerName: string;
+  location: string; contact: string; startsAt: Date; endsAt: Date; registrationDeadline: Date;
+  spots: number; availability: Availability;
+};
+export type Availability = 'open' | 'full' | 'closed' | 'past' | 'cancelled';
+
+const SELECT = `
+  select id, name, description, category, center_name as "centerName", location, contact,
+         starts_at as "startsAt", ends_at as "endsAt", registration_deadline as "registrationDeadline",
+         available_spots as spots,
+         case when status = 'cancelled' then 'cancelled'
+              when ends_at < now() then 'past'
+              when registration_deadline < now() then 'closed'
+              when available_spots <= 0 then 'full'
+              else 'open' end as availability
+  from public.get_public_events()`;
+
+export async function listActiveCenters(): Promise<{ id: string; name: string }[]> {
+  await connection();
+  return asAnon(async (c) => (await c.query('select id, name from public.centers where active order by name')).rows);
+}
+
+/** Actividades que aún no han terminado, incluidas las canceladas. */
+export async function listPublicEvents(centerId?: string): Promise<PublicEvent[]> {
+  await connection();
+  return asAnon(async (c) => (await c.query(
+    `${SELECT} where ends_at >= now() and ($1::uuid is null or center_id = $1) order by starts_at, name`,
+    [centerId ?? null])).rows);
+}
+
+export const getPublicEvent = cache(async (id: string): Promise<PublicEvent | null> => {
+  await connection(); // Las plazas y los plazos cambian: nunca se sirve una copia guardada.
+  return asAnon(async (c) => (await c.query(`${SELECT} where id = $1`, [id])).rows[0] ?? null);
+});

@@ -1,0 +1,127 @@
+# EventFlow · Seguimiento del desarrollo
+
+Actualizado: 23/12/2026. Se actualiza al terminar cada bloque.
+
+**Estados:** PENDIENTE · EN PLANIFICACIÓN · EN DESARROLLO · IMPLEMENTADO · PROBADO · COMPLETADO · BLOQUEADO.
+Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su aspecto en móvil, tableta y escritorio con el diseño definitivo. Por eso lo ya hecho figura como PROBADO: le falta el diseño del bloque 1.
+
+## 1. Progreso por bloques
+
+| Bloque | Contenido | Fase | Complejidad | Estado |
+|---|---|---|---|---|
+| A | Base de datos, permisos e inscripción segura | MVP | — | PROBADO (22/12/2026) |
+| B | Acceso de organizadores y gestión de eventos | MVP | — | PROBADO (22/12/2026) |
+| C | Zona pública e inscripción | MVP | — | PROBADO (23/12/2026) |
+| D | Consulta de inscritos: datos, búsqueda y filtro | MVP | — | PROBADO (23/12/2026) |
+| 0 | Base segura: Git, formulario de acceso y límite de intentos de acceso | MVP | Baja | PENDIENTE |
+| 1 | Sistema de diseño y rediseño de las pantallas actuales | MVP | Media | PENDIENTE |
+| 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV | MVP | Media | PENDIENTE |
+| 3 | Organizaciones, centros, usuarios y roles | MVP | Alta | PENDIENTE |
+| 4 | Dashboard y estadísticas | MVP | Media | PENDIENTE |
+| 5 | Eventos completos: deporte, imagen, material, normas, duplicar, archivar | MVP | Media | PENDIENTE |
+| 6 | Web pública completa: portada, buscador, filtros, compartir, añadir al calendario | MVP | Media | PENDIENTE |
+| 7 | Cancelación por el participante y lista de espera | MVP | Alta | PENDIENTE |
+| 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias | MVP | Alta | PENDIENTE |
+| 9 | Calendario del panel | Segunda fase | Alta | PENDIENTE |
+| 10 | Notificaciones, plantillas y recordatorios | Segunda fase | Media | PENDIENTE |
+| 11 | QR de asistencia, valoraciones e informes PDF/Excel | Segunda fase | Media | PENDIENTE |
+| 12 | Instalaciones, eventos recurrentes, cuenta de participante | Avanzada | Alta | PENDIENTE |
+| 13 | IA, pagos, API, webhooks, marca por organización, marketing | Premium | Alta | PENDIENTE |
+
+## 2. Criterios de aceptación del PRD
+
+| Criterio | Estado |
+|---|---|
+| 1 Acceso · 2 Crear y publicar · 3 Inscribirse · 4 Mismo correo · 5 Última plaza · 7 Inscripciones no admitidas · 8 Consultar inscritos · 11 Privacidad · 13 Móvil y escritorio | PROBADO |
+| 6 Cancelar libera la plaza · 9 Registrar asistencia · 10 Cálculo del 75 % | Probado en la base de datos; falta la pantalla (bloques 2 y 4) |
+| 12 Los datos permanecen tras reiniciar | IMPLEMENTADO, sin prueba automática |
+
+Resultado: 9 de 13 probados de principio a fin.
+
+## 3. Módulos
+
+| Módulo | Hecho | Falta | Bloque | Estado |
+|---|---|---|---|---|
+| 1 Dashboard | Vista de base `event_stats` | Pantalla, KPI, gráficos, filtros, alertas | 4 | PENDIENTE |
+| 2 Eventos | Crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto | Deporte, imagen, material, normas, nivel, apertura de inscripción, duplicar, archivar, QR; después recurrentes y sesiones | 5, 11, 12 | EN DESARROLLO |
+| 3 Participantes | Listado por evento, búsqueda, filtro por centro, estado, control de duplicados | Cancelar, editar, alta manual, CSV, ficha con historial, listado general | 2 | EN DESARROLLO |
+| 4 Calendario | — | Todo | 9 | PENDIENTE |
+| 5 Asistencia | Función `set_attendance` y reglas; se muestra en la lista | Marcar desde móvil, resumen, exportar; después QR y horas | 2, 11 | EN DESARROLLO |
+| 6 Web pública | Listado, filtro por centro, plazas, página de evento, móvil | Portada, buscador, filtros por deporte y fecha, imágenes, mapa, compartir | 6 | EN DESARROLLO |
+| 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos | Campos propios, condiciones, cancelar con enlace, correo | 7, 8 | EN DESARROLLO |
+| 8 Lista de espera | — | Todo | 7 | PENDIENTE |
+| 9 Notificaciones | — | Todo. Necesita servicio de correo | 8, 10 | PENDIENTE |
+| 10 Estadísticas | Cálculo por evento en la base de datos | Pantallas, comparativas, informes | 4, 11 | PENDIENTE |
+| 11 Multicentro | Eventos e inscritos por centro; filtro en panel y web | Gestión de centros, organizaciones, separación de datos | 3 | EN DESARROLLO |
+| 12 Usuarios y permisos | Acceso, sesiones, rutas protegidas, RLS, alta por comando | Roles, invitaciones, recuperar contraseña, pantalla de usuarios | 3, 8 | EN DESARROLLO |
+| 13 Instalaciones | — | Todo | 12 | PENDIENTE |
+| 14 Experiencia del participante | — | Consultar y cancelar, calendario, historial, cuenta opcional | 7, 12 | PENDIENTE |
+| 15 Valoraciones | — | Todo | 11 | PENDIENTE |
+| 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
+| 17 Diseño y accesibilidad | Turquesa y azul oscuro, 360 px, etiquetas y errores accesibles | Sistema de diseño, menú lateral, iconos, modo oscuro, estados de carga, tableta | 1 | EN DESARROLLO |
+| 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo | Separar organizaciones, registro de acciones, copias, borrado de datos, política | 0, 3, 8 | EN DESARROLLO |
+| 19 Marketing | — | Todo | 13 | PENDIENTE |
+| 20 Configuración | — | Datos de la organización, deportes, centros, plantillas | 3, 10 | PENDIENTE |
+| 21 Integraciones | Esquema compatible con Supabase | Correo, `.ics`, mapas; después Google y Outlook, pagos, API | 6, 8, 13 | PENDIENTE |
+
+## 4. Auditoría técnica
+
+- **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago. Se conserva.
+- **Tablas:** `organizers`, `centers`, `events`, `registrations`, y la vista `event_stats`.
+- **Funciones:** `get_public_events`, `register_for_event`, `cancel_registration`, `set_attendance`.
+- **Pruebas:** 32 (12 de base de datos, 20 en navegador real).
+
+| Área | Archivos |
+|---|---|
+| Panel | `app/panel/`, `components/event-form.tsx`, `event-actions.tsx`, `registration-list.tsx` |
+| Web pública | `app/(public)/`, `components/registration-form.tsx`, `lib/public-events.ts` |
+| Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs` |
+
+### Errores y riesgos pendientes
+
+1. No hay control de versiones: un error no se puede deshacer. (Bloque 0)
+2. Si el formulario de acceso se envía antes de cargar el JavaScript, la contraseña puede quedar en la URL. (Bloque 0)
+3. El acceso no limita los intentos de contraseña. (Bloque 0)
+4. Cualquier organizador ve los datos de todos los centros. Era lo previsto en el PRD, pero no sirve para varias organizaciones. (Bloque 3)
+5. El aviso de privacidad no tiene responsable ni plazo de conservación. BLOQUEADO hasta que lo decida la organización; impide usar datos reales. (Bloque 8)
+
+## 5. Arquitectura objetivo
+
+Una sola aplicación Next.js con dos zonas y una base de datos común. Las reglas críticas siguen en PostgreSQL.
+
+**Datos previstos:** `organizations` → `centers` → `events` → `registrations`; `memberships` (usuario, organización, centro opcional y rol) sustituirá a `organizers`; `sports`, `waitlist` y `audit_log`. Cada tabla con datos privados quedará ligada a una organización y protegida con RLS.
+
+**Roles:** superadministrador, administrador de organización, responsable de centro, organizador y colaborador. El participante no necesita cuenta.
+
+**Navegación del panel:** Inicio · Eventos (detalle, inscritos, asistencia) · Calendario · Participantes · Estadísticas · Centros · Usuarios · Configuración. Cada entrada aparece cuando su pantalla funcione.
+
+**Navegación pública:** Inicio · Actividades · Evento e inscripción · Mi inscripción · Cómo funciona y contacto.
+
+## 6. Contradicciones entre el PRD y el prompt maestro
+
+El PRD no se cambia hasta aprobar estas propuestas.
+
+| Tema | PRD 0.3 | Prompt maestro | Propuesta |
+|---|---|---|---|
+| Organizaciones | Una sola | Varias e independientes | Prepararlo en el bloque 3, antes de que crezcan los datos |
+| Permisos | Todo organizador gestiona todos los centros | Roles por centro | Adoptar roles en el bloque 3 |
+| Correos | No se envían | Confirmación y avisos | Mantener la confirmación en pantalla; correo en el bloque 8 |
+| Baja del participante | Mediante el contacto | Enlace seguro | Mostrar un enlace privado al confirmar; enviarlo por correo desde el bloque 8 |
+| Consultar mis inscripciones | No previsto | Sí | Solo con enlace enviado al correo: escribir un correo no demuestra que sea tuyo |
+| Lista de espera, QR y Excel | Futuro | Incluidos | Lista de espera en el MVP; lo demás en segunda fase. CSV en el bloque 2 |
+| Despublicar | No permitido | Sí | Permitirlo solo si no hay inscritos |
+| Eliminar eventos | Solo borradores | Eliminar | Mantener la regla y añadir archivar, para no perder inscripciones |
+| Categorías | Deporte, bienestar, etc. | Deportes | Mantener la categoría y añadir el deporte |
+
+## 7. Servicios externos y coste
+
+| Necesidad | Coste |
+|---|---|
+| Compartir por WhatsApp, enlace a mapas y archivo `.ics` | Gratis: son enlaces y archivos |
+| Alojamiento, Supabase y correo | Hay planes gratuitos con límites. Comprobar condiciones y uso comercial en el bloque 8 |
+| WhatsApp automático, IA y pagos | Tienen coste. No se harán sin autorización |
+
+## 8. Método por bloque
+
+Propuesta visual → aprobación → desarrollo → pruebas → revisión en móvil, tableta y escritorio → actualización de este documento y esquema de progreso.

@@ -1,0 +1,169 @@
+// Panel de organizadores, de principio a fin en un navegador real.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { saveOrganizer } from '../scripts/local-postgres.mjs';
+import { startApp } from './app-harness.mjs';
+
+const EMAIL = 'prueba@example.com';
+let app, BASE, admin, page, password, browserErrors, shot, button, see;
+
+before(async () => {
+  app = await startApp({ name: 'panel', port: 3987, dbPort: 54988 });
+  ({ base: BASE, admin, page, browserErrors, shot, button, see } = app);
+  password = await saveOrganizer(app.db, EMAIL, 'Organizador Ficticio');
+});
+after(() => app?.stop());
+
+async function login(pass = password) {
+  await page.goto(`${BASE}/login`);
+  await page.getByLabel('Correo electrónico').fill(EMAIL);
+  await page.getByLabel('Contraseña').fill(pass);
+  await button('Entrar').click();
+}
+async function fillEvent(name) {
+  await page.goto(`${BASE}/panel/eventos/nuevo`);
+  await page.getByLabel('Nombre').fill(name);
+  await page.getByLabel('Categoría').selectOption('deporte');
+  await page.getByLabel('Centro organizador').selectOption({ label: 'Alcobendas' });
+  await page.getByLabel('Ubicación').fill('Polideportivo');
+  await page.getByLabel('Contacto').fill('eventos@example.com');
+  await page.getByLabel('Inicio').fill('2030-07-10T10:00');
+  await page.getByLabel('Fin', { exact: true }).fill('2030-07-10T12:00');
+  await page.getByLabel('Límite de inscripción').fill('2030-07-09T20:00');
+  await page.getByLabel('Capacidad').fill('5');
+}
+
+test('el panel exige iniciar sesión', async () => {
+  for (const path of ['/panel', '/panel/eventos/nuevo', '/panel/eventos/00000000-0000-4000-8000-000000000101',
+    '/panel/eventos/00000000-0000-4000-8000-000000000101/inscritos']) {
+    await page.goto(BASE + path);
+    await page.waitForURL(`${BASE}/login`);
+  }
+  await login('incorrecta');
+  await see('Correo o contraseña incorrectos.');
+  assert.equal(await page.getByLabel('Correo electrónico').inputValue(), EMAIL);
+  await shot('login');
+  await login();
+  await page.waitForURL(`${BASE}/panel`);
+  await see('Iniciación al pádel');
+  await shot('lista');
+});
+
+let eventUrl;
+test('un error de fechas se explica y conserva lo escrito', async () => {
+  await fillEvent('Yoga al aire libre');
+  await page.getByLabel('Fin', { exact: true }).fill('2030-07-10T09:00');
+  await button('Guardar borrador').click();
+  await see('El fin debe ser posterior al inicio.');
+  assert.equal(await page.getByLabel('Nombre').inputValue(), 'Yoga al aire libre');
+  assert.equal(await page.getByLabel('Categoría').inputValue(), 'deporte');
+  await shot('error');
+  await page.getByLabel('Fin', { exact: true }).fill('2030-07-10T12:00');
+  await button('Guardar borrador').click();
+  await see('Evento creado.');
+  await see('Borrador');
+  eventUrl = page.url().split('?')[0];
+});
+
+test('publicar hace visible el evento, con la hora de Madrid', async () => {
+  const find = async () => (await admin.query(`select * from public.get_public_events() where name = 'Yoga al aire libre'`)).rows;
+  assert.equal((await find()).length, 0);
+  await button('Publicar').click();
+  await see('Evento publicado.');
+  const [event] = await find();
+  assert.equal(event.starts_at.toISOString(), '2030-07-10T08:00:00.000Z');
+  assert.equal(event.center_name, 'Alcobendas');
+  await page.goto(eventUrl);
+  assert.equal(await page.getByLabel('Inicio').inputValue(), '2030-07-10T10:00');
+});
+
+test('editar guarda los cambios y respeta a los inscritos', async () => {
+  const id = eventUrl.split('/').pop();
+  for (const n of [1, 2]) {
+    await admin.query(`select public.register_for_event($1, 'Persona Ficticia', $2, '00000000-0000-4000-8000-000000000001')`, [id, `p${n}@example.com`]);
+  }
+  await page.getByLabel('Capacidad').fill('1');
+  await button('Guardar cambios').click();
+  await see('Ya hay más personas inscritas que esa capacidad.');
+  await page.getByLabel('Capacidad').fill('2');
+  await button('Guardar cambios').click();
+  await see('Cambios guardados.');
+  assert.equal((await admin.query('select capacity from public.events where id = $1', [id])).rows[0].capacity, 2);
+});
+
+test('la lista se filtra por centro', async () => {
+  await page.goto(`${BASE}/panel`);
+  await page.getByLabel('Centro').selectOption({ label: 'Alcobendas' });
+  await button('Filtrar').click();
+  await page.waitForURL(/centro=/);
+  await see('Yoga al aire libre');
+  assert.equal(await page.getByText('Iniciación al pádel').count(), 0);
+});
+
+test('el organizador consulta, busca y filtra los inscritos', async () => {
+  const torneo = '00000000-0000-4000-8000-000000000103';
+  await admin.query(`insert into public.registrations (event_id, work_center_id, full_name, email, status, cancelled_at)
+    values ($1, '00000000-0000-4000-8000-000000000001', 'Íñigo Pérez', 'baja@example.com', 'cancelled', now())`, [torneo]);
+  await page.goto(`${BASE}/panel/eventos/${torneo}`);
+  await page.getByRole('link', { name: 'Ver inscritos (3)' }).click();
+  await see('4 inscripciones');
+  const row = page.getByRole('row').filter({ hasText: 'tres@example.com' });
+  for (const text of ['Persona Ficticia Tres', 'Alcobendas', 'Activa', 'No asistió']) assert.match(await row.innerText(), new RegExp(text));
+  await shot('inscritos');
+
+  await page.getByLabel('Buscar por nombre o correo').fill('inigo perez');
+  await see('1 inscripción');
+  await see('baja@example.com');
+  await see('Cancelada');
+  await page.getByLabel('Buscar por nombre o correo').fill('@example');
+  await page.getByLabel('Centro de trabajo').selectOption('Alcobendas');
+  await see('2 inscripciones');
+  await page.getByLabel('Buscar por nombre o correo').fill('nadie');
+  await see('Nadie coincide con la búsqueda.');
+  assert.ok(!page.url().includes('nadie'));
+  assert.ok(await app.fitsMobile('movil-inscritos', page.url()));
+});
+
+test('las pantallas caben en un móvil de 360 px', async () => {
+  assert.ok(await app.fitsMobile('movil-lista', `${BASE}/panel`));
+  assert.ok(await app.fitsMobile('movil-evento', eventUrl));
+});
+
+test('cancelar es definitivo y eliminar solo afecta a borradores', async () => {
+  await page.goto(eventUrl);
+  await button('Cancelar evento').click();
+  await see('Este evento está cancelado y ya no se puede modificar.');
+  assert.ok(await page.getByLabel('Nombre').isDisabled());
+  assert.equal(await button('Guardar cambios').count(), 0);
+  await shot('cancelado');
+  await page.goto(eventUrl.replace('/panel', ''));
+  await see('Este evento se ha cancelado y no admite inscripciones.');
+  assert.equal(await button('Inscribirme').count(), 0);
+
+  await fillEvent('Borrador temporal');
+  await button('Guardar borrador').click();
+  await see('Evento creado.');
+  await button('Eliminar borrador').click();
+  await see('Borrador eliminado.');
+  assert.equal((await admin.query(`select 1 from public.events where name = 'Borrador temporal'`)).rowCount, 0);
+});
+
+test('cerrar sesión y desactivar la cuenta quitan el acceso', async () => {
+  await page.goto(`${BASE}/panel`);
+  await button('Cerrar sesión').click();
+  await page.waitForURL(`${BASE}/login`);
+  await page.goto(`${BASE}/panel`);
+  await page.waitForURL(`${BASE}/login`);
+
+  await login();
+  await page.waitForURL(`${BASE}/panel`);
+  await admin.query('update public.organizers set active = false');
+  await page.goto(`${BASE}/panel`);
+  await page.waitForURL(`${BASE}/login`);
+  await login();
+  await see('Correo o contraseña incorrectos.');
+});
+
+test('el navegador no ha registrado errores', () => {
+  assert.deepEqual(browserErrors, []);
+});

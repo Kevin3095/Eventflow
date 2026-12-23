@@ -1,0 +1,111 @@
+// PostgreSQL local, sin Docker ni instalación: usa los binarios de embedded-postgres.
+// Solo escucha en 127.0.0.1.
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { arch, platform } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { hashPassword } from '../lib/password.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const os = platform() === 'win32' ? 'windows' : platform();
+const { initdb, pg_ctl } = await import(`@embedded-postgres/${os}-${arch()}`);
+
+// stdio "ignore": si PostgreSQL heredara la salida, el proceso no terminaría nunca en Windows.
+const run = (file, args) => new Promise((resolve, reject) => {
+  const child = spawn(file, args, { stdio: 'ignore', windowsHide: true });
+  child.on('error', reject);
+  child.on('close', resolve);
+});
+
+/** Arranca la base de datos guardada en `dir`, creándola si no existe. */
+export async function startLocalPostgres(dir, port) {
+  const data = join(dir, 'data');
+  const log = join(dir, 'postgres.log');
+  const passwordFile = join(dir, 'db-password');
+  await mkdir(dir, { recursive: true });
+  if (!existsSync(passwordFile)) await writeFile(passwordFile, randomBytes(24).toString('hex'));
+  const password = (await readFile(passwordFile, 'utf8')).trim();
+
+  if (!existsSync(join(data, 'PG_VERSION'))) {
+    const code = await run(initdb, ['-D', data, '-U', 'postgres', '--auth=scram-sha-256',
+      `--pwfile=${passwordFile}`, '--encoding=UTF8', '--locale=C']);
+    if (code !== 0) throw new Error(`No se pudo crear la base de datos en ${data}.`);
+  }
+
+  const alreadyRunning = (await run(pg_ctl, ['status', '-D', data])) === 0;
+  if (alreadyRunning) {
+    port = Number((await readFile(join(data, 'postmaster.pid'), 'utf8')).split(/\r?\n/)[3]);
+  } else {
+    const code = await run(pg_ctl, ['start', '-w', '-t', '60', '-D', data, '-l', log, '-o', `-p ${port} -h 127.0.0.1`]);
+    if (code !== 0) throw new Error(`No se pudo arrancar la base de datos (¿puerto ${port} ocupado?). Detalles en ${log}`);
+  }
+
+  return {
+    alreadyRunning,
+    password,
+    adminUrl: `postgres://postgres:${password}@127.0.0.1:${port}/postgres`,
+    appUrl: `postgres://authenticator:${password}@127.0.0.1:${port}/postgres`,
+    stop: () => run(pg_ctl, ['stop', '-m', 'fast', '-w', '-D', data]),
+  };
+}
+
+async function withClient(url, fn) {
+  const client = new pg.Client({ connectionString: url });
+  await client.connect();
+  try {
+    return await fn(client);
+  } finally {
+    await client.end();
+  }
+}
+
+/** Aplica las migraciones pendientes y, la primera vez, los datos ficticios. */
+export async function prepareDatabase(db) {
+  await withClient(db.adminUrl, async (client) => {
+    await client.query(await readFile(join(root, 'scripts/local-setup.sql'), 'utf8'));
+    await client.query(`alter role authenticator password ${client.escapeLiteral(db.password)}`);
+    const migrations = (await readdir(join(root, 'supabase/migrations'))).filter((f) => f.endsWith('.sql')).sort();
+    for (const name of [...migrations.map((f) => `migrations/${f}`), 'seed.sql']) {
+      const done = await client.query('select 1 from local_auth.applied_files where name = $1', [name]);
+      if (done.rowCount) continue;
+      try {
+        await client.query('begin');
+        await client.query(await readFile(join(root, 'supabase', name), 'utf8'));
+        await client.query('insert into local_auth.applied_files (name) values ($1)', [name]);
+        await client.query('commit');
+      } catch (error) {
+        await client.query('rollback');
+        throw new Error(`Error al aplicar ${name}: ${error.message}`, { cause: error });
+      }
+    }
+  });
+}
+
+export const hasOrganizers = (db) => withClient(db.adminUrl, async (client) =>
+  (await client.query('select 1 from public.organizers limit 1')).rowCount > 0);
+
+/** Crea un organizador, o le cambia la contraseña si ya existe. Devuelve la contraseña generada. */
+export async function saveOrganizer(db, email, fullName) {
+  const password = randomBytes(9).toString('base64url');
+  const hash = await hashPassword(password);
+  await withClient(db.adminUrl, async (client) => {
+    await client.query('begin');
+    const { rows } = await client.query(
+      `insert into auth.users (email) values (lower($1))
+       on conflict (email) do update set email = excluded.email returning id`, [email]);
+    const id = rows[0].id;
+    await client.query(`insert into public.organizers (id, full_name) values ($1, $2)
+      on conflict (id) do update set full_name = excluded.full_name, active = true`, [id, fullName]);
+    await client.query(`insert into local_auth.credentials values ($1, $2)
+      on conflict (user_id) do update set password_hash = excluded.password_hash`, [id, hash]);
+    await client.query('delete from local_auth.sessions where user_id = $1', [id]);
+    await client.query('commit');
+  });
+  return password;
+}
+
+export const removeLocalPostgres = (dir) => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
