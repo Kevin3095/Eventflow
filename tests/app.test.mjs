@@ -100,6 +100,47 @@ test('la lista se filtra por centro', async () => {
   assert.equal(await page.getByText('Iniciación al pádel').count(), 0);
 });
 
+test('los eventos se separan por estado y se buscan por nombre', async () => {
+  const names = async () => (await page.locator('.events tbody td:first-child a').allInnerTexts()).sort();
+  const tab = (name) => page.getByRole('navigation', { name: 'Estado de los eventos' }).getByRole('link', { name });
+  await page.goto(`${BASE}/panel`);
+  assert.deepEqual(await names(), ['Iniciación al pádel', 'Yoga al aire libre']);
+  await tab('Borradores 1').click();
+  await page.waitForURL(/estado=borradores/);
+  await see('Ruta de senderismo');
+  assert.deepEqual(await names(), ['Ruta de senderismo']);
+  await tab('Pasados 1').click();
+  await page.waitForURL(/estado=pasados/);
+  await see('Torneo de bádminton');
+  await page.getByLabel('Buscar evento').fill('BADMINTON');
+  await button('Filtrar').click();
+  await page.waitForURL(/buscar=/);
+  assert.deepEqual(await names(), ['Torneo de bádminton']);
+  await tab('Próximos 0').click();
+  await see('Ningún evento coincide con estos filtros.');
+  await page.getByRole('link', { name: 'Quitar filtros' }).click();
+  await see('Iniciación al pádel');
+  await page.goto(`${BASE}/panel?estado=constructor&estado=x&buscar=a&buscar=b`);
+  await see('Iniciación al pádel');
+});
+
+test('en el móvil el menú del panel se abre y se cierra al navegar', async () => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto(`${BASE}/panel`);
+  const link = page.getByRole('navigation', { name: 'Panel' }).getByRole('link', { name: 'Crear evento' });
+  assert.ok(!(await link.isVisible()));
+  await button('Menú').click();
+  await link.waitFor();
+  await shot('ancho-menu-360');
+  await link.click();
+  await page.waitForURL(/nuevo/);
+  await page.getByRole('heading', { name: 'Crear evento' }).waitFor();
+  assert.ok(!(await link.isVisible()));
+  await page.setViewportSize({ width: 1280, height: 900 });
+  assert.ok(await link.isVisible());
+  await shot('nuevo');
+});
+
 test('el organizador consulta, busca y filtra los inscritos', async () => {
   const torneo = '00000000-0000-4000-8000-000000000103';
   await admin.query(`insert into public.registrations (event_id, work_center_id, full_name, email, status, cancelled_at)
@@ -121,12 +162,12 @@ test('el organizador consulta, busca y filtra los inscritos', async () => {
   await page.getByLabel('Buscar por nombre o correo').fill('nadie');
   await see('Nadie coincide con la búsqueda.');
   assert.ok(!page.url().includes('nadie'));
-  assert.ok(await app.fitsMobile('movil-inscritos', page.url()));
+  await app.fits('ancho-inscritos', page.url());
 });
 
-test('las pantallas caben en un móvil de 360 px', async () => {
-  assert.ok(await app.fitsMobile('movil-lista', `${BASE}/panel`));
-  assert.ok(await app.fitsMobile('movil-evento', eventUrl));
+test('las pantallas caben en móvil, tableta y portátil', async () => {
+  await app.fits('ancho-lista', `${BASE}/panel`);
+  await app.fits('ancho-evento', eventUrl);
 });
 
 test('cancelar es definitivo y eliminar solo afecta a borradores', async () => {
@@ -138,7 +179,7 @@ test('cancelar es definitivo y eliminar solo afecta a borradores', async () => {
   await shot('cancelado');
   await page.goto(eventUrl.replace('/panel', ''));
   await see('Este evento se ha cancelado y no admite inscripciones.');
-  assert.equal(await button('Inscribirme').count(), 0);
+  assert.equal(await button('Apuntarme').count(), 0);
 
   await fillEvent('Borrador temporal');
   await button('Guardar borrador').click();

@@ -35,6 +35,7 @@ export function EventForm({ centers, event }: Props) {
     }}>
       <fieldset disabled={locked} className="stack">
         <legend className="sr-only">Datos del evento</legend>
+        <h2>Qué es</h2>
         {field('name', 'Nombre', <input {...bind('name')} maxLength={150} />)}
         {field('description', 'Descripción (opcional)', <textarea {...bind('description')} rows={4} maxLength={4000} />)}
         <div className="columns">
@@ -50,9 +51,15 @@ export function EventForm({ centers, event }: Props) {
               {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           ))}
+        </div>
+        <h2>Dónde y con quién</h2>
+        <div className="columns">
           {field('location', 'Ubicación', <input {...bind('location')} maxLength={200} />)}
           {field('contact', 'Contacto', <input {...bind('contact', true)} maxLength={200} />,
             'Será público. Usa un buzón genérico, no un dato personal.')}
+        </div>
+        <h2>Cuándo y cuántas plazas</h2>
+        <div className="columns">
           {field('startsAt', 'Inicio', <input type="datetime-local" {...bind('startsAt')} />)}
           {field('endsAt', 'Fin', <input type="datetime-local" {...bind('endsAt')} />)}
           {field('registrationDeadline', 'Límite de inscripción', <input type="datetime-local" {...bind('registrationDeadline', true)} />,

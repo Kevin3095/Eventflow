@@ -1,15 +1,17 @@
 'use client';
 
 import { useState } from 'react';
-import { ATTENDANCE, type Attendance } from '@/lib/event-options';
+import { ATTENDANCE, plain, type Attendance } from '@/lib/event-options';
 
 type Person = {
   id: string; fullName: string; email: string; centerName: string; attendance: Attendance;
   createdAt: string; cancelledAt: string | null;
 };
 
-// Permite encontrar «Pérez» escribiendo «perez».
-const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const initials = (name: string) => {
+  const words = name.trim().split(/\s+/);
+  return [words[0], words.length > 1 ? words.at(-1) : ''].map((w) => [...(w ?? '')][0] ?? '').join('').toUpperCase();
+};
 
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
 export function RegistrationList({ people }: { people: Person[] }) {
@@ -47,7 +49,12 @@ export function RegistrationList({ people }: { people: Person[] }) {
           <tbody>
             {found.map((p) => (
               <tr key={p.id}>
-                <td>{p.fullName}<span className="email">{p.email}</span></td>
+                <td>
+                  <div className="with-tile">
+                    <span className="avatar" aria-hidden="true">{initials(p.fullName)}</span>
+                    <div>{p.fullName}<span className="email">{p.email}</span></div>
+                  </div>
+                </td>
                 <td>{p.centerName}</td>
                 <td><span className="mobile-only">Inscripción: </span>{p.createdAt}</td>
                 <td>{p.cancelledAt

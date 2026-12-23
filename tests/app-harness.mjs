@@ -1,6 +1,7 @@
 // Arranca la aplicación con una base de datos temporal y un navegador real (Edge o Chrome).
 // Cada archivo de pruebas usa sus propios puertos y carpeta para poder ejecutarse a la vez.
 // Capturas opcionales: definir SCREENSHOT_DIR.
+import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -60,13 +61,16 @@ export async function startApp({ name, port, dbPort }) {
       base, db, admin, browser, page, browserErrors, shot, stop,
       button: (label) => page.getByRole('button', { name: label, exact: true }),
       see: (text) => page.getByText(text, { exact: true }).first().waitFor(),
-      fitsMobile: async (file, url) => {
-        await page.setViewportSize({ width: 360, height: 740 });
-        await page.goto(url);
-        await shot(file);
-        const fits = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+      fits: async (file, url) => {
+        const wide = [];
+        for (const [width, height] of [[360, 740], [820, 1100], [1024, 768]]) {
+          await page.setViewportSize({ width, height });
+          await page.goto(url);
+          await shot(`${file}-${width}`);
+          if (await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wide.push(width);
+        }
         await page.setViewportSize({ width: 1280, height: 900 });
-        return fits;
+        assert.deepEqual(wide, [], `${url} se desborda a estos anchos`);
       },
     };
   } catch (error) {

@@ -24,17 +24,16 @@ export default async function EventPage({ params, searchParams }: {
       <Link className="back" href="/panel">← Eventos</Link>
       <div className="heading">
         <h1>{event.name}</h1>
-        <StatusBadge status={event.status} past={event.past} />
+        {event.status !== 'draft' && (
+          <div className="row-actions">
+            <Link className="button secondary" href={`/eventos/${event.id}`}>Ver página pública</Link>
+            <Link className="button" href={`/panel/eventos/${event.id}/inscritos`}>Ver inscritos ({event.registrations})</Link>
+          </div>
+        )}
       </div>
+      <StatusBadge status={event.status} past={event.past} full={event.registrations >= Number(event.capacity)} />
       {aviso === 'creado' && <p className="notice ok" role="status">Evento creado.</p>}
       {event.status === 'cancelled' && <p className="notice">Este evento está cancelado y ya no se puede modificar.</p>}
-      {event.status !== 'draft' && (
-        <p className="prose">
-          <Link href={`/panel/eventos/${event.id}/inscritos`}>Ver inscritos ({event.registrations})</Link>
-          {' · '}
-          <Link href={`/eventos/${event.id}`}>Ver página pública</Link>
-        </p>
-      )}
       <EventForm event={event} centers={centers.filter((c) => c.active || c.id === event.centerId)} />
       <EventActions id={event.id} status={event.status} registrations={event.registrations} />
     </>

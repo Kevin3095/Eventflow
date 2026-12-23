@@ -48,16 +48,17 @@ test('un participante se inscribe una sola vez y ve la confirmación', async () 
   await page.goto(`${BASE}/eventos/${PADEL}`);
   await fillRegistration(page, ' Ana@Test.com ');
   await shot('publico-evento');
-  await button('Inscribirme').click();
-  await see('Inscripción confirmada');
+  await button('Apuntarme').click();
+  await see('Estás dentro');
   await see('10 plazas libres');
+  if (process.env.SCREENSHOT_DIR) await page.waitForTimeout(800); // La marca de confirmación se dibuja poco a poco.
   await shot('publico-confirmacion');
   const { rows } = await admin.query(`select email, full_name from public.registrations where email = 'ana@test.com'`);
   assert.deepEqual(rows, [{ email: 'ana@test.com', full_name: 'Ana Ficticia' }]);
 
   await page.reload();
   await fillRegistration(page, 'ana@test.com');
-  await button('Inscribirme').click();
+  await button('Apuntarme').click();
   await see('Este correo ya está inscrito en el evento.');
   assert.equal(await page.getByLabel('Nombre y apellidos').inputValue(), 'Ana Ficticia');
   await shot('publico-duplicado');
@@ -67,7 +68,7 @@ test('el servidor valida aunque el navegador no lo haga', async () => {
   await page.goto(`${BASE}/eventos/${PADEL}`);
   await fillRegistration(page, 'sin-arroba', '   ');
   await page.locator('form').evaluate((form) => { form.noValidate = true; });
-  await button('Inscribirme').click();
+  await button('Apuntarme').click();
   await see('Escribe tu nombre y apellidos.');
   await see('Escribe un correo válido, como nombre@ejemplo.com.');
 });
@@ -77,7 +78,7 @@ test('la última plaza: quien la ocupa ve su confirmación y el siguiente, que e
   const url = `${BASE}/eventos/${id}`;
   await page.goto(url);
   await see('Este evento está completo.');
-  assert.equal(await button('Inscribirme').count(), 0);
+  assert.equal(await button('Apuntarme').count(), 0);
 
   await admin.query(`update public.registrations set status = 'cancelled', cancelled_at = now() where event_id = $1 and email = 'p1@example.com'`, [id]);
   const late = await browser.newPage();
@@ -86,10 +87,10 @@ test('la última plaza: quien la ocupa ve su confirmación y el siguiente, que e
   await page.goto(url);
   await see('1 plaza libre');
   await fillRegistration(page, 'p1@example.com');
-  await button('Inscribirme').click();
-  await see('Inscripción confirmada');
+  await button('Apuntarme').click();
+  await see('Estás dentro');
   await see('Completo');
-  await late.getByRole('button', { name: 'Inscribirme' }).click();
+  await late.getByRole('button', { name: 'Apuntarme' }).click();
   await late.getByText('Este evento está completo.').waitFor();
   await late.close();
 });
@@ -97,13 +98,13 @@ test('la última plaza: quien la ocupa ve su confirmación y el siguiente, que e
 test('con el plazo cerrado o el evento pasado no hay formulario', async () => {
   await page.goto(`${BASE}/eventos/00000000-0000-4000-8000-000000000103`);
   await see('Esta actividad ya se ha celebrado.');
-  assert.equal(await button('Inscribirme').count(), 0);
+  assert.equal(await button('Apuntarme').count(), 0);
 
   await page.goto(`${BASE}/eventos/${PADEL}`);
   await fillRegistration(page, 'plazo@example.com');
   const { rows } = await admin.query('select registration_deadline d from public.events where id = $1', [PADEL]);
   await admin.query(`update public.events set registration_deadline = now() - interval '1 minute' where id = $1`, [PADEL]);
-  await button('Inscribirme').click();
+  await button('Apuntarme').click();
   await see('El plazo de inscripción ha terminado.');
   await see('Plazo cerrado');
   await admin.query('update public.events set registration_deadline = $2 where id = $1', [PADEL, rows[0].d]);
@@ -114,8 +115,8 @@ test('la inscripción funciona sin JavaScript y no expone datos en la URL', asyn
   const plain = await context.newPage();
   await plain.goto(`${BASE}/eventos/${PADEL}`);
   await fillRegistration(plain, 'sinjs@example.com');
-  await plain.getByRole('button', { name: 'Inscribirme' }).click();
-  await plain.getByText('Inscripción confirmada').waitFor();
+  await plain.getByRole('button', { name: 'Apuntarme' }).click();
+  await plain.getByText('Estás dentro').waitFor();
   assert.ok(!plain.url().includes('sinjs'));
   await context.close();
 });
@@ -127,9 +128,9 @@ test('demasiados intentos seguidos se bloquean', async () => {
   await fillRegistration(other, 'uno@example.com');
   const submit = async () => {
     const response = other.waitForResponse((r) => r.request().method() === 'POST');
-    await other.getByRole('button', { name: 'Inscribirme' }).click();
+    await other.getByRole('button', { name: 'Apuntarme' }).click();
     await (await response).finished();
-    await other.getByRole('button', { name: 'Inscribirme' }).waitFor(); // Mientras envía dice «Enviando…».
+    await other.getByRole('button', { name: 'Apuntarme' }).waitFor(); // Mientras envía dice «Enviando…».
   };
   const blocked = other.getByText('Demasiados intentos. Espera unos minutos y vuelve a probar.');
   for (let i = 0; i < 30; i++) await submit();
@@ -140,9 +141,11 @@ test('demasiados intentos seguidos se bloquean', async () => {
   await context.close();
 });
 
-test('las pantallas públicas caben en un móvil de 360 px', async () => {
-  assert.ok(await app.fitsMobile('movil-publico', BASE));
-  assert.ok(await app.fitsMobile('movil-inscripcion', `${BASE}/eventos/${PADEL}`));
+test('las pantallas públicas caben en móvil, tableta y portátil', async () => {
+  await app.fits('ancho-publico', BASE);
+  await app.fits('ancho-acceso', `${BASE}/login`);
+  await app.fits('ancho-no-existe', `${BASE}/no-existe`);
+  await app.fits('ancho-inscripcion', `${BASE}/eventos/${PADEL}`);
 });
 
 test('un evento cancelado sigue visible, sin inscripción', async () => {
@@ -152,9 +155,10 @@ test('un evento cancelado sigue visible, sin inscripción', async () => {
   await see('Cancelado');
   await page.goto(`${BASE}/eventos/${YOGA}`);
   await see('Este evento se ha cancelado y no admite inscripciones.');
-  assert.equal(await button('Inscribirme').count(), 0);
+  assert.equal(await button('Apuntarme').count(), 0);
 });
 
 test('el navegador no ha registrado errores', () => {
-  assert.deepEqual(browserErrors, []);
+  // El navegador anota el 404 de la página inexistente, que es lo esperado.
+  assert.deepEqual(browserErrors.filter((e) => !(e.startsWith(`${BASE}/no-existe `) && e.includes('404'))), []);
 });

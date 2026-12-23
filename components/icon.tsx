@@ -1,0 +1,27 @@
+const PATHS = {
+  list: <><path d="M7 5h10M7 10h10M7 15h10" /><path d="M3 5h.01M3 10h.01M3 15h.01" strokeLinecap="round" strokeWidth="3" /></>,
+  plus: <path d="M10 4v12M4 10h12" />,
+  out: <path d="M8 4H4v12h12v-4M11 3h6v6M17 3l-8 8" />,
+  exit: <path d="M8 4H4v12h4M8 10h9M13 6l4 4-4 4" />,
+  menu: <path d="M3 5h14M3 10h14M3 15h14" />,
+  pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
+};
+
+export function Icon({ name }: { name: keyof typeof PATHS }) {
+  return (
+    <svg className="icon" aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2">
+      {PATHS[name]}
+    </svg>
+  );
+}
+
+/** Líneas de una pista, como adorno. */
+export function Court() {
+  return (
+    <svg className="court" aria-hidden="true" viewBox="0 0 480 300" preserveAspectRatio="xMaxYMid slice" fill="none" stroke="currentColor" strokeWidth="4">
+      <path d="M20 20h440v260H20zM240 20v260M20 95h95v110H20M460 95h-95v110h95" />
+      <circle cx="240" cy="150" r="45" />
+      <path d="M115 115a35 35 0 010 70M365 115a35 35 0 000 70" />
+    </svg>
+  );
+}

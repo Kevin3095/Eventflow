@@ -1,11 +1,11 @@
 import { asUser } from './db';
-import type { Attendance, Center, EventStatus, EventValues } from './event-options';
+import type { Attendance, Category, Center, EventStatus, EventValues } from './event-options';
 
 export const isUuid = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
 
 export type EventRow = {
-  id: string; name: string; centerName: string; startsAt: Date; status: EventStatus;
+  id: string; name: string; category: Category; centerName: string; startsAt: Date; status: EventStatus;
   capacity: number; registrations: number; past: boolean;
 };
 
@@ -15,7 +15,7 @@ export const listCenters = (userId: string): Promise<Center[]> => asUser(userId,
 /** Primero los próximos, por fecha; después los pasados, del más reciente al más antiguo. */
 export const listEvents = (userId: string, centerId?: string): Promise<EventRow[]> => asUser(userId, async (c) =>
   (await c.query(
-    `select e.id, e.name, c.name as "centerName", e.starts_at as "startsAt", e.status, e.capacity,
+    `select e.id, e.name, e.category, c.name as "centerName", e.starts_at as "startsAt", e.status, e.capacity,
             e.ends_at < now() as past,
             (select count(*)::int from public.registrations r
              where r.event_id = e.id and r.status = 'active') as registrations

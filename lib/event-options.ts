@@ -3,9 +3,21 @@ export const CATEGORIES = {
   deporte: 'Deporte', bienestar: 'Bienestar', formacion: 'Formación', social: 'Social', otro: 'Otro',
 } as const;
 
+export type Category = keyof typeof CATEGORIES;
+
 export const STATUS = { draft: 'Borrador', published: 'Publicado', cancelled: 'Cancelado' } as const;
 
 export const formatDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
+
+const madrid = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-ES', { ...options, timeZone: 'Europe/Madrid' });
+const day = madrid({ day: 'numeric' });
+const month = madrid({ month: 'short' });
+const when = madrid({ weekday: 'long', hour: 'numeric', minute: '2-digit' });
+/** Fecha por partes para las tarjetas: 15, «ene» y «viernes, 18:30». */
+export const dateParts = (date: Date) => ({ day: day.format(date), month: month.format(date), when: when.format(date) });
+
+/** Permite encontrar «Pérez» escribiendo «perez». */
+export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 export const ATTENDANCE = { pending: 'Sin registrar', attended: 'Asistió', absent: 'No asistió' } as const;
 export type Attendance = keyof typeof ATTENDANCE;

@@ -1,19 +1,19 @@
 import { connection } from 'next/server';
 import { cache } from 'react';
 import { asAnon } from './db';
-import type { CATEGORIES } from './event-options';
+import type { Category } from './event-options';
 
 export type PublicEvent = {
-  id: string; name: string; description: string; category: keyof typeof CATEGORIES; centerName: string;
+  id: string; name: string; description: string; category: Category; centerName: string;
   location: string; contact: string; startsAt: Date; endsAt: Date; registrationDeadline: Date;
-  spots: number; availability: Availability;
+  capacity: number; spots: number; availability: Availability;
 };
 export type Availability = 'open' | 'full' | 'closed' | 'past' | 'cancelled';
 
 const SELECT = `
   select id, name, description, category, center_name as "centerName", location, contact,
          starts_at as "startsAt", ends_at as "endsAt", registration_deadline as "registrationDeadline",
-         available_spots as spots,
+         capacity, available_spots as spots,
          case when status = 'cancelled' then 'cancelled'
               when ends_at < now() then 'past'
               when registration_deadline < now() then 'closed'

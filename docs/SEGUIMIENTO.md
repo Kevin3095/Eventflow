@@ -3,18 +3,18 @@
 Actualizado: 23/12/2026. Se actualiza al terminar cada bloque.
 
 **Estados:** PENDIENTE · EN PLANIFICACIÓN · EN DESARROLLO · IMPLEMENTADO · PROBADO · COMPLETADO · BLOQUEADO.
-Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su aspecto en móvil, tableta y escritorio con el diseño definitivo. Por eso lo ya hecho figura como PROBADO: le falta el diseño del bloque 1.
+Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su aspecto en móvil, tableta y escritorio con el diseño definitivo.
 
 ## 1. Progreso por bloques
 
 | Bloque | Contenido | Fase | Complejidad | Estado |
 |---|---|---|---|---|
-| A | Base de datos, permisos e inscripción segura | MVP | — | PROBADO (22/12/2026) |
-| B | Acceso de organizadores y gestión de eventos | MVP | — | PROBADO (22/12/2026) |
-| C | Zona pública e inscripción | MVP | — | PROBADO (23/12/2026) |
-| D | Consulta de inscritos: datos, búsqueda y filtro | MVP | — | PROBADO (23/12/2026) |
+| A | Base de datos, permisos e inscripción segura | MVP | — | COMPLETADO (23/12/2026) |
+| B | Acceso de organizadores y gestión de eventos | MVP | — | COMPLETADO (23/12/2026) |
+| C | Zona pública e inscripción | MVP | — | COMPLETADO (23/12/2026) |
+| D | Consulta de inscritos: datos, búsqueda y filtro | MVP | — | COMPLETADO (23/12/2026) |
 | 0 | Base segura: Git, formulario de acceso y límite de intentos de acceso | MVP | Baja | COMPLETADO (23/12/2026) |
-| 1 | Sistema de diseño y rediseño de las pantallas actuales. [Propuesta visual, versión 2](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobar | MVP | Media | EN PLANIFICACIÓN |
+| 1 | Sistema de diseño y rediseño de las pantallas actuales. [Propuesta visual, versión 2](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV | MVP | Media | PENDIENTE |
 | 3 | Organizaciones, centros, usuarios y roles | MVP | Alta | PENDIENTE |
 | 4 | Dashboard y estadísticas | MVP | Media | PENDIENTE |
@@ -32,7 +32,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 
 | Criterio | Estado |
 |---|---|
-| 1 Acceso · 2 Crear y publicar · 3 Inscribirse · 4 Mismo correo · 5 Última plaza · 7 Inscripciones no admitidas · 8 Consultar inscritos · 11 Privacidad · 13 Móvil y escritorio | PROBADO |
+| 1 Acceso · 2 Crear y publicar · 3 Inscribirse · 4 Mismo correo · 5 Última plaza · 7 Inscripciones no admitidas · 8 Consultar inscritos · 11 Privacidad · 13 Móvil y escritorio | COMPLETADO |
 | 6 Cancelar libera la plaza · 9 Registrar asistencia · 10 Cálculo del 75 % | Probado en la base de datos; falta la pantalla (bloques 2 y 4) |
 | 12 Los datos permanecen tras reiniciar | IMPLEMENTADO, sin prueba automática |
 
@@ -43,7 +43,7 @@ Resultado: 9 de 13 probados de principio a fin.
 | Módulo | Hecho | Falta | Bloque | Estado |
 |---|---|---|---|---|
 | 1 Dashboard | Vista de base `event_stats` | Pantalla, KPI, gráficos, filtros, alertas | 4 | PENDIENTE |
-| 2 Eventos | Crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto | Deporte, imagen, material, normas, nivel, apertura de inscripción, duplicar, archivar, QR; después recurrentes y sesiones | 5, 11, 12 | EN DESARROLLO |
+| 2 Eventos | Listado por estado, búsqueda, crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto | Deporte, imagen, material, normas, nivel, apertura de inscripción, duplicar, archivar, QR; después recurrentes y sesiones | 5, 11, 12 | EN DESARROLLO |
 | 3 Participantes | Listado por evento, búsqueda, filtro por centro, estado, control de duplicados | Cancelar, editar, alta manual, CSV, ficha con historial, listado general | 2 | EN DESARROLLO |
 | 4 Calendario | — | Todo | 9 | PENDIENTE |
 | 5 Asistencia | Función `set_attendance` y reglas; se muestra en la lista | Marcar desde móvil, resumen, exportar; después QR y horas | 2, 11 | EN DESARROLLO |
@@ -58,7 +58,7 @@ Resultado: 9 de 13 probados de principio a fin.
 | 14 Experiencia del participante | — | Consultar y cancelar, calendario, historial, cuenta opcional | 7, 12 | PENDIENTE |
 | 15 Valoraciones | — | Todo | 11 | PENDIENTE |
 | 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
-| 17 Diseño y accesibilidad | Turquesa y azul oscuro, 360 px, etiquetas y errores accesibles | Sistema de diseño, menú lateral, iconos, modo oscuro, estados de carga, tableta | 1 | EN DESARROLLO |
+| 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; 360, 820 y 1024 px; etiquetas y errores accesibles | Fotos por evento (bloque 5), estados de carga, modo oscuro (sin fecha) | 5 | EN DESARROLLO |
 | 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo | Separar organizaciones, registro de acciones, copias, borrado de datos, política | 0, 3, 8 | EN DESARROLLO |
 | 19 Marketing | — | Todo | 13 | PENDIENTE |
 | 20 Configuración | — | Datos de la organización, deportes, centros, plantillas | 3, 10 | PENDIENTE |
@@ -69,11 +69,12 @@ Resultado: 9 de 13 probados de principio a fin.
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago. Se conserva.
 - **Tablas:** `organizers`, `centers`, `events`, `registrations`, y la vista `event_stats`.
 - **Funciones:** `get_public_events`, `register_for_event`, `cancel_registration`, `set_attendance`.
-- **Pruebas:** 34 (12 de base de datos, 22 en navegador real).
+- **Pruebas:** 36 (12 de base de datos, 24 en navegador real).
+- **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
 |---|---|
-| Panel | `app/panel/`, `components/event-form.tsx`, `event-actions.tsx`, `registration-list.tsx` |
+| Panel | `app/panel/`, `components/panel-nav.tsx`, `event-form.tsx`, `event-actions.tsx`, `registration-list.tsx` |
 | Web pública | `app/(public)/`, `components/registration-form.tsx`, `lib/public-events.ts` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
 | Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs` |

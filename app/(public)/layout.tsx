@@ -7,10 +7,20 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="wrap">
           <Link href="/" className="logo">EventFlow</Link>
-          <Link href="/panel" className="link">Acceso de organizadores</Link>
+          <nav aria-label="Principal">
+            <Link href="/#actividades">Actividades</Link>
+            <Link href="/#como-funciona">Cómo funciona</Link>
+            <Link href="/panel" className="outlined">Organizadores</Link>
+          </nav>
         </div>
       </header>
-      <main className="wrap">{children}</main>
+      <main>{children}</main>
+      <footer className="footer">
+        <div className="wrap">
+          <span className="logo">EventFlow</span>
+          <Link href="/panel">Acceso de organizadores</Link>
+        </div>
+      </footer>
     </>
   );
 }

@@ -16,7 +16,7 @@ export function EventActions({ id, status, registrations }: { id: string; status
     : `¿Cancelar este evento? No se puede reactivar.${registrations ? ` ${people} y EventFlow no envía avisos.` : ''}`;
 
   return (
-    <section className="danger">
+    <section className="card danger">
       <h2>{draft ? 'Eliminar borrador' : 'Cancelar evento'}</h2>
       <p>{draft ? 'Se borrará definitivamente.' : 'Seguirá visible como cancelado y no admitirá inscripciones.'}</p>
       {error && <p className="notice error" role="alert">{error}</p>}
