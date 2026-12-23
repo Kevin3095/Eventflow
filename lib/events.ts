@@ -6,7 +6,7 @@ export const isUuid = (value: unknown): value is string =>
 
 export type EventRow = {
   id: string; name: string; category: Category; centerName: string; startsAt: Date; status: EventStatus;
-  capacity: number; registrations: number; past: boolean;
+  capacity: number; registrations: number; past: boolean; registrationDeadline: Date;
 };
 
 export const listCenters = (userId: string): Promise<Center[]> => asUser(userId, async (c) =>
@@ -16,7 +16,7 @@ export const listCenters = (userId: string): Promise<Center[]> => asUser(userId,
 export const listEvents = (userId: string, centerId?: string): Promise<EventRow[]> => asUser(userId, async (c) =>
   (await c.query(
     `select e.id, e.name, e.category, c.name as "centerName", e.starts_at as "startsAt", e.status, e.capacity,
-            e.ends_at < now() as past,
+            e.ends_at < now() as past, e.registration_deadline as "registrationDeadline",
             private.active_registrations(e.id) as registrations
      from public.events e join public.centers c on c.id = e.center_id
      where $1::uuid is null or e.center_id = $1

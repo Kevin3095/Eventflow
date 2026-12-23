@@ -106,5 +106,5 @@ export async function deleteDraft(id: string): Promise<FormState> {
   const { rowCount } = await asUser(organizer.id, (c) => c.query('delete from public.events where id = $1', [id]));
   if (!rowCount) return { message: 'Solo se pueden eliminar borradores. Recarga la página.' };
   revalidatePath('/panel', 'layout');
-  redirect('/panel?aviso=eliminado');
+  redirect('/panel/eventos?aviso=eliminado');
 }

@@ -58,7 +58,7 @@ const status = async (target, path) => (await target.goto(BASE + path)).status()
 
 let link, manager;
 test('la administración general da acceso y obtiene un enlace', async () => {
-  assert.deepEqual(await menu(page), ['Eventos', 'Crear evento', 'Centros', 'Personas y accesos', 'Actividad']);
+  assert.deepEqual(await menu(page), ['Inicio', 'Eventos', 'Crear evento', 'Participantes', 'Estadísticas', 'Centros', 'Personas y accesos', 'Actividad']);
   await grant('Responsable Ficticia', ' Responsable@Example.com', 'Responsable de centro', ['Alcobendas']);
   await page.getByRole('heading', { name: 'Acceso creado' }).waitFor();
   await see('Pendiente de entrar');
@@ -104,7 +104,7 @@ test('la persona invitada elige su contraseña y el enlace deja de servir', asyn
 });
 
 test('una persona responsable solo ve su centro, también por dirección directa', async () => {
-  assert.deepEqual(await menu(manager), ['Eventos', 'Crear evento']);
+  assert.deepEqual(await menu(manager), ['Inicio', 'Eventos', 'Crear evento', 'Participantes', 'Estadísticas']);
   await manager.getByText('Yoga en Alcobendas', { exact: true }).first().waitFor();
   assert.equal(await manager.getByText('Iniciación al pádel').count(), 0);
   if (process.env.SCREENSHOT_DIR) await manager.screenshot({ path: `${process.env.SCREENSHOT_DIR}/vista-responsable.png` });
@@ -123,7 +123,7 @@ test('quien colabora pasa lista y nunca recibe correos', async () => {
   const helper = await visitor({ viewport: { width: 390, height: 844 } });
   await page.getByRole('heading', { name: 'Acceso creado' }).waitFor();
   await accept(helper, await linkOf());
-  await helper.waitForURL(`${BASE}/panel`);
+  await helper.waitForURL(`${BASE}/panel/eventos`);
   assert.equal(await helper.getByText('Borradores').count(), 0);
   assert.equal(await status(helper, '/panel/eventos/nuevo'), 404);
   assert.equal(await status(helper, `/panel/eventos/${TORNEO}`), 404);
@@ -131,7 +131,7 @@ test('quien colabora pasa lista y nunca recibe correos', async () => {
 
   const bodies = [];
   helper.on('response', async (r) => bodies.push(await r.text().catch(() => '')));
-  await helper.goto(`${BASE}/panel?estado=pasados`);
+  await helper.goto(`${BASE}/panel/eventos?estado=pasados`);
   await helper.getByRole('link', { name: 'Pasar lista' }).click();
   await helper.getByText('3 inscripciones', { exact: true }).first().waitFor();
   if (process.env.SCREENSHOT_DIR) await helper.screenshot({ path: `${process.env.SCREENSHOT_DIR}/vista-colaborador.png` });
@@ -152,6 +152,8 @@ test('un organizador solo ve los eventos que crea', async () => {
   await page.getByRole('heading', { name: 'Acceso creado' }).waitFor();
   const target = await visitor();
   await accept(target, await linkOf());
+  await target.getByText('No hay eventos próximos.', { exact: true }).waitFor();
+  await target.goto(`${BASE}/panel/eventos`);
   await target.getByText('Todavía no hay eventos. Crea el primero.', { exact: true }).first().waitFor();
   await target.goto(`${BASE}/panel/eventos/nuevo`);
   for (const [label, value] of [['Nombre', 'Taller propio'], ['Ubicación', 'Sala'], ['Contacto', 'eventos@example.com'], ['Inicio', '2030-07-10T10:00'],
@@ -161,10 +163,10 @@ test('un organizador solo ve los eventos que crea', async () => {
   await target.getByLabel('Centro organizador').selectOption({ label: 'Alcobendas' });
   await target.getByRole('button', { name: 'Publicar' }).click();
   await target.getByText('Evento creado.', { exact: true }).first().waitFor();
-  await target.goto(`${BASE}/panel`);
+  await target.goto(`${BASE}/panel/eventos`);
   assert.deepEqual(await target.locator('.events tbody td:first-child a').allInnerTexts(), ['Taller propio']);
   // La persona responsable de Alcobendas también lo ve.
-  await manager.goto(`${BASE}/panel`);
+  await manager.goto(`${BASE}/panel/eventos`);
   await manager.getByText('Taller propio', { exact: true }).first().waitFor();
 });
 
@@ -178,7 +180,7 @@ test('cambiar el rol y los centros se aplica sin volver a entrar', async () => {
   await button('Guardar cambios').click();
   await see('Cambios guardados.');
   await shot('cambiar-acceso');
-  await manager.goto(`${BASE}/panel`);
+  await manager.goto(`${BASE}/panel/eventos`);
   await manager.getByText('Iniciación al pádel', { exact: true }).first().waitFor();
   assert.equal(await manager.getByText('Yoga en Alcobendas').count(), 0);
 });
@@ -197,7 +199,7 @@ test('un enlace nuevo anula el anterior y cambia la contraseña', async () => {
   await accept(target, second, 'segunda-clave-ficticia');
   await target.waitForURL(`${BASE}/panel`);
   // Las sesiones anteriores se cierran.
-  await manager.goto(`${BASE}/panel`);
+  await manager.goto(`${BASE}/panel/eventos`);
   await manager.waitForURL(`${BASE}/login`);
   await login(manager, 'responsable@example.com', 'segunda-clave-ficticia');
 
@@ -220,7 +222,7 @@ test('quitar el acceso cierra la sesión al momento y se puede devolver', async 
   await button('Quitar acceso').click();
   await button('Sí, quitar el acceso').click();
   await see('Acceso quitado.');
-  await manager.goto(`${BASE}/panel`);
+  await manager.goto(`${BASE}/panel/eventos`);
   await manager.waitForURL(`${BASE}/login`);
   await manager.goto(pendingLink);
   await manager.getByRole('heading', { name: 'Este enlace ya no sirve' }).waitFor();

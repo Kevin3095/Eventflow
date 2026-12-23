@@ -13,6 +13,9 @@ const madrid = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(
 const day = madrid({ day: 'numeric' });
 const month = madrid({ month: 'short' });
 const when = madrid({ weekday: 'long', hour: 'numeric', minute: '2-digit' });
+export const formatDay = madrid({ day: 'numeric', month: 'long' });
+export const formatShort = madrid({ day: 'numeric', month: 'short', year: 'numeric' });
+export const formatToday = madrid({ weekday: 'long', day: 'numeric', month: 'long' });
 /** Fecha por partes para las tarjetas: 15, «ene» y «viernes, 18:30». */
 export const dateParts = (date: Date) => ({ day: day.format(date), month: month.format(date), when: when.format(date) });
 
@@ -61,6 +64,11 @@ export type Person = {
   id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;
   createdAt: string; cancelledAt: string | null;
   others: { id: string; name: string; state: string }[];
+};
+/** Una persona, reconocida por su correo, con sus actividades de la más reciente a la más antigua. */
+export type Participant = {
+  email: string; fullName: string; centerName: string;
+  activities: { id: string; name: string; day: string; date: string; state: string; result: 'upcoming' | Attendance }[];
 };
 export type FormState = { errors?: Partial<Record<keyof EventValues, string>>; message?: string; ok?: boolean };
 export type AccessState = {

@@ -2,7 +2,7 @@
 
 Aplicación web para crear, publicar y analizar actividades. La definición funcional está en [docs/PRD.md](docs/PRD.md) y el progreso en [docs/SEGUIMIENTO.md](docs/SEGUIMIENTO.md).
 
-**Estado:** bloques 0 a 3 terminados. Funcionan la web pública con inscripción, los eventos, los inscritos y la asistencia, y los centros y accesos por rol.
+**Estado:** bloques 0 a 4 terminados. Funcionan la web pública con inscripción, los eventos, los inscritos y la asistencia, los centros y accesos por rol, y las pantallas de inicio, estadísticas y participantes.
 
 Todo se ejecuta en este equipo: no necesita Docker, Supabase ni ninguna cuenta externa.
 

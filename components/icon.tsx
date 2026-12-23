@@ -1,6 +1,10 @@
 const PATHS = {
   list: <><path d="M7 5h10M7 10h10M7 15h10" /><path d="M3 5h.01M3 10h.01M3 15h.01" strokeLinecap="round" strokeWidth="3" /></>,
   plus: <path d="M10 4v12M4 10h12" />,
+  home: <><path d="M3 9l7-6 7 6v8H3z" /><path d="M8 17v-5h4v5" /></>,
+  people: <><circle cx="7.5" cy="7" r="3" /><path d="M2 17c0-3.5 2.5-5 5.5-5s5.5 1.5 5.5 5M13 4.3a3 3 0 010 5.4M15 12.4c2 .6 3 2.2 3 4.6" /></>,
+  bars: <path d="M4 17V10M10 17V3M16 17V7" />,
+  bell: <path d="M5 14V9a5 5 0 0110 0v5l1.5 1.5h-13zM8.5 18h3" />,
   out: <path d="M8 4H4v12h12v-4M11 3h6v6M17 3l-8 8" />,
   exit: <path d="M8 4H4v12h4M8 10h9M13 6l4 4-4 4" />,
   check: <path d="M4 10.5l4 4 8-9" />,

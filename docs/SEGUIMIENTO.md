@@ -17,7 +17,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 1 | Sistema de diseño y rediseño de las pantallas actuales. [Propuesta visual, versión 2](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 3 | Centros, personas, roles y registro de actividad. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (23/12/2026) |
-| 4 | Inicio, estadísticas y participantes. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación | MVP | Media | EN PLANIFICACIÓN |
+| 4 | Inicio, estadísticas y participantes. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 5 | Eventos completos: deporte, imagen, material, normas, duplicar, archivar | MVP | Media | PENDIENTE |
 | 6 | Web pública completa: portada, buscador, filtros, compartir, añadir al calendario | MVP | Media | PENDIENTE |
 | 7 | Cancelación por el participante y lista de espera | MVP | Alta | PENDIENTE |
@@ -42,17 +42,17 @@ Resultado: 12 de 13 probados de principio a fin.
 
 | Módulo | Hecho | Falta | Bloque | Estado |
 |---|---|---|---|---|
-| 1 Dashboard | Vista de base `event_stats` | Pantalla, KPI, gráficos, filtros, alertas | 4 | PENDIENTE |
+| 1 Dashboard | Inicio con cifras, próximos eventos, inscripciones por día, ocupación por centro y avisos | — | 4 | COMPLETADO |
 | 2 Eventos | Listado por estado, búsqueda, crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto | Deporte, imagen, material, normas, nivel, apertura de inscripción, duplicar, archivar, QR; después recurrentes y sesiones | 5, 11, 12 | EN DESARROLLO |
-| 3 Participantes | Listado por evento, búsqueda, filtros, ficha con otras actividades, alta manual, corregir, cancelar, CSV | Listado general de participantes | 4 | EN DESARROLLO |
+| 3 Participantes | Listado por evento, búsqueda, filtros, ficha con otras actividades, alta manual, corregir, cancelar, CSV; listado general con búsqueda, filtro por centro y ficha | — | 4 | COMPLETADO |
 | 4 Calendario | — | Todo | 9 | PENDIENTE |
 | 5 Asistencia | Marcar y corregir desde móvil y ordenador, resumen con porcentaje, exportar | QR y horas | 11 | EN DESARROLLO |
 | 6 Web pública | Listado, filtro por centro, plazas, página de evento, móvil | Portada, buscador, filtros por deporte y fecha, imágenes, mapa, compartir | 6 | EN DESARROLLO |
 | 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos | Campos propios, condiciones, cancelar con enlace, correo | 7, 8 | EN DESARROLLO |
 | 8 Lista de espera | — | Todo | 7 | PENDIENTE |
 | 9 Notificaciones | — | Todo. Necesita servicio de correo | 8, 10 | PENDIENTE |
-| 10 Estadísticas | Cálculo por evento en la base de datos | Pantallas, comparativas, informes | 4, 11 | PENDIENTE |
-| 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una; comparativas | 4, sin fecha | EN DESARROLLO |
+| 10 Estadísticas | Pantalla con periodo, centro, comparación con el periodo anterior, asistencia por mes, origen, centros y actividades | Informes PDF y Excel | 11 | EN DESARROLLO |
+| 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; comparativa de centros; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una | Sin fecha | EN DESARROLLO |
 | 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos | Enviar enlaces por correo; recuperar la contraseña sin ayuda | 8 | EN DESARROLLO |
 | 13 Instalaciones | — | Todo | 12 | PENDIENTE |
 | 14 Experiencia del participante | — | Consultar y cancelar, calendario, historial, cuenta opcional | 7, 12 | PENDIENTE |
@@ -69,7 +69,7 @@ Resultado: 12 de 13 probados de principio a fin.
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago. Se conserva.
 - **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `activity_log`, y la vista `event_stats`.
 - **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`.
-- **Pruebas:** 67 (23 de base de datos, 44 en navegador real).
+- **Pruebas:** 76 (23 de base de datos, 1 de cálculo de periodos, 52 en navegador real).
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
@@ -77,15 +77,16 @@ Resultado: 12 de 13 probados de principio a fin.
 | Panel | `app/panel/`, `components/panel-nav.tsx`, `event-form.tsx`, `event-actions.tsx`, `registration-manager.tsx`, `person-form.tsx` |
 | Web pública | `app/(public)/`, `components/registration-form.tsx`, `lib/public-events.ts` |
 | Centros y accesos | `app/panel/personas/`, `centros/`, `actividad/`, `app/entrar/`, `components/access-*.tsx`, `grant-access.tsx`, `center-manager.tsx`, `lib/access.ts` |
+| Inicio, estadísticas y participantes | `app/panel/page.tsx`, `estadisticas/`, `participantes/`, `components/charts.tsx`, `participant-list.tsx`, `lib/stats.ts`, `lib/period.ts` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs` |
 
 ### Errores y riesgos pendientes
 
 1. Git solo guarda el historial en este equipo: no protege si se estropea el disco. Falta una copia externa. (Bloque 8)
 2. Los límites de intentos están en memoria y dependen de `X-Forwarded-For`. Hay que revisarlos al publicar. (Bloque 8)
 3. Cualquiera puede bloquear durante 10 minutos el acceso de una cuenta fallando 10 veces a propósito. Es el precio de frenar ataques desde varias direcciones. (Revisar en el bloque 8)
-4. `event_stats` se calcula con los permisos de quien consulta: a quien colabora le saldrían cero inscripciones. Ninguna pantalla la usa todavía. (Tenerlo en cuenta en el bloque 4)
+4. `event_stats` se calcula con los permisos de quien consulta: a quien colabora le saldrían cero inscripciones. Por eso ese rol no ve Inicio ni Estadísticas. Participantes carga la lista completa en el navegador para no poner nombres en la dirección; con muchos miles de personas habrá que buscar en el servidor.
 5. El aviso de privacidad no tiene responsable ni plazo de conservación. BLOQUEADO hasta que lo decida la organización; impide usar datos reales. (Bloque 8)
 6. La lista descargada (CSV) contiene datos personales y queda fuera del control de EventFlow. Quien la descarga debe custodiarla y borrarla. Cada descarga queda anotada en «Actividad».
 7. La base de datos separa organizaciones, pero la web pública muestra juntos los eventos y centros de todas. Hoy solo hay una. (Antes de añadir una segunda)

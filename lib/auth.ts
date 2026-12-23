@@ -66,6 +66,12 @@ export async function requireOrganizer(): Promise<Organizer> {
   return (await getOrganizer()) ?? redirect('/login');
 }
 
+/** Pantallas con datos de participantes: todos los roles salvo quien colabora. */
+export async function requireManager(): Promise<Organizer> {
+  const organizer = await requireOrganizer();
+  return organizer.role === 'collaborator' ? notFound() : organizer;
+}
+
 /** Pantallas exclusivas de la administración general. Los datos los protege además la base de datos. */
 export async function requireAdmin(): Promise<Organizer> {
   const organizer = await requireOrganizer();
@@ -116,6 +122,10 @@ export const setAccessActive = (adminId: string, personId: string, active: boole
   await c.query('delete from local_auth.sessions where user_id = $1', [personId]);
   await c.query('delete from local_auth.invitations where user_id = $1', [personId]);
 });
+
+export const getLinkExpiries = async (personIds: string[]): Promise<Map<string, Date>> =>
+  new Map((await getPool().query('select user_id, expires_at from local_auth.invitations where user_id = any($1)', [personIds])).rows
+    .map((r) => [r.user_id, r.expires_at]));
 
 export const getLinkExpiry = async (personId: string): Promise<Date | null> =>
   (await getPool().query('select expires_at from local_auth.invitations where user_id = $1', [personId])).rows[0]?.expires_at ?? null;

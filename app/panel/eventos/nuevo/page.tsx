@@ -13,7 +13,7 @@ export default async function NewEventPage() {
   const centers = await listCenters(organizer.id);
   return (
     <>
-      <Link className="back" href="/panel">← Eventos</Link>
+      <Link className="back" href="/panel/eventos">← Eventos</Link>
       <h1>Crear evento</h1>
       <EventForm centers={centers.filter((c) => c.active && c.mine)} />
     </>

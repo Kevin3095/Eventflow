@@ -1,13 +1,13 @@
 {
   "name": "eventflow",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "organizer": "node scripts/organizer.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/database.test.mjs tests/app.test.mjs tests/public.test.mjs tests/access.test.mjs"
+    "test": "node --test tests/database.test.mjs tests/app.test.mjs tests/public.test.mjs tests/access.test.mjs tests/stats.test.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

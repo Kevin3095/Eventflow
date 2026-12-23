@@ -33,7 +33,7 @@ export default async function RegistrationsPage({ params }: { params: Promise<{ 
 
   return (
     <>
-      {limited ? <Link className="back" href="/panel">← Eventos</Link>
+      {limited ? <Link className="back" href="/panel/eventos">← Eventos</Link>
         : <Link className="back" href={`/panel/eventos/${id}`}>← Volver al evento</Link>}
       <RegistrationManager key={id} eventId={id} eventName={event.name} capacity={Number(event.capacity)}
         limited={limited} started={event.started} editable={event.status === 'published'}

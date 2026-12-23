@@ -22,7 +22,7 @@ export default async function EventPage({ params, searchParams }: {
 
   return (
     <>
-      <Link className="back" href="/panel">← Eventos</Link>
+      <Link className="back" href="/panel/eventos">← Eventos</Link>
       <div className="heading">
         <h1>{event.name}</h1>
         {event.status !== 'draft' && (

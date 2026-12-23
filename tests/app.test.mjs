@@ -35,7 +35,7 @@ async function fillEvent(name) {
 }
 
 test('el panel exige iniciar sesión', async () => {
-  for (const path of ['/panel', '/panel/eventos/nuevo', '/panel/eventos/00000000-0000-4000-8000-000000000101',
+  for (const path of ['/panel', '/panel/eventos', '/panel/estadisticas', '/panel/participantes', '/panel/eventos/nuevo', '/panel/eventos/00000000-0000-4000-8000-000000000101',
     '/panel/eventos/00000000-0000-4000-8000-000000000101/inscritos']) {
     await page.goto(BASE + path);
     await page.waitForURL(`${BASE}/login`);
@@ -47,7 +47,7 @@ test('el panel exige iniciar sesión', async () => {
   await login();
   await page.waitForURL(`${BASE}/panel`);
   await see('Iniciación al pádel');
-  await shot('lista');
+  await shot('entrada');
 });
 
 let eventUrl;
@@ -93,7 +93,7 @@ test('editar guarda los cambios y respeta a los inscritos', async () => {
 });
 
 test('la lista se filtra por centro', async () => {
-  await page.goto(`${BASE}/panel`);
+  await page.goto(`${BASE}/panel/eventos`);
   await page.getByLabel('Centro').selectOption({ label: 'Alcobendas' });
   await button('Filtrar').click();
   await page.waitForURL(/centro=/);
@@ -104,7 +104,7 @@ test('la lista se filtra por centro', async () => {
 test('los eventos se separan por estado y se buscan por nombre', async () => {
   const names = async () => (await page.locator('.events tbody td:first-child a').allInnerTexts()).sort();
   const tab = (name) => page.getByRole('navigation', { name: 'Estado de los eventos' }).getByRole('link', { name });
-  await page.goto(`${BASE}/panel`);
+  await page.goto(`${BASE}/panel/eventos`);
   assert.deepEqual(await names(), ['Iniciación al pádel', 'Yoga al aire libre']);
   await tab('Borradores 1').click();
   await page.waitForURL(/estado=borradores/);
@@ -121,13 +121,13 @@ test('los eventos se separan por estado y se buscan por nombre', async () => {
   await see('Ningún evento coincide con estos filtros.');
   await page.getByRole('link', { name: 'Quitar filtros' }).click();
   await see('Iniciación al pádel');
-  await page.goto(`${BASE}/panel?estado=constructor&estado=x&buscar=a&buscar=b`);
+  await page.goto(`${BASE}/panel/eventos?estado=constructor&estado=x&buscar=a&buscar=b`);
   await see('Iniciación al pádel');
 });
 
 test('en el móvil el menú del panel se abre y se cierra al navegar', async () => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto(`${BASE}/panel`);
+  await page.goto(`${BASE}/panel/eventos`);
   const link = page.getByRole('navigation', { name: 'Panel' }).getByRole('link', { name: 'Crear evento' });
   assert.ok(!(await link.isVisible()));
   await button('Menú').click();
@@ -299,7 +299,7 @@ test('en el móvil se empieza por quien falta por marcar', async () => {
 });
 
 test('las pantallas caben en móvil, tableta y portátil', async () => {
-  await app.fits('ancho-lista', `${BASE}/panel`);
+  await app.fits('ancho-lista', `${BASE}/panel/eventos`);
   await app.fits('ancho-evento', eventUrl);
 });
 
@@ -361,7 +361,7 @@ test('diez contraseñas erróneas bloquean esa cuenta, no las demás', async () 
   await blocked.waitFor();
   await context.close();
 
-  await page.goto(`${BASE}/panel`);
+  await page.goto(`${BASE}/panel/eventos`);
   await button('Cerrar sesión').click();
   await page.waitForURL(`${BASE}/login`);
   await login();
@@ -369,16 +369,16 @@ test('diez contraseñas erróneas bloquean esa cuenta, no las demás', async () 
 });
 
 test('cerrar sesión y desactivar la cuenta quitan el acceso', async () => {
-  await page.goto(`${BASE}/panel`);
+  await page.goto(`${BASE}/panel/eventos`);
   await button('Cerrar sesión').click();
   await page.waitForURL(`${BASE}/login`);
-  await page.goto(`${BASE}/panel`);
+  await page.goto(`${BASE}/panel/eventos`);
   await page.waitForURL(`${BASE}/login`);
 
   await login();
   await page.waitForURL(`${BASE}/panel`);
   await admin.query('update public.organizers set active = false');
-  await page.goto(`${BASE}/panel`);
+  await page.goto(`${BASE}/panel/eventos`);
   await page.waitForURL(`${BASE}/login`);
   await login();
   await see('Correo o contraseña incorrectos.');

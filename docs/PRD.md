@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versión** | 0.5 |
+| **Versión** | 0.6 |
 | **Fecha** | 23/12/2026 |
 | **Presupuesto objetivo** | 0 € |
 | **Primer contexto** | Deporte del Mes — Decathlon |
@@ -76,9 +76,16 @@ Cualquier participante puede inscribirse en actividades de cualquier centro. Se 
 
 ## 5. Módulos del MVP
 
-### A. Dashboard
+### A. Inicio
 
-Resumen global: total de actividades, próximas actividades, total de inscripciones, porcentaje de asistencia y gráfico sencillo de participación.
+Primera pantalla del panel. Muestra los próximos eventos publicados con sus inscripciones, plazas libres y ocupación; las inscripciones de los últimos 14 días; la ocupación por centro; y lo que necesita atención:
+
+- Actividad celebrada con personas sin marcar.
+- Evento con menos de la mitad de las plazas y plazo que termina en 14 días o menos.
+- Borrador con fecha en los próximos 30 días.
+- Persona con acceso que aún no ha entrado (solo administración general).
+
+**Quién lo ve:** administración general, todos los centros; responsable, los suyos; organizador, los eventos que crea. Quien colabora entra directamente en Eventos. Vale también para Estadísticas y Participantes.
 
 ### B. Eventos
 
@@ -116,6 +123,8 @@ Se gestionan dentro de cada evento. El organizador puede:
 - Cancelar una inscripción, siempre con confirmación.
 - Descargar la lista en CSV.
 
+La pantalla Participantes reúne a todas las personas, una por correo: quien use dos correos aparece dos veces. La búsqueda se hace en el navegador para que nombres y correos no lleguen a la dirección.
+
 ### E. Asistencia
 
 - Valores: sin registrar (por defecto), asistió y no asistió.
@@ -125,7 +134,7 @@ Se gestionan dentro de cada evento. El organizador puede:
 
 ### F. Estadísticas
 
-Detalle por actividad: inscripciones, asistencia real y porcentaje. Participación por centro de trabajo.
+Actividades ya terminadas, por periodo y centro organizador, comparadas con el periodo anterior equivalente. Asistencia por mes, participación por centro de trabajo, comparación de centros y detalle por actividad.
 
 No cuentan los borradores, los eventos cancelados ni las inscripciones canceladas.
 

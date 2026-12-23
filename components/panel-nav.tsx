@@ -7,8 +7,14 @@ import { logoutAction } from '@/app/login/actions';
 import { Icon } from '@/components/icon';
 import { roleLabel, type Role } from '@/lib/event-options';
 
-const EVENTS = { href: '/panel', label: 'Eventos', icon: 'list' } as const;
-const NEW_EVENT = { href: '/panel/eventos/nuevo', label: 'Crear evento', icon: 'plus' } as const;
+const EVENTS = { href: '/panel/eventos', label: 'Eventos', icon: 'list' } as const;
+const MANAGE = [
+  { href: '/panel', label: 'Inicio', icon: 'home' },
+  EVENTS,
+  { href: '/panel/eventos/nuevo', label: 'Crear evento', icon: 'plus' },
+  { href: '/panel/participantes', label: 'Participantes', icon: 'people' },
+  { href: '/panel/estadisticas', label: 'Estadísticas', icon: 'bars' },
+] as const;
 const ADMIN = [
   { href: '/panel/centros', label: 'Centros', icon: 'pin' },
   { href: '/panel/personas', label: 'Personas y accesos', icon: 'key' },
@@ -20,8 +26,9 @@ export function PanelNav({ userName, role }: { userName: string; role: Role }) {
   // En pantallas pequeñas el menú se abre en una página y se cierra solo al cambiar a otra.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
-  const links = [EVENTS, ...(role === 'collaborator' ? [] : [NEW_EVENT]), ...(role === 'admin' ? ADMIN : [])];
-  const current = links.find((l) => l !== EVENTS && pathname.startsWith(l.href))?.href ?? EVENTS.href;
+  const links = [...(role === 'collaborator' ? [EVENTS] : MANAGE), ...(role === 'admin' ? ADMIN : [])];
+  const current = links.filter((l) => l.href === pathname || (l.href !== '/panel' && pathname.startsWith(`${l.href}/`)))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
     <aside className="sidebar">
