@@ -18,7 +18,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 2 | Inscritos y asistencia: cancelar, marcar asistencia, ficha, alta manual y CSV. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 3 | Centros, personas, roles y registro de actividad. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (23/12/2026) |
 | 4 | Inicio, estadísticas y participantes. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
-| 5 | Eventos completos: deporte, nivel, imagen, material, normas, apertura de inscripción, duplicar, archivar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación | MVP | Media | EN PLANIFICACIÓN |
+| 5 | Eventos completos: deporte, nivel, imagen con encuadre y copias WebP por tamaño, material, normas, apertura de inscripción, duplicar, archivar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación | MVP | Media | EN PLANIFICACIÓN |
 | 6 | Web pública completa: portada, buscador, filtros, compartir, añadir al calendario | MVP | Media | PENDIENTE |
 | 7 | Cancelación por el participante y lista de espera | MVP | Alta | PENDIENTE |
 | 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias | MVP | Alta | PENDIENTE |
