@@ -21,7 +21,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 5 | Eventos completos: deporte, nivel, imagen con encuadre y copias WebP por tamaño, material, normas, apertura de inscripción, duplicar, archivar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 6 | Web pública completa: portada con destacada, buscador, filtros, compartir, añadir al calendario y cómo llegar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (25/12/2026) |
-| 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md), sin aprobar | MVP | Alta | EN PLANIFICACIÓN |
+| 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md), aprobado. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), sin aprobar | MVP | Alta | EN PLANIFICACIÓN |
 | 9 | Calendario del panel | Segunda fase | Alta | PENDIENTE |
 | 10 | Notificaciones, plantillas y recordatorios | Segunda fase | Media | PENDIENTE |
 | 11 | QR de asistencia, valoraciones e informes PDF/Excel | Segunda fase | Media | PENDIENTE |

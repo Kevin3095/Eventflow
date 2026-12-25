@@ -1,6 +1,6 @@
 # Bloque 8 · Plan de publicación
 
-Fecha: 25/12/2026. **Estado: propuesta, sin aprobar.** No se ha creado ninguna cuenta, contratado nada ni publicado nada.
+Fecha: 25/12/2026. **Estado: aprobado el 25/12/2026.** No se ha creado ninguna cuenta, contratado nada ni publicado nada.
 Las condiciones se consultaron el 25/12/2026 y pueden cambiar: se comprobarán otra vez al crear cada cuenta.
 
 ## 1. Recomendación
@@ -122,7 +122,7 @@ Nada de esto se contratará sin autorización.
 
 | Decisión | Quién | Cuándo |
 |---|---|---|
-| Aprobar este plan | Tú | Ahora |
+| Aprobar este plan | Tú | Hecho |
 | Permiso de la empresa para usar estos servicios con datos de participantes | Organización | Antes de 8.7 |
 | Responsable de los datos y plazo de conservación | Organización | Antes de 8.7 |
 | Espera de un minuto, 7 $/mes o Netlify | Tú | Paso 8.6 |
