@@ -44,7 +44,7 @@ El MVP dará servicio a una sola organización con varios centros. Los centros s
 | Eventos | Todos | Todos los de sus centros | Solo los que crea | Ve los de sus centros, salvo borradores |
 | Inscritos | Todos | Los de sus centros | Los de sus eventos | Solo nombre, centro y asistencia |
 | Pasar lista | Sí | Sí | En sus eventos | Sí |
-| Añadir, corregir, cancelar y descargar | Sí | Sí | En sus eventos | No |
+| Añadir, corregir, cancelar, descargar y lista de espera | Sí | Sí | En sus eventos | No |
 | Centros, accesos y actividad | Sí | No | No | No |
 
 - La administración general es una sola persona y no se puede ceder ni quitar desde el panel.
@@ -59,7 +59,7 @@ El MVP dará servicio a una sola organización con varios centros. Los centros s
 - Consultar actividades, detalles y plazas disponibles.
 - Inscribirse mediante formulario.
 - Recibir la confirmación en pantalla. No se envían correos.
-- Para darse de baja, usar el contacto que figura en el evento.
+- Consultar o liberar su plaza, o su puesto en la lista de espera, con un enlace privado.
 
 ## 3. Gestión multicentro
 
@@ -71,7 +71,7 @@ Cualquier participante puede inscribirse en actividades de cualquier centro. Se 
 
 - El correo electrónico identifica la inscripción. No se requiere cuenta.
 - Se guarda sin espacios exteriores y en minúsculas.
-- Solo puede existir una inscripción **activa** por correo y evento. Tras una cancelación se permite volver a inscribirse.
+- Un correo solo puede estar una vez en cada evento: con plaza o en la lista de espera. Tras una cancelación se permite volver a inscribirse.
 - El correo no se verifica. Es una limitación aceptada del MVP.
 
 ## 5. Módulos del MVP
@@ -80,6 +80,8 @@ Cualquier participante puede inscribirse en actividades de cualquier centro. Se 
 
 Primera pantalla del panel. Muestra los próximos eventos publicados con sus inscripciones, plazas libres y ocupación; las inscripciones de los últimos 14 días; la ocupación por centro; y lo que necesita atención:
 
+- Persona que ha conseguido plaza desde la lista de espera y a la que nadie ha avisado.
+- Plaza libre con personas esperando y el plazo terminado.
 - Actividad celebrada con personas sin marcar.
 - Evento con menos de la mitad de las plazas y plazo que termina en 14 días o menos.
 - Borrador con fecha en los próximos 30 días.
@@ -114,7 +116,7 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 **Web pública:**
 
 - El buscador mira el nombre, la descripción y el deporte, con o sin acentos. Los filtros (deporte, centro, fecha y solo con plazas libres) se combinan, se quitan por separado y van en la dirección, para poder compartir una búsqueda. Solo se ofrecen deportes con actividades próximas.
-- Las actividades se ordenan por fecha, de doce en doce. Las completas se ven, sin botón para apuntarse. Con tres plazas o menos se avisa de que quedan pocas.
+- Las actividades se ordenan por fecha, de doce en doce. En las completas se puede entrar en la lista de espera. Con tres plazas o menos se avisa de que quedan pocas.
 - La administración general puede destacar una actividad publicada que no haya empezado. Solo hay una. Si empieza, se cancela o no hay ninguna, el espacio no aparece. Al filtrar tampoco.
 - «Cómo llegar» abre Google Maps, Waze y, en dispositivos Apple, Apple Maps. EventFlow no pide la ubicación de nadie. Si el enlace no dice el punto exacto, solo se ofrece Google Maps y el panel avisa. Sin enlace ni dirección no hay botón.
 - «Añadir al calendario» da un archivo con aviso dos horas antes o abre Google Calendar. Si la actividad cambia después, el calendario de la persona no se actualiza.
@@ -128,9 +130,19 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 **Reglas:**
 
 - Solo en eventos publicados, dentro de plazo y con plazas.
-- Estados: activa y cancelada. Cancelar libera la plaza.
+- Estados: activa, en espera y cancelada. Cancelar libera la plaza.
 - Se aplica un límite básico de intentos para evitar abusos.
-- Mensajes diferenciados: plazo cerrado, evento completo, evento cancelado y correo ya inscrito.
+- Mensajes diferenciados: plazo cerrado, evento completo, evento cancelado, correo ya inscrito y correo ya en espera.
+
+**Enlace privado:** al inscribirse, cada persona recibe en pantalla un enlace largo que nadie puede adivinar. No necesita cuenta ni aparece en buscadores, y abrirlo no cambia nada. Con él se ve la plaza y se libera, siempre con confirmación, hasta que empieza la actividad. Solo se guarda su huella: si se pierde, quien organiza crea otro desde la ficha y el anterior deja de servir.
+
+**Lista de espera:**
+
+- Se entra con el mismo formulario, dentro del plazo, cuando no quedan plazas. La web dice cuántas personas esperan, nunca quiénes.
+- Hasta el fin del plazo, cada plaza que queda libre pasa sola a la primera persona. También si quien organiza cancela una plaza, amplía el aforo o amplía el plazo.
+- Después del plazo decide quien organiza, con «Dar plaza», a cualquiera de la lista.
+- EventFlow no envía correos. El panel dice a quién hay que avisar, hasta que se marca como avisado.
+- Quien colabora no ve la lista de espera.
 
 ### D. Participantes
 
@@ -171,8 +183,8 @@ No cuentan los borradores, los eventos cancelados ni las inscripciones cancelada
 | `photos` | Medidas y autoría de cada foto. Los archivos se guardan aparte |
 | `registrations` | Inscripciones y asistencia; cada una pertenece a un evento y a un centro de trabajo |
 
-- Unicidad de evento y correo entre las inscripciones activas.
-- La inscripción se realiza en una función de PostgreSQL que bloquea el evento, valida e inserta, para no superar nunca la capacidad.
+- Unicidad de evento y correo entre las inscripciones activas y en espera.
+- La inscripción se realiza en una función de PostgreSQL que bloquea el evento, valida e inserta, para no superar nunca la capacidad. La lista de espera avanza con el mismo bloqueo.
 - Fechas, estados y capacidad se validan en la base de datos.
 
 La definición exacta está en `supabase/migrations`.
@@ -188,7 +200,7 @@ La definición exacta está en `supabase/migrations`.
 
 - Autenticación obligatoria para organizadores, sin registro público.
 - Seguridad a nivel de fila (RLS) en todas las tablas.
-- El público solo accede a los centros activos y a los eventos publicados o cancelados. De las inscripciones solo conoce el número de plazas libres.
+- El público solo accede a los centros activos y a los eventos publicados o cancelados. De las inscripciones solo conoce cuántas plazas quedan y cuántas personas esperan. Con un enlace privado se ve únicamente la inscripción de esa persona.
 - Las inscripciones se validan y envían desde el servidor. Las credenciales de la base de datos nunca llegan al navegador.
 - El formulario informa del responsable, la finalidad, la conservación y los derechos.
 - Solo se recoge la información necesaria.
@@ -197,7 +209,7 @@ La definición exacta está en `supabase/migrations`.
 
 ## 9. Funcionalidades futuras
 
-Códigos QR, exportación a Excel, encuestas de satisfacción, notificaciones por correo, historial personal, lista de espera, comparativas entre centros y soporte para otras organizaciones.
+Códigos QR, exportación a Excel, encuestas de satisfacción, notificaciones por correo, historial personal, comparativas entre centros y soporte para otras organizaciones.
 
 ## 10. Arquitectura técnica
 

@@ -39,6 +39,8 @@ export const formatWhen = (start: Date, end: Date) => (dayKey.format(start) === 
   ? `${capital(longDay.format(start).replace(',', ''))}, de ${time.format(start)} a ${time.format(end)}`
   : `Del ${formatMoment(start)} al ${formatMoment(end)}`);
 export const formatBrief = madrid({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+/** «Hoy, 10:14» o «8 ene, 9:12». */
+export const formatRecent = (date: Date) => (dayKey.format(date) === dayKey.format(new Date()) ? `Hoy, ${time.format(date)}` : formatBrief.format(date));
 
 /** Interpreta «2027-01-15T18:30» como hora de Madrid. Devuelve null si no es una fecha. */
 export function fromMadrid(local: string): Date | null {
@@ -92,12 +94,21 @@ export type EventValues = {
 export type LocalDates = { startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string };
 export type RegistrationValues = { fullName: string; email: string; workCenterId: string };
 export type RegistrationState = {
-  errors?: Partial<Record<keyof RegistrationValues, string>>; message?: string; registeredEmail?: string;
+  errors?: Partial<Record<keyof RegistrationValues, string>>; message?: string;
+  /** Terminó bien: con plaza o, si hay `position`, en la lista de espera. El enlace solo se conoce ahora. */
+  registered?: { email: string; url: string; position?: number };
 };
+export type RegistrationStatus = 'active' | 'waiting' | 'cancelled';
 /** Una inscripción, tal como la muestra el panel. */
 export type Person = {
   id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;
-  createdAt: string; cancelledAt: string | null;
+  status: RegistrationStatus; createdAt: string; cancelledAt: string | null;
+  /** Puesto en la lista de espera, si aún espera. */
+  position?: number;
+  /** Cuándo consiguió plaza desde la lista. */
+  promotedAt: string | null;
+  /** La dejó la propia persona. */
+  selfCancelled: boolean;
   others: { id: string; name: string; state: string }[];
 };
 /** Una persona, reconocida por su correo, con sus actividades de la más reciente a la más antigua. */

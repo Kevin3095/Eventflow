@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: 'Próximas actividades' };
 const STEPS = [
   ['Elige', 'Busca por deporte, centro o fecha y mira cuántas plazas quedan.'],
   ['Apúntate', 'Escribe tu nombre, tu correo y tu centro. Verás la confirmación al momento.'],
-  ['Juega', 'Guarda la fecha en tu calendario. Si no puedes venir, avisa al contacto de la actividad.'],
+  ['Juega', 'Guarda la fecha en tu calendario. Si no puedes venir, libera tu plaza desde tu enlace privado.'],
 ];
 
 const sportsOf = (events: PublicEvent[]) => [...new Map(events.filter((e) => e.sportId && e.availability !== 'cancelled')

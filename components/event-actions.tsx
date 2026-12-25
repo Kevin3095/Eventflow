@@ -12,8 +12,9 @@ export function EventActions({ event, canFeature, featured }: {
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
-  const { id, status, registrations, past, started, archived } = event;
-  const people = registrations === 1 ? 'Hay 1 persona inscrita' : `Hay ${registrations} personas inscritas`;
+  const { id, status, registrations, waiting, past, started, archived } = event;
+  const people = (registrations === 1 ? 'Hay 1 persona inscrita' : `Hay ${registrations} personas inscritas`)
+    + (waiting ? ` y ${waiting} en espera` : '');
   const run = (question: string, action: typeof cancelEvent) => {
     if (!window.confirm(question)) return;
     startTransition(async () => setError((await action(id))?.message));

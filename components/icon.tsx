@@ -24,6 +24,7 @@ const PATHS = {
   tune: <><path d="M3 6h7M14 6h3M3 14h3M10 14h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></>,
   link: <path d="M8.5 11.5a3.5 3.5 0 005 0l2.5-2.5a3.5 3.5 0 00-5-5l-1 1M11.5 8.5a3.5 3.5 0 00-5 0L4 11a3.5 3.5 0 005 5l1-1" />,
   chat: <path d="M3 17l1-3.5a7 7 0 112.7 2.6z" strokeLinejoin="round" />,
+  mail: <><rect x="2.5" y="4" width="15" height="12" rx="2" /><path d="M3 5.5l7 5.5 7-5.5" /></>,
   search: <><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.5 12.5L18 18" /></>,
   pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
 };

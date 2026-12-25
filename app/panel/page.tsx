@@ -12,7 +12,7 @@ import { listAlerts, listDailyRegistrations, percent, showPercent, total, type A
 
 export const metadata: Metadata = { title: 'Inicio' };
 
-const ICONS = { attendance: 'check', low: 'bell', draft: 'list', access: 'key' } as const satisfies Record<Alert['kind'], string>;
+const ICONS = { promoted: 'mail', free: 'people', attendance: 'check', low: 'bell', draft: 'list', access: 'key' } as const satisfies Record<Alert['kind'], string>;
 const MAX_ALERTS = 6;
 
 export default async function HomePage() {

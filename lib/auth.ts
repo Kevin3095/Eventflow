@@ -1,16 +1,15 @@
 // Acceso al panel en local: contraseñas, sesiones y enlaces para elegir contraseña. Al pasar a Supabase, este es el archivo que se sustituye.
-import { createHash, randomBytes } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { cache } from 'react';
 import { asAccounts, asUser, getPool } from './db';
 import type { GrantableRole, Role } from './event-options';
 import { hashPassword, verifyPassword } from './password.mjs';
+import { digest, newToken } from './token';
 
 const COOKIE = 'eventflow_session';
 const SESSION_SECONDS = 12 * 60 * 60;
 const LINK_DAYS = 7;
-const digest = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export type Organizer = { id: string; fullName: string; role: Role };
 
@@ -35,7 +34,7 @@ export async function login(email: string, password: string): Promise<boolean> {
 }
 
 async function startSession(userId: string) {
-  const token = randomBytes(32).toString('base64url');
+  const token = newToken();
   await getPool().query('delete from local_auth.sessions where expires_at < now()');
   await getPool().query(
     `insert into local_auth.sessions values ($1, $2, now() + make_interval(secs => $3))`,
@@ -90,7 +89,7 @@ export type Access = { fullName: string; role: GrantableRole; centerIds: string[
 
 /** Crea la cuenta sin contraseña y devuelve el código de su enlace, o null si el correo ya tiene cuenta. */
 export async function createAccess(adminId: string, email: string, access: Access): Promise<string | null> {
-  const token = randomBytes(32).toString('base64url');
+  const token = newToken();
   return asAccounts(adminId, async (c) => {
     const { rows } = await c.query('insert into auth.users (email) values ($1) on conflict (email) do nothing returning id', [email]);
     if (!rows[0]) return null;
@@ -104,7 +103,7 @@ export async function createAccess(adminId: string, email: string, access: Acces
 
 /** Sustituye el enlace anterior. La contraseña actual sigue sirviendo hasta que se use el nuevo. */
 export async function createAccessLink(adminId: string, personId: string): Promise<string> {
-  const token = randomBytes(32).toString('base64url');
+  const token = newToken();
   await asAccounts(adminId, async (c) => {
     await c.query('set local role authenticated');
     await c.query('select public.authorize_access_link($1)', [personId]);

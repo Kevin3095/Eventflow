@@ -1,5 +1,5 @@
 import { asUser } from './db';
-import type { Attendance, Category, Center, EventStatus, EventValues, LocalDates, Sport } from './event-options';
+import type { Attendance, Category, Center, EventStatus, EventValues, LocalDates, RegistrationStatus, Sport } from './event-options';
 import type { Photo } from './photo-options';
 
 export const isUuid = (value: unknown): value is string =>
@@ -11,12 +11,15 @@ export type EventRow = {
   sportId: string | null; sportName: string | null; photo: Photo | null; local: LocalDates;
   /** Personas inscritas sin marcar en la lista de asistencia. */
   pending: number;
+  /** Personas en la lista de espera. Quien colabora no la ve: siempre 0. */
+  waiting: number;
 };
 
 // Las fechas del formulario son siempre hora de Madrid, sea cual sea la zona del equipo.
 const local = (column: string) => `coalesce(to_char(e.${column} at time zone 'Europe/Madrid', 'YYYY-MM-DD"T"HH24:MI'), '')`;
 const PENDING = `(select count(*)::int from public.registrations r
   where r.event_id = e.id and r.status = 'active' and r.attendance = 'pending')`;
+const WAITING = `(select count(*)::int from public.registrations r where r.event_id = e.id and r.status = 'waiting')`;
 
 export const listCenters = (userId: string): Promise<Center[]> => asUser(userId, async (c) =>
   (await c.query('select id, name, active, id in (select private.my_centers()) as mine from public.centers order by name')).rows);
@@ -33,7 +36,7 @@ export const listEvents = (userId: string, centerId?: string): Promise<EventRow[
     `select e.id, e.name, e.category, c.name as "centerName", e.starts_at as "startsAt", e.status, e.capacity,
             e.ends_at < now() as past, e.registration_deadline as "registrationDeadline",
             private.active_registrations(e.id) as registrations, e.archived_at is not null as archived,
-            e.sport_id as "sportId", s.name as "sportName", ${PENDING} as pending,
+            e.sport_id as "sportId", s.name as "sportName", ${PENDING} as pending, ${WAITING} as waiting,
             json_build_object('startsAt', ${local('starts_at')}, 'endsAt', ${local('ends_at')},
               'registrationOpensAt', ${local('registration_opens_at')},
               'registrationDeadline', ${local('registration_deadline')}) as local,
@@ -47,22 +50,45 @@ export const listEvents = (userId: string, centerId?: string): Promise<EventRow[
 
 export type Registration = {
   id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;
-  createdAt: Date; cancelledAt: Date | null;
+  status: RegistrationStatus; createdAt: Date; cancelledAt: Date | null; promotedAt: Date | null; selfCancelled: boolean;
+  /** Puesto en la lista de espera, si aún espera. */
+  position?: number;
   /** Otras inscripciones activas con el mismo correo. */
   others: { id: string; name: string; status: EventStatus; upcoming: boolean; attendance: Attendance }[];
 };
 
-/** Todas las inscripciones de un evento: primero las activas, por orden de llegada. */
+/**
+ * Las inscripciones de un evento: primero las activas y después la lista de espera, por orden de llegada.
+ * No incluye a quien salió de la lista sin haber tenido plaza.
+ */
 export const listRegistrations = (userId: string, eventId: string): Promise<Registration[]> => asUser(userId, async (c) =>
   (await c.query(
-    `select r.id, r.full_name as "fullName", r.email, c.id as "centerId", c.name as "centerName", r.attendance,
-            r.created_at as "createdAt", r.cancelled_at as "cancelledAt",
+    `select r.id, r.full_name as "fullName", r.email, c.id as "centerId", c.name as "centerName", r.attendance, r.status,
+            r.created_at as "createdAt", r.cancelled_at as "cancelledAt", r.promoted_at as "promotedAt", r.self_cancelled as "selfCancelled",
+            case when r.status = 'waiting' then (row_number() over (partition by r.status order by r.created_at, r.id))::int end as position,
             (select coalesce(json_agg(json_build_object('id', o.id, 'name', e.name, 'status', e.status,
                       'upcoming', e.starts_at > now(), 'attendance', o.attendance) order by e.starts_at desc), '[]')
              from public.registrations o join public.events e on e.id = o.event_id
              where o.email = r.email and o.event_id <> r.event_id and o.status = 'active') as others
      from public.registrations r join public.centers c on c.id = r.work_center_id
-     where r.event_id = $1 order by r.status, r.created_at, r.full_name`, [eventId])).rows);
+     where r.event_id = $1 and not (r.status = 'cancelled' and r.waitlisted and r.promoted_at is null)
+     order by array_position(array['active', 'waiting', 'cancelled'], r.status), r.created_at, case when r.status = 'waiting' then r.id::text else r.full_name end`, [eventId])).rows);
+
+export type Promoted = {
+  id: string; eventId: string; eventName: string; fullName: string; email: string; promotedAt: Date;
+  /** Quién dejó la plaza, y si lo hizo por su cuenta. Nulo si había una libre. */
+  fromName: string | null; fromSelf: boolean | null;
+};
+
+/** Personas que han conseguido plaza desde la lista de espera y a las que nadie ha avisado todavía. */
+export const listPromoted = (userId: string, eventId?: string): Promise<Promoted[]> => asUser(userId, async (c) => (await c.query(
+  `select r.id, e.id as "eventId", e.name as "eventName", r.full_name as "fullName", r.email, r.promoted_at as "promotedAt",
+          f.full_name as "fromName", f.self_cancelled as "fromSelf"
+   from public.registrations r join public.events e on e.id = r.event_id
+   left join public.registrations f on f.id = r.promoted_from
+   where r.status = 'active' and r.promoted_at is not null and r.notified_at is null
+     and e.status = 'published' and e.ends_at > now() and ($1::uuid is null or e.id = $1)
+   order by r.promoted_at, r.id`, [eventId ?? null])).rows);
 
 /** Lista para quien colabora: solo nombre, centro y asistencia. */
 export const listAttendance = (userId: string, eventId: string): Promise<Pick<Registration, 'id' | 'fullName' | 'centerId' | 'centerName' | 'attendance'>[]> =>
@@ -71,7 +97,10 @@ export const listAttendance = (userId: string, eventId: string): Promise<Pick<Re
      from public.get_attendance_list($1)`, [eventId])).rows);
 
 export type EventDetail = EventValues & {
-  id: string; status: EventStatus; past: boolean; started: boolean; registrations: number; pending: number; archived: boolean;
+  id: string; status: EventStatus; past: boolean; started: boolean; registrations: number; pending: number; waiting: number; archived: boolean;
+  start: Date; end: Date; deadline: Date;
+  /** El plazo de inscripción ha terminado. */
+  closed: boolean;
   /** Alguien se ha apuntado alguna vez, aunque después se cancelara su plaza. */
   everRegistered: boolean;
   photoWidth: number | null; photoHeight: number | null;
@@ -87,7 +116,8 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
             ${local('starts_at')} as "startsAt", ${local('ends_at')} as "endsAt",
             ${local('registration_opens_at')} as "registrationOpensAt", ${local('registration_deadline')} as "registrationDeadline",
             e.capacity::text, e.ends_at < now() as past, e.starts_at <= now() as started, e.archived_at is not null as archived,
-            private.active_registrations(e.id) as registrations, ${PENDING} as pending,
+            private.active_registrations(e.id) as registrations, ${PENDING} as pending, ${WAITING} as waiting,
+            e.starts_at as start, e.ends_at as "end", e.registration_deadline as deadline, e.registration_deadline < now() as closed,
             exists (select 1 from public.registrations r where r.event_id = e.id) as "everRegistered",
             coalesce(e.sport_id::text, '') as "sportId", coalesce(e.level, '') as level,
             e.what_to_bring as "whatToBring", e.rules, coalesce(e.photo_id::text, '') as "photoId",

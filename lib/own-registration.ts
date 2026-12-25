@@ -1,0 +1,46 @@
+// La inscripción de una persona, vista desde su enlace privado. Tener el enlace es la única autorización.
+import { connection } from 'next/server';
+import { asService } from './db';
+import type { RegistrationStatus } from './event-options';
+import { digest, newToken } from './token';
+
+export const ownPath = (token: string) => `/mi-inscripcion/${token}`;
+export const ownUrl = (site: string, token: string) => `${site}${ownPath(token)}`;
+
+export type OwnRegistration = {
+  eventId: string; fullName: string; email: string; status: RegistrationStatus;
+  /** Está en la lista de espera, o salió de ella sin haber tenido plaza. */
+  wasWaiting: boolean;
+  /** Consiguió la plaza desde la lista de espera. */
+  promoted: boolean;
+  /** La dejó la propia persona, no quien organiza. */
+  selfCancelled: boolean;
+  /** Personas delante, y total de la lista. */
+  ahead: number; waiting: number;
+};
+
+/** Solo consulta: abrir el enlace, o que lo abra una vista previa, no cambia nada. */
+export async function getOwnRegistration(token: string): Promise<OwnRegistration | null> {
+  await connection();
+  return asService(async (c) => (await c.query(
+    `select event_id as "eventId", full_name as "fullName", email, status, was_waiting as "wasWaiting", promoted,
+            self_cancelled as "selfCancelled", ahead, waiting
+     from public.get_own_registration($1)`, [digest(token)])).rows[0] ?? null);
+}
+
+/** Inscribe a una persona y devuelve el código de su enlace privado, que no se puede volver a consultar. */
+export async function register(
+  person: { eventId: string; fullName: string; email: string; workCenterId: string }, waitlist: boolean,
+): Promise<string> {
+  const token = newToken();
+  await asService((c) => c.query('select public.register_for_event($1, $2, $3, $4, $5, $6)',
+    [person.eventId, person.fullName, person.email, person.workCenterId, digest(token), waitlist]));
+  return token;
+}
+
+export type Expected = 'active' | 'waiting';
+export const isExpected = (value: string): value is Expected => value === 'active' || value === 'waiting';
+
+/** `expected` es lo que la persona estaba viendo: si ha cambiado, no se hace nada. */
+export const release = (token: string, expected: Expected) =>
+  asService((c) => c.query('select public.release_own_registration($1, $2)', [digest(token), expected]));

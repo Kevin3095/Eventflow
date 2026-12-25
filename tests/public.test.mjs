@@ -73,11 +73,11 @@ test('el servidor valida aunque el navegador no lo haga', async () => {
   await see('Escribe un correo válido, como nombre@ejemplo.com.');
 });
 
-test('la última plaza: quien la ocupa ve su confirmación y el siguiente, que está completo', async () => {
+test('la última plaza: quien la ocupa ve su confirmación y el siguiente pasa a la lista de espera', async () => {
   const id = YOGA;
   const url = `${BASE}/eventos/${id}`;
   await page.goto(url);
-  await see('Este evento está completo.');
+  await see('Entra en la lista de espera');
   assert.equal(await button('Apuntarme').count(), 0);
 
   await admin.query(`update public.registrations set status = 'cancelled', cancelled_at = now() where event_id = $1 and email = 'p1@example.com'`, [id]);
@@ -91,7 +91,9 @@ test('la última plaza: quien la ocupa ve su confirmación y el siguiente, que e
   await see('Estás dentro');
   await see('Completo');
   await late.getByRole('button', { name: 'Apuntarme' }).click();
-  await late.getByText('Este evento está completo.').waitFor();
+  await late.getByText('Se acaba de completar. Si quieres, entra en la lista de espera.').waitFor();
+  await late.getByRole('button', { name: 'Entrar en la lista' }).waitFor();
+  assert.equal(await late.getByLabel('Correo electrónico').inputValue(), 'tarde@example.com');
   await late.close();
 });
 

@@ -526,6 +526,161 @@ test('cómo llegar: el destino necesita un lugar', async () => {
     [{ map_place: 'Calle de Ejemplo, 1', map_target: 'Calle de Ejemplo, 1', featured: false }]);
 });
 
+// Lista de espera ----------------------------------------------------------
+
+const link = (n) => String(n).padStart(64, '0');
+const service = (sql, params) => as('service_role', null, (c) => c.query(sql, params));
+/** Se apunta o entra en la lista, con el enlace privado número n. */
+const enter = async (eventId, n, email = `p${n}@example.com`) => (await service(
+  'select public.register_for_event($1, $2, $3, $4, $5, true) as id', [eventId, `Persona ${n}`, email, CENTER, link(n)])).rows[0].id;
+const own = async (n) => (await service('select * from public.get_own_registration($1)', [link(n)])).rows[0];
+const leave = (n, expected) => service('select public.release_own_registration($1, $2)', [link(n), expected]);
+const states = async (id) => Object.fromEntries((await pool.query(
+  'select email, status from public.registrations where event_id = $1 order by created_at', [id])).rows.map((r) => [r.email.split('@')[0], r.status]));
+const closeEvent = (id) => organizer(`update public.events set registration_deadline = now() - interval '1 minute' where id = $1`, [id]);
+let nextLink = 1000;
+const links = (total) => Array.from({ length: total }, () => ++nextLink);
+
+test('lista de espera: se entra por orden, y al liberar una plaza pasa a la primera persona', async () => {
+  const id = await createEvent({ capacity: 1 });
+  const [a, b, c] = links(3);
+  await enter(id, a); // Queda una plaza: se ocupa aunque se pidiera la lista.
+  await enter(id, b);
+  await enter(id, c);
+  assert.deepEqual(Object.values(await states(id)), ['active', 'waiting', 'waiting']);
+  await assert.rejects(register(id, 'sin-lista@example.com'), /EVENT_FULL/);
+  await assert.rejects(enter(id, 1, ` P${b}@example.com`), /ALREADY_WAITING/);
+  await assert.rejects(enter(id, 1, `p${a}@example.com`), /ALREADY_REGISTERED/);
+  assert.deepEqual(await own(c), {
+    event_id: id, full_name: `Persona ${c}`, email: `p${c}@example.com`, status: 'waiting', was_waiting: true, promoted: false, self_cancelled: false, ahead: 1, waiting: 2,
+  });
+  assert.deepEqual((await anon('select available_spots, waiting from public.get_public_events() where id = $1', [id])).rows, [{ available_spots: 0, waiting: 2 }]);
+
+  await assert.rejects(leave(a, 'waiting'), /REGISTRATION_CHANGED/);
+  await leave(a, 'active');
+  assert.deepEqual(Object.values(await states(id)), ['cancelled', 'active', 'waiting']);
+  const promoted = await own(b); // El mismo enlace, ahora con plaza.
+  assert.deepEqual([promoted.status, promoted.promoted, promoted.was_waiting], ['active', true, false]);
+  assert.equal((await own(c)).ahead, 0);
+  const released = await own(a);
+  assert.deepEqual([released.status, released.self_cancelled, released.was_waiting], ['cancelled', true, false]);
+  await assert.rejects(leave(a, 'active'), /REGISTRATION_CHANGED/);
+  await assert.rejects(leave(b, 'waiting'), /REGISTRATION_CHANGED/, 'salir de la lista no quita una plaza recién conseguida');
+
+  await leave(c, 'waiting');
+  const left = await own(c);
+  assert.deepEqual([left.status, left.self_cancelled, left.was_waiting], ['cancelled', true, true]);
+  await enter(id, links(1)[0], `p${c}@example.com`); // Se puede volver a entrar.
+  await assert.rejects(leave(999999, 'active'), /REGISTRATION_NOT_FOUND/);
+  assert.equal(await own(999999), undefined);
+});
+
+test('lista de espera: diez bajas a la vez dan diez plazas a las diez primeras personas', async () => {
+  const id = await createEvent({ capacity: 10 });
+  const inside = links(10);
+  const queue = links(15);
+  for (const n of [...inside, ...queue]) await enter(id, n);
+  await Promise.all([...inside.map((n) => leave(n, 'active')), ...links(5).map((n) => enter(id, n))]);
+  const now = await states(id);
+  for (const n of queue.slice(0, 10)) assert.equal(now[`p${n}`], 'active');
+  for (const n of queue.slice(10)) assert.equal(now[`p${n}`], 'waiting');
+  assert.equal(Object.values(now).filter((s) => s === 'active').length, 10);
+  assert.equal((await pool.query('select count(distinct promoted_from)::int as n from public.registrations where event_id = $1', [id])).rows[0].n, 10);
+});
+
+test('la lista también avanza al cancelar quien organiza, ampliar plazas o ampliar el plazo', async () => {
+  const id = await createEvent({ capacity: 1 });
+  const [a, b, c, d, e] = links(5);
+  const first = await enter(id, a);
+  for (const n of [b, c, d, e]) await enter(id, n);
+  await organizer('select public.cancel_registration($1)', [first]);
+  assert.equal((await own(b)).status, 'active');
+  assert.equal((await own(a)).self_cancelled, false);
+  await organizer('update public.events set capacity = 2 where id = $1', [id]);
+  assert.deepEqual([(await own(c)).status, (await own(d)).status], ['active', 'waiting']);
+  await organizer(`update public.events set name = 'Otro nombre' where id = $1`, [id]);
+  assert.equal((await own(d)).status, 'waiting');
+
+  await closeEvent(id);
+  await leave(b, 'active');
+  assert.equal((await own(d)).status, 'waiting', 'después del plazo no se da sola');
+  await assert.rejects(enter(id, links(1)[0]), /REGISTRATION_CLOSED/);
+  await organizer(`update public.events set registration_deadline = now() + interval '1 day' where id = $1`, [id]);
+  assert.deepEqual([(await own(d)).status, (await own(e)).status], ['active', 'waiting']);
+
+  await organizer(`update public.events set status = 'cancelled' where id = $1`, [id]);
+  await assert.rejects(leave(d, 'active'), /EVENT_CANCELLED/);
+  assert.equal((await own(e)).status, 'waiting');
+});
+
+test('después del plazo decide quien organiza, y hasta el inicio se puede liberar la plaza', async () => {
+  const id = await createEvent({ capacity: 1 });
+  const [a, b, c] = links(3);
+  await enter(id, a);
+  const [second, third] = [await enter(id, b), await enter(id, c)];
+  const give = (reg) => organizer('select public.give_place($1)', [reg]);
+  await assert.rejects(give(third), /EVENT_FULL/);
+  await closeEvent(id);
+  await leave(a, 'active');
+  await give(third);
+  assert.deepEqual([(await own(b)).status, (await own(c)).status], ['waiting', 'active']);
+  await assert.rejects(give(third), /EVENT_FULL/);
+  await organizer('select public.remove_from_waitlist($1)', [second]);
+  const removed = await own(b);
+  assert.deepEqual([removed.status, removed.self_cancelled], ['cancelled', false]);
+  await assert.rejects(organizer('select public.remove_from_waitlist($1)', [third]), /REGISTRATION_NOT_FOUND/, 'quitar de la lista no cancela una plaza');
+  await startEvent(id);
+  await assert.rejects(leave(c, 'active'), /EVENT_STARTED/);
+});
+
+test('el enlace privado se sustituye, y avisar se marca una vez', async () => {
+  const id = await createEvent({ capacity: 1 });
+  const [a, b, renewed] = links(3);
+  const byHand = (await organizer('select public.add_registration($1, $2, $3, $4) as id', [id, 'A mano', 'mano@example.com', CENTER])).rows[0].id;
+  await organizer('select public.renew_registration_link($1, $2)', [byHand, link(a)]);
+  assert.equal((await own(a)).full_name, 'A mano');
+  await organizer('select public.renew_registration_link($1, $2)', [byHand, link(renewed)]);
+  assert.equal(await own(a), undefined);
+  await assert.rejects(organizer('select public.renew_registration_link($1, $2)', [byHand, 'texto']), /violates check/);
+  const waiting = await enter(id, b);
+  await assert.rejects(organizer('select public.add_registration($1, $2, $3, $4)', [id, 'X', `p${b}@example.com`, CENTER]), /ALREADY_WAITING/);
+  await assert.rejects(organizer('select public.mark_notified($1)', [waiting]), /REGISTRATION_NOT_FOUND/);
+  await leave(renewed, 'active');
+  const notified = async () => (await pool.query('select notified_at, promoted_from from public.registrations where id = $1', [waiting])).rows[0];
+  assert.deepEqual(await notified(), { notified_at: null, promoted_from: byHand });
+  await organizer('select public.mark_notified($1)', [waiting]);
+  const { notified_at } = await notified();
+  assert.ok(notified_at);
+  await organizer('select public.mark_notified($1)', [waiting]);
+  assert.deepEqual((await notified()).notified_at, notified_at);
+  const actions = (await organizer('select action from public.activity_log where event_id = $1', [id])).rows.map((r) => r.action);
+  assert.equal(actions.filter((x) => x === 'registration_link').length, 2);
+});
+
+test('la lista de espera es privada: ni el público ni otros roles llegan a ella', async () => {
+  const id = await createEvent({ capacity: 1 });
+  const [a, b] = links(2);
+  await enter(id, a);
+  const waiting = await enter(id, b);
+  for (const who of [anon, organizer]) {
+    await assert.rejects(who('select * from public.get_own_registration($1)', [link(b)]), /permission denied/);
+    await assert.rejects(who('select public.release_own_registration($1, $2)', [link(b), 'waiting']), /permission denied/);
+    await assert.rejects(who('select private.advance_waitlist($1)', [id]), /permission denied/);
+  }
+  const inactive = (sql, params) => as('authenticated', INACTIVE, (c) => c.query(sql, params));
+  for (const [sql, params] of [
+    ['select public.give_place($1)', [waiting]], ['select public.remove_from_waitlist($1)', [waiting]], ['select public.mark_notified($1)', [waiting]],
+    ['select public.renew_registration_link($1, $2)', [waiting, link(5)]],
+  ]) {
+    await assert.rejects(anon(sql, params), /permission denied/);
+    await assert.rejects(inactive(sql, params), /NOT_AUTHORIZED/);
+    await assert.rejects(organizer(sql, [OUTSIDER, ...params.slice(1)]), /NOT_AUTHORIZED/);
+  }
+  assert.deepEqual((await organizer('select full_name from public.get_attendance_list($1)', [id])).rows, [{ full_name: `Persona ${a}` }]);
+  assert.equal((await organizer('select registrations from public.event_stats where event_id = $1', [id])).rows[0].registrations, 1);
+  await assert.rejects(organizer(`update public.events set status = 'draft' where id = $1`, [id]), /EVENT_HAS_REGISTRATIONS/);
+});
+
 test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde nada', async () => {
   const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
   await pool.query('create database actualizacion');
@@ -551,6 +706,13 @@ test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde na
     await old.query('begin');
     await old.query(await read('supabase/migrations/20261226000000_public_site.sql'));
     await old.query('commit');
+    const registration = (await old.query('select * from public.registrations')).rows[0];
+    await old.query('begin');
+    await old.query(await read('supabase/migrations/20261227000000_waitlist.sql'));
+    await old.query('commit');
+    assert.deepEqual((await old.query('select * from public.registrations')).rows, [{
+      ...registration, link_hash: null, waitlisted: false, promoted_at: null, promoted_from: null, notified_at: null, self_cancelled: false,
+    }]);
     const migrated = (await old.query('select * from public.events')).rows[0];
     for (const key of Object.keys(previous)) assert.deepEqual(migrated[key], previous[key], key);
     assert.equal((await old.query('select count(*)::int as n from public.sports')).rows[0].n, 7);

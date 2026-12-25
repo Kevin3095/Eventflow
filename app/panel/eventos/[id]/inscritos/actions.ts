@@ -5,6 +5,8 @@ import { requireOrganizer } from '@/lib/auth';
 import { asUser } from '@/lib/db';
 import { ATTENDANCE, isEmail, type Attendance, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { ownPath } from '@/lib/own-registration';
+import { digest, newToken } from '@/lib/token';
 
 // Las reglas viven en la base de datos; aquí solo se traducen sus errores.
 const ERRORS: Record<string, RegistrationState> = {
@@ -15,6 +17,7 @@ const ERRORS: Record<string, RegistrationState> = {
   EVENT_CANCELLED: { message: 'El evento está cancelado y no admite cambios.' },
   EVENT_NOT_STARTED: { message: 'La asistencia se marca cuando empiece la actividad.' },
   ALREADY_REGISTERED: { errors: { email: 'Este correo ya está inscrito en el evento.' } },
+  ALREADY_WAITING: { errors: { email: 'Este correo ya está en la lista de espera.' } },
   EVENT_FULL: { message: 'El evento está completo.' },
   REGISTRATION_NOT_FOUND: { message: 'Esta inscripción ha cambiado o se ha cancelado. Recarga la página.' },
 };
@@ -70,4 +73,27 @@ export async function cancelRegistration(id: string): Promise<RegistrationState>
 export async function setAttendance(id: string, attendance: Attendance): Promise<RegistrationState> {
   if (!isUuid(id) || !Object.hasOwn(ATTENDANCE, attendance)) return ERRORS.REGISTRATION_NOT_FOUND;
   return run('select public.set_attendance($1, $2)', [id, attendance]);
+}
+
+export async function removeFromWaitlist(id: string): Promise<RegistrationState> {
+  if (!isUuid(id)) return ERRORS.REGISTRATION_NOT_FOUND;
+  return run('select public.remove_from_waitlist($1)', [id]);
+}
+
+export async function givePlace(id: string): Promise<RegistrationState> {
+  if (!isUuid(id)) return ERRORS.REGISTRATION_NOT_FOUND;
+  return run('select public.give_place($1)', [id]);
+}
+
+export async function markNotified(id: string): Promise<RegistrationState> {
+  if (!isUuid(id)) return ERRORS.REGISTRATION_NOT_FOUND;
+  return run('select public.mark_notified($1)', [id]);
+}
+
+/** Enlace privado nuevo. El anterior deja de servir, y este solo se puede ver ahora. */
+export async function renewLink(id: string): Promise<{ message?: string; path?: string }> {
+  if (!isUuid(id)) return { message: ERRORS.REGISTRATION_NOT_FOUND.message };
+  const token = newToken();
+  const { message } = await run('select public.renew_registration_link($1, $2)', [id, digest(token)]);
+  return message ? { message } : { path: ownPath(token) };
 }

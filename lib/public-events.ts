@@ -10,6 +10,8 @@ export type PublicEvent = {
   capacity: number; spots: number; availability: Availability;
   sportId: string | null; sportName: string | null; level: Level | null; whatToBring: string; rules: string; registrationOpensAt: Date | null; photo: Photo | null;
   mapPlace: string; mapTarget: string | null; featured: boolean;
+  /** Personas en la lista de espera. Nunca se dice quiénes. */
+  waiting: number;
 };
 export type Availability = 'open' | 'soon' | 'full' | 'closed' | 'past' | 'cancelled';
 
@@ -18,7 +20,7 @@ const SELECT = `
          starts_at as "startsAt", ends_at as "endsAt", registration_deadline as "registrationDeadline",
          capacity, available_spots as spots, sport_id as "sportId", sport_name as "sportName", level, what_to_bring as "whatToBring", rules,
          registration_opens_at as "registrationOpensAt", photo,
-         map_place as "mapPlace", map_target as "mapTarget", featured,
+         map_place as "mapPlace", map_target as "mapTarget", featured, waiting,
          case when status = 'cancelled' then 'cancelled'
               when ends_at < now() then 'past'
               when registration_deadline < now() then 'closed'
@@ -26,6 +28,9 @@ const SELECT = `
               when registration_opens_at > now() then 'soon'
               else 'open' end as availability
   from public.get_public_events()`;
+
+/** Completa, pero con la inscripción abierta: se puede entrar en la lista de espera. */
+export const canWait = (e: PublicEvent) => e.availability === 'full' && !(e.registrationOpensAt && e.registrationOpensAt.getTime() > Date.now());
 
 export async function listActiveCenters(): Promise<{ id: string; name: string }[]> {
   await connection();

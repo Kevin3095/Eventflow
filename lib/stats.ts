@@ -4,7 +4,7 @@ import { getLinkExpiries, type Organizer } from './auth';
 import { listPeople } from './access';
 import { asUser } from './db';
 import { formatDay, type Attendance, type Participant } from './event-options';
-import type { EventRow } from './events';
+import { listPromoted, type EventRow } from './events';
 
 export type PastEvent = {
   id: string; name: string; day: string; startsAt: Date; centerId: string; centerName: string; capacity: number;
@@ -46,16 +46,36 @@ export const listDailyRegistrations = (userId: string): Promise<{ day: Date; tot
    from generate_series(date_trunc('day', now() at time zone 'Europe/Madrid') - interval '13 days',
                         date_trunc('day', now() at time zone 'Europe/Madrid'), interval '1 day') as d(day)
    left join (public.registrations r join public.events e on e.id = r.event_id and e.status = 'published')
-     on r.status = 'active' and r.created_at >= d.day at time zone 'Europe/Madrid'
-     and r.created_at < (d.day + interval '1 day') at time zone 'Europe/Madrid'
+     on r.status = 'active' and coalesce(r.promoted_at, r.created_at) >= d.day at time zone 'Europe/Madrid'
+     and coalesce(r.promoted_at, r.created_at) < (d.day + interval '1 day') at time zone 'Europe/Madrid'
    group by d.day order by d.day`)).rows);
 
-export type Alert = { id: string; kind: 'attendance' | 'low' | 'draft' | 'access'; title: string; text: string; href: string; link: string };
+export type Alert = { id: string; kind: 'promoted' | 'free' | 'attendance' | 'low' | 'draft' | 'access'; title: string; text: string; href: string; link: string };
 
 export async function listAlerts(organizer: Organizer, events: EventRow[]): Promise<Alert[]> {
   const now = Date.now();
   const within = (date: Date, days: number) => date.getTime() >= now && date.getTime() <= now + days * 864e5;
   const alerts: Alert[] = [];
+
+  // Lo primero, lo que alguien está esperando saber.
+  const promoted = Map.groupBy(await listPromoted(organizer.id), (p) => p.eventId);
+  for (const [id, people] of promoted) {
+    alerts.push({
+      id, kind: 'promoted', href: `/panel/eventos/${id}/inscritos`, link: people.length === 1 ? 'Avisar' : 'Avisarles',
+      title: people.length === 1 ? `${people[0].fullName} tiene plaza y aún no lo sabe` : `${people.length} personas tienen plaza y aún no lo saben`,
+      text: `${people[0].eventName}. EventFlow no envía correos.`,
+    });
+  }
+  for (const e of events) {
+    const free = e.capacity - e.registrations;
+    if (e.status === 'published' && e.waiting && free > 0 && e.startsAt.getTime() > now) {
+      alerts.push({
+        id: e.id, kind: 'free', href: `/panel/eventos/${e.id}/inscritos`, link: 'Dar plaza',
+        title: `${e.name}: ${free === 1 ? 'hay 1 plaza libre' : `hay ${free} plazas libres`}`,
+        text: `${e.waiting === 1 ? '1 persona espera' : `${e.waiting} personas esperan`}. El plazo ha terminado y la lista ya no avanza sola.`,
+      });
+    }
+  }
 
   for (const e of await listPastEvents(organizer.id)) {
     if (e.pending && !e.archived) {

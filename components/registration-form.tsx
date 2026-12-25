@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from 'react';
 import { registerForEvent } from '@/app/(public)/actions';
 import { EventPhoto } from '@/components/event-photo';
+import { PrivateLink } from '@/components/private-link';
 import type { Photo } from '@/lib/photo-options';
 import type { RegistrationState, RegistrationValues } from '@/lib/event-options';
 
@@ -11,36 +12,66 @@ type Props = {
   centers: { id: string; name: string }[];
   /** Motivo por el que no se admiten inscripciones, si lo hay. */
   unavailable?: string;
+  /** Está completa: se entra en la lista de espera, y cuántas personas hay ya. */
+  waitlist?: { waiting: number; until: string };
   photo: Photo | null;
   /** Calendario, cómo llegar y compartir: se ofrecen al confirmar. */
   links: ReactNode;
 };
 
-export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, photo, links }: Props) {
+/** Marca de confirmación. */
+export const Tick = () => (
+  <svg className="tick" aria-hidden="true" width="72" height="72" viewBox="0 0 84 84">
+    <circle cx="42" cy="42" r="40" />
+    <path d="M24 43l13 13 24-27" pathLength="1" />
+  </svg>
+);
+
+/** Puesto en la lista, en grande, junto a su título. */
+export const Place = ({ number, children }: { number: number; children: ReactNode }) => (
+  <div className="place-number"><b aria-hidden="true">{number}</b>{children}</div>
+);
+
+export const Waiting = ({ ahead, until }: { ahead: number; until?: string }) => (
+  <>
+    <p><b>Aún no tienes plaza.</b> {ahead === 0 ? 'Eres la siguiente persona.' : ahead === 1 ? 'Hay 1 persona delante.' : `Hay ${ahead} personas delante.`} Si te toca, la plaza será tuya y lo verás en tu enlace.</p>
+    {until && <p>La lista avanza sola hasta el {until}.</p>}
+  </>
+);
+
+export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, waitlist, photo, links }: Props) {
   const [state, action, pending] = useActionState(registerForEvent, {} as RegistrationState);
   const errors = state.errors ?? {};
   const confirmation = useRef<HTMLElement>(null);
   // El formulario desaparece al terminar: se lleva el foco a la confirmación.
-  useEffect(() => { if (state.registeredEmail) confirmation.current?.focus(); }, [state.registeredEmail]);
+  const done = state.registered;
+  useEffect(() => { if (done) confirmation.current?.focus(); }, [done]);
 
   // Va antes que `unavailable`: quien ocupa la última plaza también debe ver su confirmación.
-  if (state.registeredEmail) {
+  if (done) {
     return (
-      <section className="joined" ref={confirmation} tabIndex={-1} aria-labelledby="confirmacion">
-        <svg aria-hidden="true" width="72" height="72" viewBox="0 0 84 84">
-          <circle cx="42" cy="42" r="40" />
-          <path d="M24 43l13 13 24-27" pathLength="1" />
-        </svg>
-        <h2 id="confirmacion">Estás dentro</h2>
+      <section className={`joined ${done.position ? 'queued' : ''}`} ref={confirmation} tabIndex={-1} aria-labelledby="confirmacion">
+        {done.position ? <Place number={done.position}><h2 id="confirmacion">Tu puesto en la lista<span className="sr-only">: {done.position}</span></h2></Place> : (
+          <><Tick /><h2 id="confirmacion">Estás dentro</h2></>
+        )}
         <div className="joined-card">
           {photo && <EventPhoto photo={{ ...photo, alt: '' }} sizes="(min-width: 56rem) 32rem, 100vw" />}
           <h3>{eventName}</h3>
           <p>{when}</p>
           <p>{location}</p>
-          <p className="hint">Plaza a nombre de {state.registeredEmail}</p>
+          <p className="hint">{done.position ? 'A' : 'Plaza a'} nombre de {done.email}</p>
         </div>
-        <p>No se envían correos: guárdala en tu calendario. Para liberar tu plaza, contacta con {contact}.</p>
-        {links}
+        {done.position ? (
+          <>
+            <Waiting ahead={done.position - 1} until={waitlist?.until} />
+            <PrivateLink url={done.url} title="Guarda tu enlace privado" text="Entra de vez en cuando para ver si ya tienes plaza, o para salir de la lista. No se envían correos." />
+          </>
+        ) : (
+          <>
+            <PrivateLink url={done.url} title="Guarda tu enlace privado" text="Con él puedes ver tu plaza o liberarla. No se envían correos." />
+            {links}
+          </>
+        )}
       </section>
     );
   }
@@ -68,7 +99,13 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
     }}>
       {/* Con .bind() en lugar de este campo, Next 16.5.3 deja colgado el envío sin JavaScript. */}
       <input type="hidden" name="eventId" value={eventId} />
-      <h2>Apúntate</h2>
+      {waitlist ? (
+        <>
+          <input type="hidden" name="waitlist" value="1" />
+          <h2>Entra en la lista de espera</h2>
+          <p>Ahora serías la {waitlist.waiting + 1}.ª persona. Si te toca, la plaza será tuya sin hacer nada más.</p>
+        </>
+      ) : <h2>Apúntate</h2>}
       {field('fullName', 'Nombre y apellidos', <input {...bind('fullName')} maxLength={120} autoComplete="name" />)}
       {field('email', 'Correo electrónico', <input {...bind('email')} type="email" maxLength={254} autoComplete="email" />)}
       {field('workCenterId', 'Centro de trabajo', (
@@ -81,7 +118,7 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
       <details className="privacy">
         <summary>Cómo usamos tus datos</summary>
         <p><strong>Responsable:</strong> pendiente de designar por la organización.</p>
-        <p><strong>Finalidad:</strong> gestionar tu inscripción y la asistencia a esta actividad.</p>
+        <p><strong>Finalidad:</strong> gestionar {waitlist && 'tu puesto en la lista de espera, '}tu inscripción y la asistencia a esta actividad.</p>
         <p><strong>Conservación:</strong> plazo pendiente de fijar por el responsable.</p>
         <p><strong>Derechos:</strong> acceso, rectificación, supresión, oposición, limitación y portabilidad. Contacto: {contact}.</p>
       </details>
@@ -89,7 +126,7 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
         {!pending && state.errors && <p className="notice error">Revisa los campos marcados.</p>}
         {!pending && state.message && <p className="notice error">{state.message}</p>}
       </div>
-      <button className="button" disabled={pending}>{pending ? 'Enviando…' : 'Apuntarme'}</button>
+      <button className="button" disabled={pending}>{pending ? 'Enviando…' : waitlist ? 'Entrar en la lista' : 'Apuntarme'}</button>
     </form>
   );
 }

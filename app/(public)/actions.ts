@@ -1,12 +1,15 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { asService } from '@/lib/db';
 import { isEmail, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { getOwnRegistration, isExpected, ownUrl, register, release } from '@/lib/own-registration';
 import { allowAttempt, clientAddress } from '@/lib/rate-limit';
+import { siteUrl } from '@/lib/site';
 
-// Las reglas viven en register_for_event(); aquí solo se traducen sus errores.
+const TOO_MANY = 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
+
+// Las reglas viven en la base de datos; aquí solo se traducen sus errores.
 const ERRORS: Record<string, RegistrationState> = {
   INVALID_DATA: { message: 'Revisa el nombre y el correo.' },
   INVALID_CENTER: { errors: { workCenterId: 'Elige un centro de la lista.' } },
@@ -15,13 +18,14 @@ const ERRORS: Record<string, RegistrationState> = {
   REGISTRATION_CLOSED: { message: 'El plazo de inscripción ha terminado.' },
   REGISTRATION_NOT_OPEN: { message: 'La inscripción aún no está abierta.' },
   ALREADY_REGISTERED: { errors: { email: 'Este correo ya está inscrito en el evento.' } },
-  EVENT_FULL: { message: 'Este evento está completo.' },
+  ALREADY_WAITING: { errors: { email: 'Este correo ya está en la lista de espera.' } },
+  EVENT_FULL: { message: 'Se acaba de completar. Si quieres, entra en la lista de espera.' },
 };
 
 export async function registerForEvent(_: RegistrationState, formData: FormData): Promise<RegistrationState> {
   // Es holgado porque en un centro muchas personas comparten la misma dirección.
   if (!allowAttempt(`inscripcion:${await clientAddress()}`, 30)) {
-    return { message: 'Demasiados intentos. Espera unos minutos y vuelve a probar.' };
+    return { message: TOO_MANY };
   }
   const value = (name: string) => String(formData.get(name) ?? '').trim();
   const eventId = value('eventId');
@@ -39,8 +43,10 @@ export async function registerForEvent(_: RegistrationState, formData: FormData)
 
   let state: RegistrationState;
   try {
-    await asService((c) => c.query('select public.register_for_event($1, $2, $3, $4)', [eventId, fullName, email, workCenterId]));
-    state = { registeredEmail: email };
+    const token = await register({ eventId, fullName, email, workCenterId }, value('waitlist') === '1');
+    // Puede haber entrado con plaza aunque pidiera la lista: lo dice la base de datos.
+    const own = await getOwnRegistration(token);
+    state = { registered: { email, url: ownUrl(await siteUrl(), token), position: own?.status === 'waiting' ? own.ahead + 1 : undefined } };
   } catch (error) {
     const { message = '' } = error as { message?: string };
     if (!Object.hasOwn(ERRORS, message)) {
@@ -51,5 +57,33 @@ export async function registerForEvent(_: RegistrationState, formData: FormData)
     state = ERRORS[message];
   }
   revalidatePath(`/eventos/${eventId}`); // Actualiza las plazas libres en la misma respuesta.
+  return state;
+}
+
+const RELEASE_ERRORS: Record<string, string> = {
+  REGISTRATION_NOT_FOUND: 'Este enlace ya no sirve. Recarga la página.',
+  REGISTRATION_CHANGED: 'Tu situación ha cambiado mientras tanto. Recarga la página antes de decidir.',
+  EVENT_CANCELLED: 'Esta actividad se ha cancelado.',
+  EVENT_STARTED: 'La actividad ya ha empezado.',
+};
+
+/** Libera la plaza o sale de la lista. La autorización es el propio enlace. */
+export async function releaseRegistration(_: { message?: string }, formData: FormData): Promise<{ message?: string }> {
+  if (!allowAttempt(`liberar:${await clientAddress()}`, 30)) return { message: TOO_MANY };
+  const token = String(formData.get('token') ?? '');
+  const expected = String(formData.get('expected') ?? '');
+  if (!isExpected(expected)) return { message: RELEASE_ERRORS.REGISTRATION_CHANGED };
+  let state = {};
+  try {
+    await release(token, expected);
+  } catch (error) {
+    const { message = '' } = error as { message?: string };
+    if (!Object.hasOwn(RELEASE_ERRORS, message)) {
+      console.error('Error al liberar una plaza:', message);
+      return { message: 'No se ha podido completar. Inténtalo de nuevo.' };
+    }
+    state = { message: RELEASE_ERRORS[message] };
+  }
+  revalidatePath('/(public)/mi-inscripcion/[token]', 'page');
   return state;
 }

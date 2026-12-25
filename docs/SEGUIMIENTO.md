@@ -20,7 +20,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 4 | Inicio, estadísticas y participantes. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 5 | Eventos completos: deporte, nivel, imagen con encuadre y copias WebP por tamaño, material, normas, apertura de inscripción, duplicar, archivar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 6 | Web pública completa: portada con destacada, buscador, filtros, compartir, añadir al calendario y cómo llegar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
-| 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación | MVP | Alta | EN PLANIFICACIÓN |
+| 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (25/12/2026) |
 | 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias | MVP | Alta | PENDIENTE |
 | 9 | Calendario del panel | Segunda fase | Alta | PENDIENTE |
 | 10 | Notificaciones, plantillas y recordatorios | Segunda fase | Media | PENDIENTE |
@@ -48,14 +48,14 @@ Resultado: 12 de 13 probados de principio a fin.
 | 4 Calendario | — | Todo | 9 | PENDIENTE |
 | 5 Asistencia | Marcar y corregir desde móvil y ordenador, resumen con porcentaje, exportar | QR y horas | 11 | EN DESARROLLO |
 | 6 Web pública | Portada con destacada, buscador, filtros por deporte, centro, fecha y plazas, página de evento, fotos, calendario, cómo llegar, compartir, otras actividades, móvil | — | 6 | COMPLETADO |
-| 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos | Campos propios, condiciones, cancelar con enlace, correo | 7, 8 | EN DESARROLLO |
-| 8 Lista de espera | — | Todo | 7 | PENDIENTE |
+| 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos, enlace privado para consultar o liberar la plaza, enlace nuevo desde la ficha | Campos propios, condiciones, correo | 8 | EN DESARROLLO |
+| 8 Lista de espera | Entrar, ver el puesto y salir; avance automático hasta el fin del plazo; después, «Dar plaza»; aviso de a quién hay que decírselo | Avisar por correo | 8 | COMPLETADO, sin correo |
 | 9 Notificaciones | — | Todo. Necesita servicio de correo | 8, 10 | PENDIENTE |
 | 10 Estadísticas | Pantalla con periodo, centro, comparación con el periodo anterior, asistencia por mes, origen, centros y actividades | Informes PDF y Excel | 11 | EN DESARROLLO |
 | 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; comparativa de centros; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una | Sin fecha | EN DESARROLLO |
 | 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos | Enviar enlaces por correo; recuperar la contraseña sin ayuda | 8 | EN DESARROLLO |
 | 13 Instalaciones | — | Todo | 12 | PENDIENTE |
-| 14 Experiencia del participante | Añadir al calendario, cómo llegar y compartir, también al confirmar | Consultar y cancelar, historial, cuenta opcional | 7, 12 | EN DESARROLLO |
+| 14 Experiencia del participante | Añadir al calendario, cómo llegar y compartir, también al confirmar; consultar y liberar la plaza con el enlace privado | Historial, cuenta opcional | 12 | EN DESARROLLO |
 | 15 Valoraciones | — | Todo | 11 | PENDIENTE |
 | 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
 | 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; 360, 820 y 1024 px; etiquetas y errores accesibles; fotos adaptadas a cada pantalla | Estados de carga, modo oscuro | Sin fecha | EN DESARROLLO |
@@ -68,19 +68,20 @@ Resultado: 12 de 13 probados de principio a fin.
 
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago; las fotos se procesan aquí con `sharp` (gratuito, ya venía con Next.js). Se conserva.
 - **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `activity_log`, y la vista `event_stats`.
-- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`.
-- **Pruebas:** 109 (30 de base de datos, 5 de cálculos, 74 con la aplicación en marcha).
+- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`.
+- **Pruebas:** 127 (36 de base de datos, 5 de cálculos, 86 con la aplicación en marcha).
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
 |---|---|
 | Panel | `app/panel/`, `components/panel-nav.tsx`, `event-form.tsx`, `event-actions.tsx`, `registration-manager.tsx`, `person-form.tsx` |
 | Web pública | `app/(public)/`, `components/finder.tsx`, `event-links.tsx`, `public-nav.tsx`, `registration-form.tsx`, `lib/public-events.ts`, `finder.ts`, `maps.ts`, `calendar.ts`, `event-links.ts`, `site.ts` |
+| Mi inscripción y lista de espera | `app/(public)/mi-inscripcion/`, `components/private-link.tsx`, `release.tsx`, `lib/own-registration.ts`, `token.ts` |
 | Centros y accesos | `app/panel/personas/`, `centros/`, `actividad/`, `app/entrar/`, `components/access-*.tsx`, `grant-access.tsx`, `center-manager.tsx`, `lib/access.ts` |
 | Fotos y deportes | `lib/photos.ts`, `lib/photo-options.ts`, `app/fotos/`, `app/panel/fotos/`, `app/panel/deportes/`, `components/photo-field.tsx`, `event-photo.tsx`, `event-dialogs.tsx`, `sport-manager.tsx` |
 | Inicio, estadísticas y participantes | `app/panel/page.tsx`, `estadisticas/`, `participantes/`, `components/charts.tsx`, `participant-list.tsx`, `lib/stats.ts`, `lib/period.ts` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs` |
 
 ### Errores y riesgos pendientes
 
@@ -98,6 +99,9 @@ Resultado: 12 de 13 probados de principio a fin.
 12. Los enlaces para compartir solo funcionan en este equipo hasta publicar la web. Entonces hay que definir `SITE_URL` y comprobar que WhatsApp enseña la foto. (Bloque 8)
 13. El formato de los enlaces de Google Maps no está documentado y podría cambiar. Si pasa, los nuevos abrirán solo Google Maps y el panel avisará; con una dirección escrita no afecta.
 14. Falta probar en un iPhone y un Android de verdad que se abren las aplicaciones de mapas y el calendario. Hoy está comprobado que cada enlace es el correcto. (Bloque 8)
+15. Quien tenga el enlace privado de otra persona puede ver su nombre y correo y liberar su plaza. La página lo advierte, y quien organiza puede dar un enlace nuevo, que anula el anterior.
+16. Sin correo, quien consigue plaza desde la lista solo lo sabe si abre su enlace o si alguien se lo dice. El panel lo recuerda hasta que se marca. (Bloque 8)
+17. El correo no se verifica: se puede apuntar o poner en la lista a otra persona con su dirección. (Revisar en el bloque 8)
 
 ### Resueltos
 
@@ -114,7 +118,7 @@ Resultado: 12 de 13 probados de principio a fin.
 
 Una sola aplicación Next.js con dos zonas y una base de datos común. Las reglas críticas siguen en PostgreSQL.
 
-**Datos previstos:** `organizations` → `centers` → `events` → `registrations`, con `organizers` y `organizer_centers` para los accesos y `activity_log` para el registro (hechos en el bloque 3). `sports` y `photos` se añadieron en el bloque 5. Falta `waitlist`. Cada tabla con datos privados quedará ligada a una organización y protegida con RLS.
+**Datos previstos:** `organizations` → `centers` → `events` → `registrations`, con `organizers` y `organizer_centers` para los accesos y `activity_log` para el registro (hechos en el bloque 3). `sports` y `photos` se añadieron en el bloque 5. Quien espera se guarda en `registrations` con el estado «en espera» (bloque 7): así conserva su enlace al conseguir plaza. Cada tabla con datos privados quedará ligada a una organización y protegida con RLS.
 
 **Roles:** administración general (una sola persona), responsable de centro, organizador y colaborador. Los permisos de cada uno están en el PRD, sección 2. El participante no necesita cuenta.
 
@@ -133,7 +137,7 @@ Las marcadas con ✔ están aprobadas y recogidas en el PRD: cinco el 23/12/2026
 | ✔ Correos | No se envían | Confirmación y avisos | Mantener la confirmación en pantalla; correo en el bloque 8 |
 | ✔ Baja del participante | Mediante el contacto | Enlace seguro | Mostrar un enlace privado al confirmar; enviarlo por correo desde el bloque 8 |
 | Consultar mis inscripciones | No previsto | Sí | Solo con enlace enviado al correo: escribir un correo no demuestra que sea tuyo |
-| Lista de espera, QR y Excel | Futuro | Incluidos | Lista de espera en el MVP; lo demás en segunda fase. CSV en el bloque 2 |
+| Lista de espera, QR y Excel | Futuro | Incluidos | Lista de espera hecha en el bloque 7; lo demás en segunda fase. CSV en el bloque 2 |
 | ✔ Despublicar | No permitido | Sí | Permitirlo solo si nunca se ha apuntado nadie |
 | ✔ Eliminar eventos | Solo borradores | Eliminar | Mantener la regla y añadir archivar, para no perder inscripciones |
 | ✔ Categorías | Deporte, bienestar, etc. | Deportes | Mantener la categoría y añadir el deporte |

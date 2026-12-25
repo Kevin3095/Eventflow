@@ -1,7 +1,10 @@
 'use client';
 
 import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
-import { addRegistration, cancelRegistration, setAttendance, updateRegistration } from '@/app/panel/eventos/[id]/inscritos/actions';
+import {
+  addRegistration, cancelRegistration, givePlace, markNotified, removeFromWaitlist, renewLink, setAttendance, updateRegistration,
+} from '@/app/panel/eventos/[id]/inscritos/actions';
+import { NewLink } from '@/components/access-link';
 import { Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
 import { PersonForm } from '@/components/person-form';
@@ -17,8 +20,14 @@ type Props = {
   editable: boolean;
   centers: { id: string; name: string }[];
   people: Person[];
+  /** El plazo ha terminado: las plazas libres ya no se dan solas. */
+  closed: boolean;
+  past: boolean;
+  deadline: string;
+  /** Han conseguido plaza y nadie les ha avisado. */
+  promoted: { id: string; fullName: string; email: string; reason: string; mail: string }[];
 };
-type View = 'all' | Attendance | 'cancelled';
+type View = 'all' | 'waiting' | Attendance | 'cancelled';
 type Side = { kind: 'add' } | { kind: 'person' | 'edit'; id: string } | null;
 
 function AttendanceButtons({ person, onMark }: { person: Person; onMark: (value: Attendance) => void }) {
@@ -36,12 +45,35 @@ function AttendanceButtons({ person, onMark }: { person: Person; onMark: (value:
   );
 }
 
+/** Enlace privado nuevo para quien lo ha perdido o se apuntó sin él. */
+function PersonLink({ person }: { person: Person }) {
+  const [state, setState] = useState<{ message?: string; path?: string }>({});
+  const [pending, startTransition] = useTransition();
+  if (state.path) {
+    return (
+      <NewLink path={state.path} title="Envíale su enlace" label="Enlace privado" message="Este es tu enlace privado de EventFlow. No lo compartas:"
+        hint={`Con él ${person.fullName} puede ver su inscripción o dejarla. El anterior ya no sirve, y este no se volverá a mostrar.`} />
+    );
+  }
+  return (
+    <section>
+      <h3>Enlace privado</h3>
+      <p className="hint">Si lo ha perdido, crea otro. El anterior dejará de servir.</p>
+      {state.message && <p className="notice error" role="alert">{state.message}</p>}
+      <button className="button secondary" type="button" disabled={pending} onClick={() => startTransition(async () => setState(await renewLink(person.id)))}>
+        <Icon name="link" />Crear enlace nuevo</button>
+    </section>
+  );
+}
+
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
-export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people }: Props) {
+export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people, closed, past, deadline, promoted }: Props) {
   const [shown, showAttendance] = useOptimistic(people, (list, change: { id: string; attendance: Attendance }) =>
     list.map((p) => (p.id === change.id ? { ...p, attendance: change.attendance } : p)));
   const [pending, startTransition] = useTransition();
-  const [view, setView] = useState<View>('all');
+  const waiting = people.filter((p) => p.status === 'waiting');
+  const [chosen, setView] = useState<View>(waiting.length && !started ? 'waiting' : 'all');
+  const view = chosen === 'waiting' && !waiting.length ? 'all' : chosen; // La lista se puede vaciar.
   const [search, setSearch] = useState('');
   const [center, setCenter] = useState('');
   const [side, setSide] = useState<Side>(null);
@@ -52,19 +84,24 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
   const summary = useRef<HTMLParagraphElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  const active = shown.filter((p) => !p.cancelledAt);
+  const active = shown.filter((p) => p.status === 'active');
   const count = (value: Attendance) => active.filter((p) => p.attendance === value).length;
   const [attended, absent, unmarked] = [count('attended'), count('absent'), count('pending')];
   const marked = attended + absent;
   const spots = Math.max(0, capacity - active.length);
   const canMark = editable && started;
 
+  const first = waiting[0];
+  const canGive = editable && !past && spots > 0;
+
   const views: [View, string, number][] = [
+    ...(waiting.length ? [['waiting', 'En espera', waiting.length]] as [View, string, number][] : []),
     ['all', 'Todas', active.length],
     ...(started ? [['pending', 'Sin marcar', unmarked], ['attended', 'Asistieron', attended], ['absent', 'No asistieron', absent]] as [View, string, number][] : []),
-    ...(limited ? [] : [['cancelled', 'Canceladas', shown.length - active.length]] as [View, string, number][]),
+    ...(limited ? [] : [['cancelled', 'Canceladas', shown.length - active.length - waiting.length]] as [View, string, number][]),
   ];
-  const inView = (p: Person) => (view === 'cancelled' ? p.cancelledAt : !p.cancelledAt && (view === 'all' || p.attendance === view));
+  const inView = (p: Person) => (view === 'cancelled' || view === 'waiting' ? p.status === view
+    : p.status === 'active' && (view === 'all' || p.attendance === view));
   const term = plain(search.trim());
   const found = shown.filter((p) => inView(p) && (!center || p.centerName === center)
     && (plain(p.fullName).includes(term) || plain(p.email).includes(term)));
@@ -107,11 +144,13 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
     });
   }
 
-  function cancel(p: Person) {
+  function act(action: (id: string) => Promise<{ message?: string }>, id: string, done: string) {
     dialog.current?.close();
+    setNotice(null);
+    summary.current?.focus({ preventScroll: true }); // El botón pulsado desaparece.
     startTransition(async () => {
-      const { message } = await cancelRegistration(p.id);
-      setNotice(message ? { ok: false, text: message } : { ok: true, text: `Plaza de ${p.fullName} cancelada.` });
+      const { message } = await action(id);
+      setNotice(message ? { ok: false, text: message } : { ok: true, text: done });
       if (!message) setSide(null);
     });
   }
@@ -144,10 +183,32 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
         </section>
       ) : null}
       <div className={`occupancy wide ${started ? 'wide-only' : ''}`}>
-        <p><b>{active.length} de {capacity} plazas ocupadas</b></p>
+        <p><b>{active.length} de {capacity} plazas ocupadas{waiting.length > 0 && ` · ${waiting.length} en espera`}</b></p>
         <Occupancy taken={active.length} capacity={capacity} />
-        {!limited && editable && spots === 0 && <p className="hint">Completo. Para añadir a alguien, libera una plaza.</p>}
+        {!limited && editable && spots === 0 && <p className="hint">{waiting.length > 0 && !closed
+          ? 'Completo. Si cancelas una plaza, pasa a la primera persona en espera.' : 'Completo. Para añadir a alguien, libera una plaza.'}</p>}
       </div>
+      {promoted.map((p) => (
+        <section className="call" key={p.id} aria-label={`Avisar a ${p.fullName}`}>
+          <div>
+            <h2>{p.fullName} tiene plaza y aún no lo sabe</h2>
+            <p>{p.reason} EventFlow no envía correos, avísale tú.</p>
+          </div>
+          <div className="row-actions">
+            <a className="button bright" href={p.mail}><Icon name="mail" />Escribir correo<span className="sr-only"> a {p.fullName}</span></a>
+            <button className="button ghost" type="button" disabled={pending} onClick={() => act(markNotified, p.id, `${p.fullName} ya lo sabe.`)}>
+              <Icon name="check" />Ya le he avisado<span className="sr-only"> a {p.fullName}</span></button>
+          </div>
+        </section>
+      ))}
+      {canGive && waiting.length > 0 && (
+        <section className="call" aria-label="Plazas libres">
+          <div>
+            <h2>{spots === 1 ? 'Hay una plaza libre' : `Hay ${spots} plazas libres`}</h2>
+            <p>El plazo ya ha terminado, así que no se da{spots > 1 && 'n'} sola{spots > 1 && 's'}. Escribe antes a la persona para saber si puede venir.</p>
+          </div>
+        </section>
+      )}
       <div aria-live="polite">
         {!pending && notice && <p className={`notice ${notice.ok ? 'ok' : 'error'}`}>{notice.text}</p>}
       </div>
@@ -179,17 +240,19 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                 <p className="card">{term || center ? 'Nadie coincide con la búsqueda.'
                   : view === 'pending' ? 'No queda nadie por marcar.' : 'No hay nadie en esta lista.'}</p>
               ) : (
-                <table className="events">
+                <table className={`events ${view === 'waiting' ? 'waiting-list' : ''}`}>
                   <thead>
                     <tr>
+                      {view === 'waiting' && <th scope="col">Puesto</th>}
                       <th scope="col">Persona</th><th scope="col">Centro de trabajo</th>
-                      <th scope="col">{view === 'cancelled' ? 'Cancelada' : started || limited ? 'Asistencia' : 'Fecha de inscripción'}</th>
-                      <th scope="col"><span className="sr-only">Ficha</span></th>
+                      <th scope="col">{view === 'cancelled' ? 'Cancelada' : view === 'waiting' ? 'En la lista desde' : started || limited ? 'Asistencia' : 'Fecha de inscripción'}</th>
+                      <th scope="col"><span className="sr-only">{view === 'waiting' ? 'Acciones' : 'Ficha'}</span></th>
                     </tr>
                   </thead>
                   <tbody>
                     {found.map((p) => (
                       <tr key={p.id} className={person?.id === p.id ? 'selected' : undefined}>
+                        {p.position && <td className="position"><span className="sr-only">Puesto </span>{p.position}</td>}
                         <td>
                           <div className="with-tile">
                             <span className="avatar" aria-hidden="true">{initials(p.fullName)}</span>
@@ -197,17 +260,26 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                           </div>
                         </td>
                         <td>{p.centerName}</td>
-                        <td>{p.cancelledAt ? <><span className="mobile-only">Cancelada: </span>{p.cancelledAt}</>
+                        <td>{p.position ? <><span className="mobile-only">En la lista desde el </span>{p.createdAt}</> : p.cancelledAt ? <><span className="mobile-only">Cancelada: </span>{p.cancelledAt}</>
                           : canMark ? <AttendanceButtons person={p} onMark={(value) => mark(p, value)} />
                             : started ? ATTENDANCE[p.attendance]
                               : limited ? 'Aún no ha empezado'
                               : <><span className="mobile-only">Inscripción: </span>{p.createdAt}</>}</td>
-                        <td><button className="text-button" type="button" onClick={(e) => open({ kind: 'person', id: p.id }, e.currentTarget)}>
-                          Ficha<span className="sr-only"> de {p.fullName}</span></button></td>
+                        <td className={p.position ? 'waiting-actions' : undefined}>
+                          {p.position && canGive && <button className={`button ${p.id === first?.id ? '' : 'secondary'}`} type="button" disabled={pending}
+                            onClick={() => act(givePlace, p.id, `${p.fullName} ya tiene plaza. Díselo si aún no lo sabe.`)}>Dar plaza<span className="sr-only"> a {p.fullName}</span></button>}
+                          <button className="text-button" type="button" onClick={(e) => open({ kind: 'person', id: p.id }, e.currentTarget)}>
+                            Ficha<span className="sr-only"> de {p.fullName}</span></button>
+                          {p.position && editable && <button className="text-button danger" type="button" disabled={pending}
+                            onClick={() => { setNotice(null); setCancelling(p); }}>Quitar<span className="sr-only"> a {p.fullName}</span></button>}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+              )}
+              {view === 'waiting' && editable && !closed && (
+                <p className="hint">Las plazas que se liberen se dan solas, por orden, hasta el {deadline}. Después decides tú con «Dar plaza».</p>
               )}
             </>
           )}
@@ -225,6 +297,9 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
               </div>
               <button className="close" type="button" aria-label="Cerrar" onClick={() => setSide(null)}><Icon name="close" /></button>
             </div>
+            {side.kind === 'add' && waiting.length > 0 && (
+              <p className="notice warning">{waiting.length === 1 ? 'Hay 1 persona esperando' : `Hay ${waiting.length} personas esperando`}. Quien añadas aquí ocupará la plaza antes.</p>
+            )}
             {side.kind === 'add' && (
               <PersonForm key="add" centers={centers} save={(data) => addRegistration(eventId, data)} onSaved={(name, another) => {
                 if (another && spots > 1) return true;
@@ -242,7 +317,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
             )}
             {side.kind === 'person' && person && (
               <div className="side-body">
-                {editable && !person.cancelledAt && (
+                {editable && person.status === 'active' && (
                   <section>
                     <h3>Asistencia</h3>
                     {started ? (
@@ -257,9 +332,11 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                 )}
                 <dl>
                   <div><dt>Centro de trabajo</dt><dd>{person.centerName}</dd></div>
-                  {!limited && <><div><dt>Se inscribió</dt><dd>{person.createdAt}</dd></div>
-                  <div><dt>Estado</dt><dd>{person.cancelledAt
-                    ? <><span className="badge cancelled">Cancelada</span> {person.cancelledAt}</>
+                  {!limited && <><div><dt>{person.position ? 'En la lista desde' : 'Se inscribió'}</dt><dd>{person.createdAt}</dd></div>
+                  {person.promotedAt && <div><dt>Consiguió la plaza</dt><dd>{person.promotedAt}</dd></div>}
+                  <div><dt>Estado</dt><dd>{person.position
+                    ? <span className="badge draft">En espera, puesto {person.position}</span>
+                    : person.cancelledAt ? <><span className="badge cancelled">Cancelada</span> {person.cancelledAt}{person.selfCancelled && <><br />La liberó la propia persona</>}</>
                     : <span className="badge published">Activa</span>}</dd></div></>}
                 </dl>
                 {!limited && <section>
@@ -268,10 +345,11 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                     <ul>{person.others.map((o) => <li key={o.id}><span>{o.name}</span><span>{o.state}</span></li>)}</ul>
                   )}
                 </section>}
+                {!limited && editable && !person.cancelledAt && <PersonLink key={person.id} person={person} />}
                 {!limited && editable && !person.cancelledAt && (
                   <div className="row-actions">
                     <button className="button secondary" type="button" onClick={() => { setNotice(null); setSide({ kind: 'edit', id: person.id }); }}>Corregir datos</button>
-                    <button className="button destructive" type="button" disabled={pending} onClick={() => setCancelling(person)}>Cancelar plaza</button>
+                    <button className="button destructive" type="button" disabled={pending} onClick={() => setCancelling(person)}>{person.position ? 'Quitar de la lista' : 'Cancelar plaza'}</button>
                   </div>
                 )}
               </div>
@@ -281,11 +359,19 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
       </div>
 
       <dialog ref={dialog} className="confirm" aria-labelledby="titulo-cancelar" onClose={() => setCancelling(null)}>
-        {cancelling && (
+        {cancelling?.position && (
+          <>
+            <h2 id="titulo-cancelar">¿Quitar de la lista?</h2>
+            <p><b>{cancelling.fullName}</b> perderá su puesto en la lista de espera de {eventName}. EventFlow no envía avisos: díselo tú.</p>
+            <button className="button destructive solid" type="button" onClick={() => act(removeFromWaitlist, cancelling.id, `${cancelling.fullName} ya no está en la lista de espera.`)}>Sí, quitar de la lista</button>
+            <button className="button secondary" type="button" autoFocus onClick={() => dialog.current?.close()}>No, volver</button>
+          </>
+        )}
+        {cancelling && !cancelling.position && (
           <>
             <h2 id="titulo-cancelar">¿Cancelar esta plaza?</h2>
-            <p><b>{cancelling.fullName}</b> perderá su plaza en {eventName} y quedará libre para otra persona. EventFlow no envía avisos: díselo tú.</p>
-            <button className="button destructive solid" type="button" onClick={() => cancel(cancelling)}>Sí, cancelar la plaza</button>
+            <p><b>{cancelling.fullName}</b> perderá su plaza en {eventName} {first && !closed ? <>y pasará a <b>{first.fullName}</b>, la primera persona en espera</> : 'y quedará libre para otra persona'}. EventFlow no envía avisos: díselo tú.</p>
+            <button className="button destructive solid" type="button" onClick={() => act(cancelRegistration, cancelling.id, `Plaza de ${cancelling.fullName} cancelada.`)}>Sí, cancelar la plaza</button>
             <button className="button secondary" type="button" autoFocus onClick={() => dialog.current?.close()}>No, volver</button>
           </>
         )}

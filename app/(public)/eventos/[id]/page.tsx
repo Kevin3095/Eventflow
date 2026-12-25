@@ -13,7 +13,7 @@ import { CATEGORIES, formatLong, formatMoment, formatWhen, LEVELS, lines } from 
 import { isUuid } from '@/lib/events';
 import { placeAddress } from '@/lib/maps';
 import { SHARE_SIZE } from '@/lib/photos';
-import { getPublicEvent, listActiveCenters, listPublicEvents } from '@/lib/public-events';
+import { canWait, getPublicEvent, listActiveCenters, listPublicEvents } from '@/lib/public-events';
 import { siteUrl } from '@/lib/site';
 
 type Props = { params: Promise<{ id: string }> };
@@ -67,6 +67,8 @@ export default async function PublicEventPage({ params }: Props) {
 
   const when = formatWhen(event.startsAt, event.endsAt);
   const taken = event.capacity - event.spots;
+  const waitlist = canWait(event);
+  const waiting = event.waiting === 1 ? '1 persona espera' : `${event.waiting} personas esperan`;
   const lists = ([['Qué llevar', lines(event.whatToBring)], ['Normas', lines(event.rules)]] as const).filter(([, items]) => items.length);
 
   return (
@@ -78,6 +80,7 @@ export default async function PublicEventPage({ params }: Props) {
           <h1>{event.name}</h1>
           <p className="when">{when}</p>
           {event.availability === 'open' && <a className="button jump" href="#inscripcion">Ir a la inscripción</a>}
+          {waitlist && <a className="button jump" href="#inscripcion">Ir a la lista de espera</a>}
         </div>
         {event.photo && <div className="hero-media"><EventPhoto photo={event.photo} sizes="(min-width: 56rem) 55vw, 100vw" priority /></div>}
       </section>
@@ -103,6 +106,16 @@ export default async function PublicEventPage({ params }: Props) {
               ))}
             </div>
           )}
+          {waitlist && (
+            <section className="how-waiting">
+              <h2>Cómo funciona la lista de espera</h2>
+              <ol>
+                <li>Te apuntas y ves qué puesto tienes.</li>
+                <li>Si alguien deja su plaza, pasa a ser de la primera persona de la lista.</li>
+                <li>En tu enlace privado puedes mirar cuando quieras si ya tienes plaza, o salir de la lista.</li>
+              </ol>
+            </section>
+          )}
         </div>
         <div className="signup" id="inscripcion">
           {event.availability === 'soon' ? (
@@ -111,13 +124,14 @@ export default async function PublicEventPage({ params }: Props) {
               <p>Podrás apuntarte desde el {formatMoment(event.registrationOpensAt!)}. Hay {event.spots === 1 ? '1 plaza' : `${event.spots} plazas`}.</p>
             </div>
           ) : <>
-          <div className={`signup-head ${event.availability}`}>
+          <div className={`signup-head ${waitlist ? 'waitlist' : event.availability}`}>
             <p><AvailabilityBadge availability={event.availability} spots={event.spots} />
-              {event.availability !== 'cancelled' && <span>{taken} de {event.capacity}</span>}</p>
+              {event.availability !== 'cancelled' && <span>{taken} de {event.capacity}{waitlist && event.waiting > 0 && ` · ${waiting}`}</span>}</p>
             {event.availability !== 'cancelled' && <Seats taken={taken} capacity={event.capacity} />}
           </div>
           <RegistrationForm key={event.id} eventId={event.id} eventName={event.name} when={when} location={event.location}
-            contact={event.contact} centers={centers} unavailable={UNAVAILABLE[event.availability]}
+            contact={event.contact} centers={centers} unavailable={waitlist ? undefined : UNAVAILABLE[event.availability]}
+            waitlist={waitlist ? { waiting: event.waiting, until: formatMoment(event.registrationDeadline) } : undefined}
             photo={event.photo} links={links} />
           </>}
         </div>

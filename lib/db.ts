@@ -18,7 +18,7 @@ type Work<T> = (client: pg.PoolClient) => Promise<T>;
 export const asUser = <T>(userId: string, fn: Work<T>) => asRole('authenticated', userId, fn);
 /** Consultas de la zona pública: solo centros activos y get_public_events(). */
 export const asAnon = <T>(fn: Work<T>) => asRole('anon', '', fn);
-/** Solo para inscribir. Se salta las políticas RLS: no usar para nada más. */
+/** Solo para inscribir y para el enlace privado de cada persona. Se salta las políticas RLS: no usar para nada más. */
 export const asService = <T>(fn: Work<T>) => asRole('service_role', '', fn);
 
 /** Cuentas y contraseñas (lib/auth.ts). Para lo demás, cambiar a `authenticated` dentro de la misma transacción. */
