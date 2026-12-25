@@ -1,21 +1,29 @@
-// Límite básico de intentos, en memoria para no guardar direcciones IP.
+// Límite básico de intentos. Está en la base de datos para que no se pierda al reiniciar. La clave se
+// guarda cifrada: con la tabla en la mano no se puede saber de qué dirección o correo se trata.
+import { createHmac } from 'node:crypto';
 import { headers } from 'next/headers';
+import { getPool } from './db';
 
-const WINDOW_MS = 10 * 60 * 1000;
-
-const store = globalThis as unknown as { eventflowAttempts?: Map<string, { count: number; resetAt: number }> };
+const digestKey = (key: string) => createHmac('sha256', process.env.DATABASE_URL ?? '').update(key).digest('hex');
 
 /** Cuenta un intento y devuelve false si se superan `limit` en 10 minutos. */
-export function allowAttempt(key: string, limit: number): boolean {
-  const attempts = (store.eventflowAttempts ??= new Map());
-  const now = Date.now();
-  for (const [k, entry] of attempts) if (entry.resetAt <= now) attempts.delete(k);
-  const entry = attempts.get(key) ?? { count: 0, resetAt: now + WINDOW_MS };
-  entry.count += 1;
-  attempts.set(key, entry);
-  return entry.count <= limit;
+export async function allowAttempt(key: string, limit: number): Promise<boolean> {
+  const { rows } = await getPool().query(
+    `insert into accounts.attempts as a (key_hash, count, reset_at) values ($1, 1, now() + interval '10 minutes')
+     on conflict (key_hash) do update set count = case when a.reset_at <= now() then 1 else a.count + 1 end,
+       reset_at = case when a.reset_at <= now() then excluded.reset_at else a.reset_at end
+     returning count`, [digestKey(key)]);
+  return rows[0].count <= limit;
 }
 
-export const clearAttempts = (key: string) => store.eventflowAttempts?.delete(key);
+export const clearAttempts = (key: string) => getPool().query('delete from accounts.attempts where key_hash = $1', [digestKey(key)]);
 
-export const clientAddress = async () => (await headers()).get('x-forwarded-for') ?? 'desconocida';
+/**
+ * Dirección de quien visita. Cualquiera puede inventarse el principio de esta cabecera; solo son de fiar
+ * las que añaden los servidores intermedios, que van al final. PROXY_HOPS dice cuántos hay.
+ */
+export async function clientAddress() {
+  const chain = (await headers()).get('x-forwarded-for') ?? 'desconocida';
+  const hops = Number(process.env.PROXY_HOPS ?? 0);
+  return hops > 0 ? chain.split(',').at(-hops)?.trim() ?? chain : chain;
+}

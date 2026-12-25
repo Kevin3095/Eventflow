@@ -3,19 +3,24 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '@/components/icon';
-import { initials, plain, type Participant } from '@/lib/event-options';
+import { ErasePerson, PersonData, type CenterOption } from '@/components/person-data';
+import { initials, isEmail, plain, type Participant } from '@/lib/event-options';
 
 const PAGE = 100;
 const count = (p: Participant, result: string) => p.activities.filter((a) => a.result === result).length;
 
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
-export function ParticipantList({ people }: { people: Participant[] }) {
+/** `manage`: puede corregir y borrar datos, con los centros que puede elegir. Solo la administración general. */
+export function ParticipantList({ people, manage }: { people: Participant[]; manage?: CenterOption[] }) {
   const [search, setSearch] = useState('');
   const [center, setCenter] = useState('');
   const [limit, setLimit] = useState(PAGE);
   const [selected, setSelected] = useState<string | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLElement | null>(null);
+  const [notice, setNotice] = useState('');
+  const [erasing, setErasing] = useState(false);
+  const typed = search.trim().toLowerCase();
 
   const term = plain(search.trim());
   const found = people.filter((p) => (!center || p.centerName === center) && (plain(p.fullName).includes(term) || plain(p.email).includes(term)));
@@ -28,8 +33,9 @@ export function ParticipantList({ people }: { people: Participant[] }) {
     else { opener.current?.focus(); opener.current = null; }
   }, [selected]);
 
-  if (people.length === 0) return <p className="card">Todavía no se ha apuntado nadie.</p>;
   return (
+    <>
+    <div aria-live="polite">{notice && <p className="notice ok">{notice}</p>}</div>
     <div className={`people ${person ? 'with-side' : ''}`}>
       <div className="roster">
         <div className="filter">
@@ -48,7 +54,18 @@ export function ParticipantList({ people }: { people: Participant[] }) {
           )}
         </div>
         <p className="hint" role="status">{found.length === 1 ? '1 persona' : `${found.length} personas`}</p>
-        {found.length === 0 ? <p className="card">Nadie coincide con la búsqueda.</p> : (
+        {people.length === 0 && <p className="card">Todavía no se ha apuntado nadie.</p>}
+        {found.length === 0 ? (people.length > 0 || typed) && (
+          <div className="card stack">
+            <p>Nadie coincide con la búsqueda.</p>
+            {manage && isEmail(typed) && (
+              <>
+                <p className="hint">Puede que esta persona cancelara su plaza o esté en una lista de espera. Si pide que borres sus datos, hazlo aquí.</p>
+                <button className="button destructive" type="button" onClick={() => { setNotice(''); setErasing(true); }}>Borrar los datos de {typed}</button>
+              </>
+            )}
+          </div>
+        ) : (
           <table className="events">
             <thead>
               <tr><th scope="col">Persona</th><th scope="col" className="number">Inscripciones</th><th scope="col" className="number">Asistió</th>
@@ -61,7 +78,7 @@ export function ParticipantList({ people }: { people: Participant[] }) {
                     <div className="with-tile">
                       <span className="avatar" aria-hidden="true">{initials(p.fullName)}</span>
                       <div>
-                        <button className="name-button" type="button" onClick={(e) => { opener.current = e.currentTarget; setSelected(p.email); }}>{p.fullName}</button>
+                        <button className="name-button" type="button" onClick={(e) => { opener.current = e.currentTarget; setNotice(''); setSelected(p.email); }}>{p.fullName}</button>
                         <span className="email">{p.centerName}</span>
                       </div>
                     </div>
@@ -101,9 +118,12 @@ export function ParticipantList({ people }: { people: Participant[] }) {
                 ))}
               </ul>
             </section>
+            {manage && <PersonData key={person.email} person={person} centers={manage} onDone={(text, erased) => { setNotice(text); if (erased) setSelected(null); }} />}
           </div>
         </aside>
       )}
     </div>
+    {erasing && <ErasePerson email={typed} onClose={() => setErasing(false)} onDone={() => { setErasing(false); setNotice('Datos borrados.'); setSearch(''); }} />}
+    </>
   );
 }

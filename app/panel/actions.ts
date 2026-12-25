@@ -6,6 +6,7 @@ import { requireOrganizer } from '@/lib/auth';
 import { asUser } from '@/lib/db';
 import { CATEGORIES, LEVELS, type EventValues, type FormState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { mailSoon } from '@/lib/mail';
 import { findTarget, readPlace } from '@/lib/maps';
 
 const text = (n: number) => `$${n}`;
@@ -84,7 +85,7 @@ function explain(error: unknown): FormState {
     return { errors: { capacity: 'Ya hay más personas inscritas que esa capacidad.' } };
   }
   if (message === 'INVALID_STATUS_TRANSITION') return { message: 'El estado del evento ha cambiado. Recarga la página.' };
-  console.error(error);
+  console.error('Error al guardar un evento:', message, code);
   return { message: 'No se ha podido guardar. Inténtalo de nuevo.' };
 }
 
@@ -131,6 +132,7 @@ export async function saveEvent(id: string | null, _: FormState, formData: FormD
          where id = $${params.length + 1} and status <> 'cancelled' returning id`, [...params, id]));
     if (!rows[0]) return { message: 'El evento ya no existe o está cancelado. Recarga la página.' };
     newId = rows[0].id;
+    mailSoon(); // Con más plazas o más plazo, la lista de espera avanza.
   } catch (error) {
     return explain(error);
   }

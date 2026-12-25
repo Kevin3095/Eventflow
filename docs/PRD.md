@@ -58,7 +58,7 @@ El MVP dará servicio a una sola organización con varios centros. Los centros s
 - Acceso público sin cuenta.
 - Consultar actividades, detalles y plazas disponibles.
 - Inscribirse mediante formulario.
-- Recibir la confirmación en pantalla. No se envían correos.
+- Recibir la confirmación en pantalla y, con la web publicada, también por correo. Si el correo falla, la plaza vale igual.
 - Consultar o liberar su plaza, o su puesto en la lista de espera, con un enlace privado.
 
 ## 3. Gestión multicentro
@@ -141,7 +141,7 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - Se entra con el mismo formulario, dentro del plazo, cuando no quedan plazas. La web dice cuántas personas esperan, nunca quiénes.
 - Hasta el fin del plazo, cada plaza que queda libre pasa sola a la primera persona. También si quien organiza cancela una plaza, amplía el aforo o amplía el plazo.
 - Después del plazo decide quien organiza, con «Dar plaza», a cualquiera de la lista.
-- EventFlow no envía correos. El panel dice a quién hay que avisar, hasta que se marca como avisado.
+- Quien consigue plaza recibe un correo. Si no ha salido, el panel dice a quién hay que avisar, hasta que se marca como avisado.
 - Quien colabora no ve la lista de espera.
 
 ### D. Participantes
@@ -205,11 +205,18 @@ La definición exacta está en `supabase/migrations`.
 - El formulario informa del responsable, la finalidad, la conservación y los derechos.
 - Solo se recoge la información necesaria.
 
+**Datos personales y contraseñas**
+
+- Solo la administración general corrige o borra los datos de una persona, en todos los centros a la vez. El borrado no se puede deshacer: pierde sus plazas próximas, que pasan a quien espera, y se conservan las cifras y el centro, sin nombre ni correo.
+- El borrado automático no empieza hasta guardar un plazo (6, 12 o 24 meses). Antes se dice a cuántas personas afecta.
+- El enlace para cambiar la contraseña dura una hora y sirve una vez. La web nunca dice si un correo tiene cuenta.
+- Las copias de seguridad van cifradas con contraseña y se conservan las 8 más recientes.
+
 **Condición de privacidad:** durante las pruebas se usan datos ficticios. No se utilizarán datos reales sin autorización y revisión de la organización responsable, que fijará también el plazo de conservación y el procedimiento de borrado.
 
 ## 9. Funcionalidades futuras
 
-Códigos QR, exportación a Excel, encuestas de satisfacción, notificaciones por correo, historial personal, comparativas entre centros y soporte para otras organizaciones.
+Códigos QR, exportación a Excel, encuestas de satisfacción, recordatorios por correo, historial personal, comparativas entre centros y soporte para otras organizaciones.
 
 ## 10. Arquitectura técnica
 

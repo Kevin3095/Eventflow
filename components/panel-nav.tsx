@@ -20,6 +20,7 @@ const ADMIN = [
   { href: '/panel/deportes', label: 'Deportes', icon: 'ball' },
   { href: '/panel/personas', label: 'Personas y accesos', icon: 'key' },
   { href: '/panel/actividad', label: 'Actividad', icon: 'clock' },
+  { href: '/panel/privacidad', label: 'Privacidad y copias', icon: 'shield' },
 ] as const;
 
 export function PanelNav({ userName, role }: { userName: string; role: Role }) {

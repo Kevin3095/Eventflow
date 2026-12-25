@@ -5,6 +5,7 @@ import { listPeople } from './access';
 import { asUser } from './db';
 import { formatDay, type Attendance, type Participant } from './event-options';
 import { listPromoted, type EventRow } from './events';
+import { sendsMail } from './mail';
 
 export type PastEvent = {
   id: string; name: string; day: string; startsAt: Date; centerId: string; centerName: string; capacity: number;
@@ -63,7 +64,7 @@ export async function listAlerts(organizer: Organizer, events: EventRow[]): Prom
     alerts.push({
       id, kind: 'promoted', href: `/panel/eventos/${id}/inscritos`, link: people.length === 1 ? 'Avisar' : 'Avisarles',
       title: people.length === 1 ? `${people[0].fullName} tiene plaza y aún no lo sabe` : `${people.length} personas tienen plaza y aún no lo saben`,
-      text: `${people[0].eventName}. EventFlow no envía correos.`,
+      text: `${people[0].eventName}. ${sendsMail() ? 'El correo aún no ha salido.' : 'EventFlow no envía correos.'}`,
     });
   }
   for (const e of events) {
@@ -127,4 +128,4 @@ export const listParticipants = (userId: string): Promise<ParticipantRow[]> => a
    from public.registrations r
    join public.events e on e.id = r.event_id and e.status = 'published'
    join public.centers w on w.id = r.work_center_id
-   where r.status = 'active' group by r.email`)).rows);
+   where r.status = 'active' and r.erased_at is null group by r.email`)).rows);

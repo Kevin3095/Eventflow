@@ -262,6 +262,19 @@ main:has(.joined) .jump { display: none; }
 .own-out p { margin: 0; font-size: 1.25rem; max-width: 40em; }
 @keyframes trazo { from { stroke-dashoffset: 1; } }
 
+/* Privacidad */
+.footer nav { display: flex; flex-wrap: wrap; gap: 0 1.75rem; }
+.policy-head { background: var(--navy); color: #fff; }
+.policy-head .wrap { padding-block: 2.5rem; }
+.policy-head h1 { font: 800 clamp(3rem, 8vw, 4.75rem)/.92 var(--title); }
+.policy-head p { margin: 1rem 0 0; font-size: 1.1875rem; }
+.policy { max-width: 47rem; margin: 0 auto; padding: 2.25rem 1.5rem 4rem; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+.policy h2 { font: 700 2rem/1 var(--title); }
+.policy :is(p, ul) { margin: .625rem 0 0; }
+.policy .notice { margin: 0; }
+.policy ul { padding-left: 1.375rem; display: grid; gap: .375rem; }
+.to-decide { padding: .125rem .5rem; border-radius: .375rem; background: #fdf0cf; color: #6b4a00; }
+
 /* Formularios y piezas comunes */
 .heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
 .back { justify-self: start; }
@@ -477,6 +490,17 @@ input[type='range'] { min-height: 2.75rem; padding: 0; border: 0; accent-color: 
 .confirm.wide .buttons { position: sticky; bottom: -1.5rem; margin: 0 0 -1.5rem; padding: 1rem 0 1.5rem; background: #fff; }
 .confirm::backdrop { background: rgb(14 42 71 / .62); }
 .confirm h2 { font: 800 2.375rem/1 var(--title); }
+.confirm .points { margin: 0; padding-left: 1.25rem; display: grid; gap: .625rem; list-style: disc; }
+.confirm .points li { display: list-item; padding: 0; border: 0; }
+.confirm .stack { gap: 1rem; }
+.person-data { padding: 1rem 1.125rem 1.125rem; border-radius: .875rem; background: var(--bg); }
+.person-data .row-actions { margin-top: .75rem; }
+.data-settings, .data-settings > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
+.data-settings .card h2 { font: 700 1.875rem/1 var(--title); }
+.data-settings h2 + .hint { margin-top: .5rem; }
+.data-settings p { margin: 0; }
+.data-settings .button { justify-self: start; }
+.failed-mail { display: grid; gap: .75rem; padding-top: 1.125rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .confirm p { margin: 0; }
 .button.destructive.solid { background: var(--red); color: #fff; }
 .button.destructive.solid:hover { background: #821b13; }
@@ -620,6 +644,7 @@ legend { padding: 0 0 .5rem; font-weight: 600; }
 }
 /* Ficha y formularios: al lado de la lista si caben; si no, en su lugar. */
 @container (min-width: 50rem) {
+  .data-settings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .with-side { grid-template-columns: minmax(0, 1fr) 22rem; }
 }
 @container (max-width: 32rem) {

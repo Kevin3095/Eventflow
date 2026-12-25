@@ -2,7 +2,7 @@
 
 Aplicación web para crear, publicar y analizar actividades. La definición funcional está en [docs/PRD.md](docs/PRD.md) y el progreso en [docs/SEGUIMIENTO.md](docs/SEGUIMIENTO.md).
 
-**Estado:** bloques 0 a 7 terminados. Funcionan la web pública con buscador, filtros, inscripción, calendario, cómo llegar y compartir, el enlace privado de cada persona, la lista de espera, los eventos con foto y deporte, los inscritos y la asistencia, los centros y accesos por rol, y las pantallas de inicio, estadísticas y participantes.
+**Estado:** bloques 0 a 7 terminados y el 8 (publicación) preparado en este equipo, sin publicar nada. Funcionan la web pública con buscador, filtros, inscripción, calendario, cómo llegar y compartir, el enlace privado de cada persona, la lista de espera, los eventos con foto y deporte, los inscritos y la asistencia, los centros y accesos por rol, y las pantallas de inicio, estadísticas y participantes.
 
 Todo se ejecuta en este equipo: no necesita Docker, Supabase ni ninguna cuenta externa.
 
@@ -36,11 +36,34 @@ También actualiza el nombre y cierra sus sesiones abiertas. Para que tu cuenta 
 
 ## Datos
 
-La base de datos y las fotos de los eventos (`.local/fotos`) están en `.local/`, que Git ignora. Se conserva entre reinicios. Para hacer una copia, detén la aplicación y copia esa carpeta. Si la borras, se pierden todos los datos y el siguiente arranque empieza de cero.
+La base de datos y las fotos de los eventos (`.local/fotos`) están en `.local/`, que Git ignora. Se conserva entre reinicios. Si la borras, se pierden todos los datos y el siguiente arranque empieza de cero.
 
 De cada foto se guarda el original y copias WebP de hasta 480, 960, 1600 y 2400 píxeles de ancho (`lib/photos.ts`). El original conserva la ubicación si la cámara la anotó: solo pueden descargarlo quien lo subió y quien edita el evento. Las fotos que ya no usa ningún evento se borran al subir otra, pasado un día.
 
-Usa solo datos ficticios. Antes de recoger datos reales hay que completar el aviso de privacidad de `components/registration-form.tsx` (responsable y plazo de conservación).
+Usa solo datos ficticios. Antes de recoger datos reales hay que completar el responsable y los plazos en el panel, en «Privacidad y copias».
+
+### Copias de seguridad
+
+Haz doble clic en `Hacer copia.cmd` o escribe `npm.cmd run backup`; da igual que EventFlow esté abierto. Pide una contraseña de 12 caracteres o más: **sin ella nadie puede abrir la copia**. El archivo queda en la carpeta «Copias de EventFlow» de tu usuario, con la base de datos y las fotos. Se conservan las 8 más recientes.
+
+Para recuperar una copia en una carpeta nueva (`.local-recuperada`), sin tocar la actual:
+
+```
+npm.cmd run restore -- "C:\ruta\EventFlow 2026-01-31 10.00.00.copia"
+```
+
+## Correos
+
+En este equipo no se envía ninguno: se guardan en `.local/correos` y se abren con el navegador. Se enviarán con Brevo cuando existan `BREVO_API_KEY` y `MAIL_FROM`. Si uno falla, se intenta tres veces y después aparece en «Privacidad y copias» para reintentarlo.
+
+| Variable, solo al publicar | Para qué |
+|---|---|
+| `SITE_URL` | Dirección de la web en correos y enlaces |
+| `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_DAILY_LIMIT` | Envío de correos y tope diario (300) |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET`, `PHOTOS_LIMIT_MB` | Almacén de fotos y su límite |
+| `PROXY_HOPS` | Servidores intermedios de confianza delante de la web |
+
+Son claves privadas: nunca se guardan en Git.
 
 ## Enlaces y mapas
 
@@ -50,7 +73,7 @@ Al guardar un enlace corto de Google Maps, el servidor le pregunta a Google adó
 
 ## Límite de intentos
 
-Cada 10 minutos se admiten 30 inscripciones por dirección IP y, en el acceso de organizadores, 30 intentos por dirección y 10 por cuenta (`lib/rate-limit.ts`). El contador está en memoria: se reinicia con la aplicación y no se comparte entre servidores. Al publicarla, el proxy debe sobrescribir `X-Forwarded-For`; si no, el límite se puede eludir.
+Cada 10 minutos se admiten 30 inscripciones por dirección IP y, en el acceso de organizadores, 30 intentos por dirección y 10 por cuenta (`lib/rate-limit.ts`). El contador está en la base de datos y no guarda direcciones ni correos legibles. Al publicarla hay que definir `PROXY_HOPS`; si no, el límite se puede eludir.
 
 ## Pruebas
 
@@ -68,7 +91,7 @@ Usan bases de datos temporales y no tocan `.local/`. Las de la aplicación recor
 | `app/`, `components/` | Pantallas |
 | `lib/` | Acceso, consultas y conexión con la base de datos |
 | `supabase/` | Esquema, permisos y datos ficticios |
-| `scripts/` | Arranque local y cuentas de organizador |
+| `scripts/` | Arranque local, cuentas de organizador y copias |
 | `tests/` | Pruebas |
 
-El esquema es compatible con Supabase. Para pasar a la nube habrá que sustituir `lib/auth.ts` y revisar `lib/db.ts`; `scripts/local-setup.sql` es solo para local.
+El esquema es compatible con Supabase. Las cuentas del panel son propias (`accounts`), así que sirven igual en la nube; `scripts/local-setup.sql` es solo para local.

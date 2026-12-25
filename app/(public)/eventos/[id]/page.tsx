@@ -12,7 +12,9 @@ import { eventLinks, eventUrl } from '@/lib/event-links';
 import { CATEGORIES, formatLong, formatMoment, formatWhen, LEVELS, lines } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
 import { placeAddress } from '@/lib/maps';
+import { sendsMail } from '@/lib/mail';
 import { SHARE_SIZE } from '@/lib/photos';
+import { getPrivacy } from '@/lib/privacy';
 import { canWait, getPublicEvent, listActiveCenters, listPublicEvents } from '@/lib/public-events';
 import { siteUrl } from '@/lib/site';
 
@@ -57,7 +59,8 @@ export default async function PublicEventPage({ params }: Props) {
   const { id } = await params;
   const event = isUuid(id) ? await getPublicEvent(id) : null;
   if (!event) notFound();
-  const [centers, upcoming, site] = await Promise.all([listActiveCenters(), listPublicEvents(), siteUrl()]);
+  const [centers, upcoming, site, privacy] = await Promise.all([listActiveCenters(), listPublicEvents(), siteUrl(), getPrivacy()]);
+  const mail = sendsMail();
   const finished = event.availability === 'past' || event.availability === 'cancelled';
   const links = finished ? null : <EventLinks data={eventLinks(event, site)} />;
   const address = placeAddress(event.mapPlace);
@@ -112,7 +115,7 @@ export default async function PublicEventPage({ params }: Props) {
               <ol>
                 <li>Te apuntas y ves qué puesto tienes.</li>
                 <li>Si alguien deja su plaza, pasa a ser de la primera persona de la lista.</li>
-                <li>En tu enlace privado puedes mirar cuando quieras si ya tienes plaza, o salir de la lista.</li>
+                <li>{mail ? 'Te escribiremos si te toca. En tu enlace privado puedes ver tu puesto o salir de la lista.' : 'En tu enlace privado puedes mirar cuando quieras si ya tienes plaza, o salir de la lista.'}</li>
               </ol>
             </section>
           )}
@@ -132,7 +135,7 @@ export default async function PublicEventPage({ params }: Props) {
           <RegistrationForm key={event.id} eventId={event.id} eventName={event.name} when={when} location={event.location}
             contact={event.contact} centers={centers} unavailable={waitlist ? undefined : UNAVAILABLE[event.availability]}
             waitlist={waitlist ? { waiting: event.waiting, until: formatMoment(event.registrationDeadline) } : undefined}
-            photo={event.photo} links={links} />
+            photo={event.photo} links={links} mail={mail} privacy={privacy} />
           </>}
         </div>
       </div>

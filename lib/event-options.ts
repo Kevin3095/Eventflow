@@ -121,4 +121,6 @@ export type AccessState = {
   errors?: Partial<Record<'fullName' | 'email' | 'role' | 'centers', string>>; message?: string; ok?: boolean;
   /** Código del enlace recién creado. Solo se muestra una vez: en la base de datos queda su huella. */
   token?: string;
+  /** El enlace también se le ha enviado por correo. */
+  mailed?: boolean;
 };

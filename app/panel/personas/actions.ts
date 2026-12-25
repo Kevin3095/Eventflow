@@ -5,6 +5,7 @@ import { createAccess, createAccessLink, requireOrganizer, setAccessActive, type
 import { asUser } from '@/lib/db';
 import { GRANTABLE_ROLES, isEmail, type AccessState, type GrantableRole } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { mailSoon, sendsMail } from '@/lib/mail';
 
 // La base de datos comprueba en cada operación que la pide la administración general.
 const ERRORS: Record<string, AccessState> = {
@@ -52,7 +53,9 @@ export async function grantAccess(formData: FormData): Promise<AccessState> {
   if (Object.keys(errors).length) return { errors };
   return run(async (adminId) => {
     const token = await createAccess(adminId, email, access);
-    return token ? { ok: true, token } : { errors: { email: 'Este correo ya tiene una cuenta. Búscala en la lista.' } };
+    if (!token) return { errors: { email: 'Este correo ya tiene una cuenta. Búscala en la lista.' } };
+    mailSoon();
+    return { ok: true, token, mailed: sendsMail() };
   });
 }
 

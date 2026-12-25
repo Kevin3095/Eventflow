@@ -9,7 +9,7 @@ export async function acceptAction(_: string | null, formData: FormData): Promis
   const password = text('password');
   if (password.length < 12 || password.length > 200) return 'Usa una contraseña de 12 a 200 caracteres.';
   if (password !== text('repeat')) return 'Las dos contraseñas no coinciden.';
-  if (!allowAttempt(`invitacion:ip:${await clientAddress()}`, 30)) return 'Demasiados intentos. Espera 10 minutos y vuelve a probar.';
+  if (!await allowAttempt(`invitacion:ip:${await clientAddress()}`, 30)) return 'Demasiados intentos. Espera 10 minutos y vuelve a probar.';
   if (!(await acceptInvitation(text('token'), password))) return 'Este enlace ya no sirve. Pide uno nuevo a quien te dio el acceso.';
   redirect('/panel');
 }

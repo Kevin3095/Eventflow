@@ -15,7 +15,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <footer className="footer">
         <div className="wrap">
           <span className="logo">EventFlow</span>
-          <Link href="/panel">Acceso de organizadores</Link>
+          <nav aria-label="Pie"><Link href="/privacidad">Privacidad</Link><Link href="/panel">Acceso de organizadores</Link></nav>
         </div>
       </footer>
     </>

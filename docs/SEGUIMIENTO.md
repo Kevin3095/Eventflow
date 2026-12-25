@@ -21,7 +21,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 5 | Eventos completos: deporte, nivel, imagen con encuadre y copias WebP por tamaño, material, normas, apertura de inscripción, duplicar, archivar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 6 | Web pública completa: portada con destacada, buscador, filtros, compartir, añadir al calendario y cómo llegar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (25/12/2026) |
-| 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md), aprobado. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), sin aprobar | MVP | Alta | EN PLANIFICACIÓN |
+| 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md) y [propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobados. Pasos 8.1 y 8.2 hechos y probados en este equipo (25/12/2026); faltan las cuentas externas, la prueba publicada y la apertura (8.3 a 8.7) | MVP | Alta | EN DESARROLLO |
 | 9 | Calendario del panel | Segunda fase | Alta | PENDIENTE |
 | 10 | Notificaciones, plantillas y recordatorios | Segunda fase | Media | PENDIENTE |
 | 11 | QR de asistencia, valoraciones e informes PDF/Excel | Segunda fase | Media | PENDIENTE |
@@ -48,28 +48,28 @@ Resultado: 12 de 13 probados de principio a fin.
 | 4 Calendario | — | Todo | 9 | PENDIENTE |
 | 5 Asistencia | Marcar y corregir desde móvil y ordenador, resumen con porcentaje, exportar | QR y horas | 11 | EN DESARROLLO |
 | 6 Web pública | Portada con destacada, buscador, filtros por deporte, centro, fecha y plazas, página de evento, fotos, calendario, cómo llegar, compartir, otras actividades, móvil | — | 6 | COMPLETADO |
-| 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos, enlace privado para consultar o liberar la plaza, enlace nuevo desde la ficha | Campos propios, condiciones, correo | 8 | EN DESARROLLO |
-| 8 Lista de espera | Entrar, ver el puesto y salir; avance automático hasta el fin del plazo; después, «Dar plaza»; aviso de a quién hay que decírselo | Avisar por correo | 8 | COMPLETADO, sin correo |
-| 9 Notificaciones | — | Todo. Necesita servicio de correo | 8, 10 | PENDIENTE |
+| 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos, enlace privado para consultar o liberar la plaza, enlace nuevo desde la ficha, correo de confirmación | Campos propios, condiciones; envío real de correos | 8 | EN DESARROLLO |
+| 8 Lista de espera | Entrar, ver el puesto y salir; avance automático hasta el fin del plazo; después, «Dar plaza»; aviso por correo o, si falla, a quién hay que decírselo | Envío real de correos | 8 | COMPLETADO, sin envío real |
+| 9 Notificaciones | Seis correos: plaza confirmada, lista de espera, plaza conseguida, plaza liberada, acceso y contraseña. Cola con tres intentos, tope diario y reintento desde el panel | Conectar Brevo; recordatorios y plantillas propias | 8, 10 | EN DESARROLLO |
 | 10 Estadísticas | Pantalla con periodo, centro, comparación con el periodo anterior, asistencia por mes, origen, centros y actividades | Informes PDF y Excel | 11 | EN DESARROLLO |
 | 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; comparativa de centros; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una | Sin fecha | EN DESARROLLO |
-| 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos | Enviar enlaces por correo; recuperar la contraseña sin ayuda | 8 | EN DESARROLLO |
+| 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos, invitación por correo, recuperar la contraseña sin ayuda | Envío real de correos | 8 | PROBADO |
 | 13 Instalaciones | — | Todo | 12 | PENDIENTE |
 | 14 Experiencia del participante | Añadir al calendario, cómo llegar y compartir, también al confirmar; consultar y liberar la plaza con el enlace privado | Historial, cuenta opcional | 12 | EN DESARROLLO |
 | 15 Valoraciones | — | Todo | 11 | PENDIENTE |
 | 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
 | 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; 360, 820 y 1024 px; etiquetas y errores accesibles; fotos adaptadas a cada pantalla | Estados de carga, modo oscuro | Sin fecha | EN DESARROLLO |
-| 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo, separación por centro y organización, registro de actividad | Copias, borrado de datos, política | 8 | EN DESARROLLO |
+| 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo, separación por centro y organización, registro de actividad, página de privacidad, corregir y borrar los datos de una persona, borrado automático por plazo, copias cifradas y recuperación | Responsable y plazo, que decide la organización; copia de la web publicada | 8 | EN DESARROLLO |
 | 19 Marketing | — | Todo | 13 | PENDIENTE |
-| 20 Configuración | Deportes | Datos de la organización, plantillas | 10 | EN DESARROLLO |
-| 21 Integraciones | Esquema compatible con Supabase; archivo `.ics`, Google Calendar, Google Maps, Apple Maps, Waze y WhatsApp, por enlaces gratuitos | Correo, pagos, API | 8, 13 | EN DESARROLLO |
+| 20 Configuración | Deportes, responsable de los datos y plazos | Otros datos de la organización, plantillas | 10 | EN DESARROLLO |
+| 21 Integraciones | Esquema compatible con Supabase; archivo `.ics`, Google Calendar, Google Maps, Apple Maps, Waze y WhatsApp, por enlaces gratuitos; código preparado para Brevo y el almacén de Supabase | Conectar esos servicios; pagos, API | 8, 13 | EN DESARROLLO |
 
 ## 4. Auditoría técnica
 
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago; las fotos se procesan aquí con `sharp` (gratuito, ya venía con Next.js). Se conserva.
-- **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `activity_log`, y la vista `event_stats`.
-- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`.
-- **Pruebas:** 127 (36 de base de datos, 5 de cálculos, 86 con la aplicación en marcha).
+- **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `activity_log`, y la vista `event_stats`. Aparte, sin acceso desde los roles de la web: `accounts` (cuentas, contraseñas, sesiones, enlaces de acceso e intentos) y `private` (`emails`, `registration_links`, `backups`).
+- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`, `get_privacy`, `erase_person`, `correct_person`, `count_expired_people`, `save_privacy`, `save_retention`, `get_data_settings`, `retry_email`. Internas de la aplicación: `claim_emails`, `add_email_link`, `finish_email`, `request_password_reset`, `purge_old_data`, `photo_bytes`.
+- **Pruebas:** 148 (43 de base de datos, 5 de cálculos, 5 de copias, 95 con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
@@ -80,33 +80,39 @@ Resultado: 12 de 13 probados de principio a fin.
 | Centros y accesos | `app/panel/personas/`, `centros/`, `actividad/`, `app/entrar/`, `components/access-*.tsx`, `grant-access.tsx`, `center-manager.tsx`, `lib/access.ts` |
 | Fotos y deportes | `lib/photos.ts`, `lib/photo-options.ts`, `app/fotos/`, `app/panel/fotos/`, `app/panel/deportes/`, `components/photo-field.tsx`, `event-photo.tsx`, `event-dialogs.tsx`, `sport-manager.tsx` |
 | Inicio, estadísticas y participantes | `app/panel/page.tsx`, `estadisticas/`, `participantes/`, `components/charts.tsx`, `participant-list.tsx`, `lib/stats.ts`, `lib/period.ts` |
+| Correos | `lib/mail.ts`, `mail-templates.ts`, `maintenance.ts`, `instrumentation.ts`, `app/recuperar/` |
+| Privacidad y copias | `app/(public)/privacidad/`, `app/panel/privacidad/`, `components/data-settings.tsx`, `person-data.tsx`, `lib/privacy.ts`, `storage.ts`, `scripts/backup.mjs`, `restore.mjs`, `Hacer copia.cmd` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs`, `backup.test.mjs`, `publication.test.mjs` |
 
 ### Errores y riesgos pendientes
 
-1. El código se guarda en un repositorio privado de GitHub, pero la base de datos y las fotos (`.local/`) solo están en este equipo. Falta su copia externa. (Bloque 8)
-2. Los límites de intentos están en memoria y dependen de `X-Forwarded-For`. Hay que revisarlos al publicar. (Bloque 8)
-3. Cualquiera puede bloquear durante 10 minutos el acceso de una cuenta fallando 10 veces a propósito. Es el precio de frenar ataques desde varias direcciones. (Revisar en el bloque 8)
+1. Las copias se hacen a mano y se quedan en este equipo, en «Copias de EventFlow». Conviene guardar otra fuera, por ejemplo en un USB. Sin su contraseña no se pueden abrir.
+2. El límite de intentos ya está en la base de datos y no se pierde al reiniciar. Al publicar hay que fijar `PROXY_HOPS` para que la dirección de cada visita sea fiable. (Paso 8.4)
+3. Cualquiera puede bloquear durante 10 minutos el acceso de una cuenta fallando 10 veces a propósito. Quien lo sufra puede entrar con el correo de «He olvidado mi contraseña».
 4. `event_stats` se calcula con los permisos de quien consulta: a quien colabora le saldrían cero inscripciones. Por eso ese rol no ve Inicio ni Estadísticas. Participantes carga la lista completa en el navegador para no poner nombres en la dirección; con muchos miles de personas habrá que buscar en el servidor.
-5. El aviso de privacidad no tiene responsable ni plazo de conservación. BLOQUEADO hasta que lo decida la organización; impide usar datos reales. (Bloque 8)
+5. Faltan el responsable de los datos, su correo y el plazo. Se rellenan en «Privacidad y copias»; hasta entonces la web pide usar solo datos inventados. BLOQUEADO hasta que lo decida la organización.
 6. La lista descargada (CSV) contiene datos personales y queda fuera del control de EventFlow. Quien la descarga debe custodiarla y borrarla. Cada descarga queda anotada en «Actividad».
 7. La base de datos separa organizaciones, pero la web pública muestra juntos los eventos y centros de todas. Hoy solo hay una. (Antes de añadir una segunda)
-8. El registro de actividad no se borra nunca. Hay que decidir cuánto tiempo se conserva. (Bloque 8)
-9. Las fotos ocupan sitio: unos 1 GB por cada 100 originales de 10 MB. Están en una carpeta de este equipo; al publicar habrá que moverlas a un almacenamiento y comprobar que caben en el plan gratuito. (Bloque 8)
+8. Nada se borra solo hasta que se guarde un plazo en «Privacidad y copias». Vale para los participantes y para el registro de actividad.
+9. Las fotos ocupan sitio: unos 1 GB por cada 100 originales de 10 MB. El panel enseña lo ocupado y, con `PHOTOS_LIMIT_MB`, deja de admitir fotos al llenarse. Pasarlas al almacén de Supabase está programado, pero sin probar con una cuenta real. (Paso 8.4)
 10. Los originales conservan la ubicación si la cámara la anotó. Solo los descarga quien los subió o quien edita el evento.
 11. Al archivar un evento, su foto deja de servirse, pero quien ya la vio puede conservarla en su navegador hasta un día.
 12. Los enlaces para compartir solo funcionan en este equipo hasta publicar la web. Entonces hay que definir `SITE_URL` y comprobar que WhatsApp enseña la foto. (Bloque 8)
 13. El formato de los enlaces de Google Maps no está documentado y podría cambiar. Si pasa, los nuevos abrirán solo Google Maps y el panel avisará; con una dirección escrita no afecta.
 14. Falta probar en un iPhone y un Android de verdad que se abren las aplicaciones de mapas y el calendario. Hoy está comprobado que cada enlace es el correcto. (Bloque 8)
 15. Quien tenga el enlace privado de otra persona puede ver su nombre y correo y liberar su plaza. La página lo advierte, y quien organiza puede dar un enlace nuevo, que anula el anterior.
-16. Sin correo, quien consigue plaza desde la lista solo lo sabe si abre su enlace o si alguien se lo dice. El panel lo recuerda hasta que se marca. (Bloque 8)
-17. El correo no se verifica: se puede apuntar o poner en la lista a otra persona con su dirección. (Revisar en el bloque 8)
+16. En este equipo los correos no se envían: se guardan en `.local/correos`, con enlaces que funcionan. El envío real está probado solo contra un servidor simulado. (Pasos 8.3 y 8.5)
+17. El correo no se verifica: se puede apuntar a otra persona con su dirección. Con el envío real, esa persona recibirá un correo desde el que puede liberar la plaza.
+18. Si se recupera una copia antigua, vuelven los datos de quien se borró después de hacerla: hay que borrarlos otra vez. Las copias desaparecen al hacer ocho más nuevas.
+19. El borrado conserva el centro de trabajo de la inscripción, sin nombre ni correo, para que no cambien las cifras. En un centro muy pequeño podría dar pistas.
 
 ### Resueltos
 
 | Fecha | Problema | Solución |
 |---|---|---|
+| 25/12/2026 | No había copia de la base de datos ni de las fotos | Copia cifrada con contraseña y recuperación probada en otra carpeta |
+| 25/12/2026 | Quien olvidaba la contraseña dependía de la administración | Enlace por correo de una hora y un solo uso |
 | 23/12/2026 | Sin control de versiones | Repositorio Git local, rama `main` |
 | 25/12/2026 | El historial solo estaba en este equipo | Repositorio privado en GitHub, actualizado con cada avance |
 | 25/12/2026 | La foto de la portada no llenaba su espacio por un estilo del panel | Estilos de Inicio limitados al panel |

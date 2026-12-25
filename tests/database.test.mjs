@@ -2,6 +2,7 @@
 // scripts/local-setup.sql reproduce lo mínimo de Supabase; las migraciones son las reales.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -62,7 +63,7 @@ before(async () => {
   await prepareDatabase(server);
   pool = new pg.Pool({ connectionString: server.adminUrl, max: 25 });
   await pool.query(await readFile(new URL('../supabase/seed.sql', import.meta.url), 'utf8')); // Debe poder repetirse.
-  await pool.query(`insert into auth.users (id) values ('${ORGANIZER}'), ('${OUTSIDER}'), ('${INACTIVE}');
+  await pool.query(`insert into accounts.users (id) values ('${ORGANIZER}'), ('${OUTSIDER}'), ('${INACTIVE}');
     insert into public.organizers (id, organization_id, role, full_name, active) values
       ('${ORGANIZER}', '${ORG}', 'admin', 'Organizador Ficticio', true), ('${INACTIVE}', '${ORG}', 'manager', 'Inactivo Ficticio', false);
     insert into public.organizer_centers values ('${INACTIVE}', '${CENTER}');`);
@@ -246,7 +247,7 @@ test('un organizador no puede saltarse las funciones ni falsear la autoría', as
 const asPerson = (id) => (sql, params) => as('authenticated', id, (c) => c.query(sql, params));
 let people = 0;
 async function person(role, centers) {
-  const { rows } = await pool.query('insert into auth.users (email) values ($1) returning id', [`persona${++people}@example.com`]);
+  const { rows } = await pool.query('insert into accounts.users (email) values ($1) returning id', [`persona${++people}@example.com`]);
   await organizer('select public.save_access($1,$2,$3,$4)', [rows[0].id, `Persona ${people}`, role, centers]);
   return { id: rows[0].id, q: asPerson(rows[0].id) };
 }
@@ -374,7 +375,7 @@ test('un centro inactivo no admite eventos nuevos y conserva los que tiene', asy
 
 test('las organizaciones no comparten datos', async () => {
   const [admin2, center2] = ['44444444-4444-4444-8444-444444444444', '00000000-0000-4000-8000-0000000000c2'];
-  await pool.query(`insert into auth.users (id) values ('${admin2}');
+  await pool.query(`insert into accounts.users (id) values ('${admin2}');
     insert into public.organizations (id, name) values ('${OUTSIDER}', 'Otra organización');
     insert into public.centers (id, organization_id, name) values ('${center2}', '${OUTSIDER}', 'Alcobendas');
     insert into public.organizers (id, organization_id, role, full_name) values ('${admin2}', '${OUTSIDER}', 'admin', 'Otra Administración');`);
@@ -434,7 +435,7 @@ test('solo se archiva lo pasado o cancelado; deja la web, sigue contando y se re
 
 test('deportes: solo la administración los cambia y uno desactivado no se elige, pero se conserva', async () => {
   const manager = '77777777-7777-4777-8777-777777777777';
-  await pool.query(`insert into auth.users (id) values ('${manager}');
+  await pool.query(`insert into accounts.users (id) values ('${manager}');
     insert into public.organizers (id, organization_id, role, full_name) values ('${manager}', '${ORG}', 'manager', 'Otra persona');
     insert into public.organizer_centers values ('${manager}', '${CENTER}')`);
   const asManager = (sql, params) => as('authenticated', manager, (c) => c.query(sql, params));
@@ -468,7 +469,7 @@ test('fotos: sin descripción no valen, y solo son públicas las de eventos visi
   assert.equal(await isPublic(), true);
   // Otra persona no puede usar una foto de un evento que no gestiona, ni verla si no ve el evento.
   const stranger = '88888888-8888-4888-8888-888888888888';
-  await pool.query(`insert into auth.users (id) values ('${stranger}');
+  await pool.query(`insert into accounts.users (id) values ('${stranger}');
     insert into public.organizers (id, organization_id, role, full_name) values ('${stranger}', '${ORG}', 'organizer', 'Sin eventos');
     insert into public.organizer_centers values ('${stranger}', '${CENTER}')`);
   const asStranger = (sql, params) => as('authenticated', stranger, (c) => c.query(sql, params));
@@ -486,7 +487,7 @@ test('fotos: sin descripción no valen, y solo son públicas las de eventos visi
 
 test('destacada: solo la elige la administración, hay una como máximo y deja de contar si no va a celebrarse', async () => {
   const collaborator = '99999999-aaaa-4999-8999-999999999999';
-  await pool.query(`insert into auth.users (id) values ('${collaborator}');
+  await pool.query(`insert into accounts.users (id) values ('${collaborator}');
     insert into public.organizers (id, organization_id, role, full_name) values ('${collaborator}', '${ORG}', 'manager', 'Responsable');
     insert into public.organizer_centers values ('${collaborator}', '${CENTER}')`);
   const asManager = (sql, params) => as('authenticated', collaborator, (c) => c.query(sql, params));
@@ -681,6 +682,159 @@ test('la lista de espera es privada: ni el público ni otros roles llegan a ella
   await assert.rejects(organizer(`update public.events set status = 'draft' where id = $1`, [id]), /EVENT_HAS_REGISTRATIONS/);
 });
 
+// Correos, privacidad y borrado de datos.
+const asService = (sql, params) => as('service_role', null, (c) => c.query(sql, params));
+const mails = async (event) => (await pool.query(`select m.kind, r.email from private.emails m join public.registrations r on r.id = m.registration_id
+  where r.event_id = $1 order by m.id`, [event])).rows.map((r) => `${r.kind} ${r.email.split('@')[0]}`);
+const joinEvent = (event, who, waitlist) => asService('select public.register_for_event($1,$2,$3,$4,$5,$6)',
+  [event, `Persona ${who}`, `${who}@example.com`, CENTER, randomUUID().replaceAll('-', '').repeat(2), waitlist]);
+
+test('cada cambio de plaza deja su correo, sin texto ni enlace', async () => {
+  await pool.query('delete from private.emails');
+  const id = await createEvent({ capacity: 1 });
+  await joinEvent(id, 'correo1', false);
+  await joinEvent(id, 'correo2', true);
+  assert.deepEqual(await mails(id), ['confirmed correo1', 'waiting correo2']);
+  const claim = async (limit = 300) => (await pool.query('select * from private.claim_emails($1)', [limit])).rows;
+  assert.equal((await claim(0)).length, 0); // Se respeta el tope diario.
+  const [one, two] = await claim();
+  assert.deepEqual([one.recipient, one.kind, two.recipient, two.place], ['correo1@example.com', 'confirmed', 'correo2@example.com', 1]);
+  assert.equal((await claim()).length, 0); // Nadie recibe dos veces el mismo.
+  await pool.query('select private.finish_email($1, true)', [one.id]);
+
+  // El enlace del correo sirve igual que el de la pantalla, y al usarlo pasa la siguiente persona.
+  const hash = 'a'.repeat(64);
+  await pool.query('select private.add_email_link($1, $2)', [one.id, hash]);
+  assert.equal((await asService('select full_name from public.get_own_registration($1)', [hash])).rows[0].full_name, 'Persona correo1');
+  await asService('select public.release_own_registration($1, $2)', [hash, 'active']);
+  assert.deepEqual(await mails(id), ['confirmed correo1', 'waiting correo2', 'released correo1', 'promoted correo2']);
+  // El de la lista de espera ya no tiene sentido y no llega a salir.
+  await pool.query("update private.emails set next_attempt_at = now()");
+  const next = await claim();
+  assert.deepEqual(next.map((m) => m.kind), ['released', 'promoted']);
+  const promoted = async () => (await pool.query("select notified_at from public.registrations where event_id = $1 and status = 'active'", [id])).rows[0].notified_at;
+  assert.equal(await promoted(), null);
+  await pool.query('select private.finish_email($1, true)', [next[1].id]);
+  assert.ok(await promoted());
+
+  // Tres intentos fallidos: espera a que alguien pulse «Reintentar».
+  for (let i = 0; i < 2; i++) {
+    await pool.query('select private.finish_email($1, false)', [next[0].id]);
+    await pool.query('update private.emails set next_attempt_at = now() where id = $1', [next[0].id]);
+    assert.equal((await claim()).length, 1);
+  }
+  await pool.query('select private.finish_email($1, false)', [next[0].id]);
+  assert.equal((await claim()).length, 0);
+  const failed = async () => (await organizer('select failed from public.get_data_settings()')).rows[0].failed;
+  assert.deepEqual((await failed()).map((m) => [m.kind, m.to]), [['released', 'correo1@example.com']]);
+  await organizer('select public.retry_email($1)', [next[0].id]);
+  assert.equal((await failed()).length, 0);
+  await assert.rejects(organizer('select public.retry_email($1)', [next[0].id]), /EMAIL_NOT_FOUND/);
+  assert.equal((await claim()).length, 1);
+});
+
+test('no se escribe por borradores, actividades pasadas ni canceladas', async () => {
+  const draft = await createEvent({ status: 'draft' });
+  await pool.query(`insert into public.registrations (event_id, work_center_id, full_name, email) values ($1, $2, 'Nadie', 'nadie@example.com')`, [draft, CENTER]);
+  assert.deepEqual(await mails(draft), []);
+  const id = await createEvent();
+  await joinEvent(id, 'aviso', false);
+  await organizer("update public.events set status = 'cancelled' where id = $1", [id]);
+  await pool.query('select * from private.claim_emails(300)');
+  assert.deepEqual(await mails(id), []);
+});
+
+test('recuperar la contraseña no revela cuentas ni acumula correos', async () => {
+  const { id } = await person('manager', [CENTER]);
+  const { email } = (await pool.query('select email from accounts.users where id = $1', [id])).rows[0];
+  const pending = async () => (await pool.query("select 1 from private.emails where user_id = $1 and kind = 'reset'", [id])).rowCount;
+  const ask = (value) => pool.query('select private.request_password_reset($1) as r', [value]).then((r) => r.rows[0].r);
+  assert.equal(await ask('desconocida@example.com'), await ask(` ${email.toUpperCase()} `));
+  await ask(email);
+  assert.equal(await pending(), 1);
+  await pool.query('delete from private.emails');
+  await pool.query('update public.organizers set active = false where id = $1', [id]);
+  await ask(email);
+  assert.equal(await pending(), 0);
+});
+
+test('borrar a una persona quita su nombre en todas partes, da su plaza a quien espera y conserva las cifras', async () => {
+  const { q } = await person('manager', [CENTER]);
+  const [next, past] = [await createEvent({ capacity: 1 }), await createEvent()];
+  await joinEvent(next, 'borrar', false);
+  await joinEvent(next, 'siguiente', true);
+  await joinEvent(past, 'borrar', false);
+  await pool.query(`update public.events set registration_deadline = now() - interval '3 days', starts_at = now() - interval '2 days', ends_at = now() - interval '1 day' where id = $1`, [past]);
+  await pool.query("update public.registrations set attendance = 'attended' where event_id = $1", [past]);
+  const erase = 'select public.erase_person($1) as n';
+  await assert.rejects(q(erase, ['borrar@example.com']), /NOT_AUTHORIZED/);
+  await assert.rejects(anon(erase, ['borrar@example.com']), /permission denied/);
+  assert.equal((await organizer(erase, [' Borrar@Example.com '])).rows[0].n, 2);
+  assert.equal((await pool.query("select 1 from public.registrations where email = 'borrar@example.com' or full_name = 'Persona borrar'")).rowCount, 0);
+  const rows = async (id) => (await pool.query('select full_name, status, attendance, link_hash, work_center_id from public.registrations where event_id = $1 order by created_at', [id])).rows;
+  assert.deepEqual(await rows(past), [{ full_name: 'Datos borrados', status: 'active', attendance: 'attended', link_hash: null, work_center_id: CENTER }]);
+  assert.deepEqual((await rows(next)).map((r) => [r.full_name, r.status]), [['Datos borrados', 'cancelled'], ['Persona siguiente', 'active']]);
+  // La misma persona se sigue contando una vez.
+  assert.equal((await pool.query("select count(distinct email)::int as n from public.registrations where event_id = any($1) and erased_at is not null", [[next, past]])).rows[0].n, 1);
+  await assert.rejects(organizer(erase, ['borrar@example.com']), /PERSON_NOT_FOUND/);
+  // Puede volver a apuntarse, y el registro no guarda a quién se borró.
+  await joinEvent(await createEvent(), 'borrar', false);
+  assert.equal((await pool.query("select 1 from public.activity_log where to_jsonb(activity_log)::text like '%borrar@%'")).rowCount, 0);
+});
+
+test('corregir los datos cambia todas las inscripciones de la persona, solo desde la administración general', async () => {
+  const { q } = await person('manager', [CENTER]);
+  const [a, b] = [await createEvent(), await createEvent()];
+  for (const id of [a, b]) await joinEvent(id, 'corregir', false);
+  const set = 'select public.correct_person($1, $2, $3)';
+  await assert.rejects(q(set, ['corregir@example.com', 'Otra', CENTER]), /NOT_AUTHORIZED/);
+  await assert.rejects(organizer(set, ['corregir@example.com', '  ', CENTER]), /INVALID_DATA/);
+  await assert.rejects(organizer(set, ['corregir@example.com', 'Otra', randomUUID()]), /INVALID_CENTER/);
+  await assert.rejects(organizer(set, ['ninguna@example.com', 'Otra', CENTER]), /PERSON_NOT_FOUND/);
+  await organizer(set, ['corregir@example.com', ' Nombre Bueno ', CENTER]);
+  assert.deepEqual((await pool.query("select distinct full_name from public.registrations where email = 'corregir@example.com'")).rows, [{ full_name: 'Nombre Bueno' }]);
+});
+
+test('no se borra nada solo hasta fijar un plazo, y entonces solo lo caducado', async () => {
+  const { q } = await person('manager', [CENTER]);
+  const [old, recent] = [await createEvent(), await createEvent()];
+  await joinEvent(old, 'antigua', false);
+  await joinEvent(recent, 'reciente', false);
+  await pool.query(`update public.events set registration_deadline = now() - interval '15 months', starts_at = now() - interval '14 months', ends_at = now() - interval '13 months' where id = $1`, [old]);
+  const name = async (id) => (await pool.query('select full_name from public.registrations where event_id = $1', [id])).rows[0].full_name;
+  await pool.query('select private.purge_old_data()');
+  assert.equal(await name(old), 'Persona antigua');
+  const count = async (n) => (await organizer('select public.count_expired_people($1) as n', [n])).rows[0].n;
+  assert.deepEqual([await count(24), await count(12)], [0, 1]);
+  const save = 'select public.save_retention($1, $2, $3)';
+  await assert.rejects(q(save, [12, 12, 1]), /NOT_AUTHORIZED/);
+  await assert.rejects(q('select * from public.get_data_settings()'), /NOT_AUTHORIZED/);
+  await assert.rejects(organizer(save, [12, 12, 0]), /RETENTION_CHANGED/);
+  await assert.rejects(organizer(save, [3, 12, 1]), /check constraint/);
+  await organizer(save, [12, 12, 1]);
+  await pool.query('select private.purge_old_data()');
+  assert.deepEqual([await name(old), await name(recent)], ['Datos borrados', 'Persona reciente']);
+  await organizer('select public.save_privacy($1, $2)', ['Entidad Ficticia', 'privacidad@example.com']);
+  assert.deepEqual((await anon('select * from public.get_privacy()')).rows, [{ name: 'Entidad Ficticia', email: 'privacidad@example.com', months: 12 }]);
+});
+
+test('el usuario de la aplicación no puede leer correos, copias ni inscripciones por su cuenta', async () => {
+  const app = new pg.Client({ connectionString: server.appUrl });
+  await app.connect();
+  try {
+    for (const table of ['private.emails', 'private.backups', 'private.registration_links', 'public.registrations', 'public.organizers']) {
+      await assert.rejects(app.query(`select * from ${table}`), /permission denied/, table);
+    }
+    await assert.rejects(app.query('create table public.intrusa ()'), /permission denied/);
+  } finally {
+    await app.end();
+  }
+  for (const table of ['accounts.users', 'accounts.credentials', 'accounts.sessions', 'private.emails']) {
+    await assert.rejects(anon(`select * from ${table}`), /permission denied/, table);
+    await assert.rejects(organizer(`select * from ${table}`), /permission denied/, table);
+  }
+});
+
 test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde nada', async () => {
   const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
   await pool.query('create database actualizacion');
@@ -713,6 +867,22 @@ test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde na
     assert.deepEqual((await old.query('select * from public.registrations')).rows, [{
       ...registration, link_hash: null, waitlisted: false, promoted_at: null, promoted_from: null, notified_at: null, self_cancelled: false,
     }]);
+    // Las cuentas cambian de sitio con su contraseña y sus sesiones: nadie tiene que volver a entrar.
+    await old.query(`create table local_auth.credentials (user_id uuid primary key, password_hash text);
+      create table local_auth.sessions (token_hash text primary key, user_id uuid, expires_at timestamptz);
+      create table local_auth.invitations (token_hash text primary key, user_id uuid, expires_at timestamptz);
+      update auth.users set email = 'antigua@example.com' where id = '${ORGANIZER}';
+      insert into local_auth.credentials values ('${ORGANIZER}', 'clave');
+      insert into local_auth.sessions values ('sesion', '${ORGANIZER}', now() + interval '1 day')`);
+    const before = (await old.query('select * from public.registrations')).rows[0];
+    await old.query('begin');
+    await old.query(await read('supabase/migrations/20261228000000_publication.sql'));
+    await old.query('commit');
+    assert.deepEqual((await old.query('select * from public.registrations')).rows, [{ ...before, erased_at: null }]);
+    assert.deepEqual((await old.query(`select u.email, c.password_hash, s.token_hash from accounts.users u
+      join accounts.credentials c on c.user_id = u.id join accounts.sessions s on s.user_id = u.id`)).rows,
+    [{ email: 'antigua@example.com', password_hash: 'clave', token_hash: 'sesion' }]);
+    assert.equal((await old.query('select count(*)::int as n from private.emails')).rows[0].n, 0);
     const migrated = (await old.query('select * from public.events')).rows[0];
     for (const key of Object.keys(previous)) assert.deepEqual(migrated[key], previous[key], key);
     assert.equal((await old.query('select count(*)::int as n from public.sports')).rows[0].n, 7);

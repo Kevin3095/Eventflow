@@ -91,8 +91,8 @@ Los textos serán un borrador: debe revisarlos quien lleve la privacidad en la o
 
 | Paso | Qué se hace | Quién |
 |---|---|---|
-| 8.1 | Diseño de correos, página de privacidad, recuperar contraseña y borrar datos | Claude propone, tú apruebas |
-| 8.2 | Cambios del apartado 4, correos, borrado y copias, probados en este equipo sin cuentas externas | Claude |
+| 8.1 ✔ | Diseño de correos, página de privacidad, recuperar contraseña y borrar datos | Claude propone, tú apruebas |
+| 8.2 ✔ | Cambios del apartado 4, correos, borrado y copias, probados en este equipo sin cuentas externas | Claude |
 | 8.3 | Crear las cuentas de Supabase, Render y Brevo y poner las claves, con una guía paso a paso | Tú |
 | 8.4 | Publicar la prueba con datos inventados y avisar a los buscadores de que no la muestren | Claude, con tu permiso |
 | 8.5 | Probar inscripción, fotos, permisos, correos y restauración; WhatsApp, mapas y calendario en un iPhone y un Android | Los dos |

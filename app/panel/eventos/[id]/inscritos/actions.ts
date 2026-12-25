@@ -5,6 +5,7 @@ import { requireOrganizer } from '@/lib/auth';
 import { asUser } from '@/lib/db';
 import { ATTENDANCE, isEmail, type Attendance, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { mailSoon } from '@/lib/mail';
 import { ownPath } from '@/lib/own-registration';
 import { digest, newToken } from '@/lib/token';
 
@@ -27,6 +28,7 @@ async function run(sql: string, params: unknown[]): Promise<RegistrationState> {
   let state: RegistrationState = {};
   try {
     await asUser(organizer.id, (c) => c.query(sql, params));
+    mailSoon(); // Apuntar, cancelar o dar plaza puede haber dejado algún correo.
   } catch (error) {
     const { message = '' } = error as { message?: string };
     if (!Object.hasOwn(ERRORS, message)) {

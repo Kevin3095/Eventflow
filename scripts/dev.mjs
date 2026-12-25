@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { connect } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { hasOrganizers, prepareDatabase, saveOrganizer, startLocalPostgres } from './local-postgres.mjs';
+import { hasOrganizers, measurePhotos, prepareDatabase, saveOrganizer, startLocalPostgres } from './local-postgres.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 let child;
@@ -25,6 +25,7 @@ console.log('Arrancando la base de datos local…');
 const db = await startLocalPostgres(join(root, '.local'), 54329);
 try {
   await prepareDatabase(db);
+  await measurePhotos(db, join(root, '.local/fotos'));
   if (!(await hasOrganizers(db))) {
     const email = 'organizador@example.com';
     const password = await saveOrganizer(db, email, 'Organizador de prueba');
@@ -33,7 +34,9 @@ try {
   }
   child = spawn(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'dev', '-H', 'localhost', '-p', '3000'], {
     cwd: root, stdio: 'inherit',
-    env: { ...process.env, DATABASE_URL: db.appUrl, PHOTOS_DIR: join(root, '.local/fotos'), NEXT_TELEMETRY_DISABLED: '1' },
+    env: { ...process.env, DATABASE_URL: db.appUrl, PHOTOS_DIR: join(root, '.local/fotos'),
+      // Los correos no se envían a nadie: se guardan aquí para poder verlos.
+      MAIL_DIR: join(root, '.local/correos'), NEXT_TELEMETRY_DISABLED: '1' },
   });
   process.exitCode = await new Promise((resolve) => child.on('close', (code) => resolve(code ?? 0)));
 } finally {

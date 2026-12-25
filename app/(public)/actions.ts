@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { isEmail, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { mailSoon } from '@/lib/mail';
 import { getOwnRegistration, isExpected, ownUrl, register, release } from '@/lib/own-registration';
 import { allowAttempt, clientAddress } from '@/lib/rate-limit';
 import { siteUrl } from '@/lib/site';
@@ -24,7 +25,7 @@ const ERRORS: Record<string, RegistrationState> = {
 
 export async function registerForEvent(_: RegistrationState, formData: FormData): Promise<RegistrationState> {
   // Es holgado porque en un centro muchas personas comparten la misma dirección.
-  if (!allowAttempt(`inscripcion:${await clientAddress()}`, 30)) {
+  if (!await allowAttempt(`inscripcion:${await clientAddress()}`, 30)) {
     return { message: TOO_MANY };
   }
   const value = (name: string) => String(formData.get(name) ?? '').trim();
@@ -44,6 +45,7 @@ export async function registerForEvent(_: RegistrationState, formData: FormData)
   let state: RegistrationState;
   try {
     const token = await register({ eventId, fullName, email, workCenterId }, value('waitlist') === '1');
+    mailSoon();
     // Puede haber entrado con plaza aunque pidiera la lista: lo dice la base de datos.
     const own = await getOwnRegistration(token);
     state = { registered: { email, url: ownUrl(await siteUrl(), token), position: own?.status === 'waiting' ? own.ahead + 1 : undefined } };
@@ -69,13 +71,14 @@ const RELEASE_ERRORS: Record<string, string> = {
 
 /** Libera la plaza o sale de la lista. La autorización es el propio enlace. */
 export async function releaseRegistration(_: { message?: string }, formData: FormData): Promise<{ message?: string }> {
-  if (!allowAttempt(`liberar:${await clientAddress()}`, 30)) return { message: TOO_MANY };
+  if (!await allowAttempt(`liberar:${await clientAddress()}`, 30)) return { message: TOO_MANY };
   const token = String(formData.get('token') ?? '');
   const expected = String(formData.get('expected') ?? '');
   if (!isExpected(expected)) return { message: RELEASE_ERRORS.REGISTRATION_CHANGED };
   let state = {};
   try {
     await release(token, expected);
+    mailSoon();
   } catch (error) {
     const { message = '' } = error as { message?: string };
     if (!Object.hasOwn(RELEASE_ERRORS, message)) {

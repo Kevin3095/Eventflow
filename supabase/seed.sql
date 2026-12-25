@@ -30,3 +30,6 @@ insert into public.registrations (event_id, work_center_id, full_name, email, at
   ('00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000002', 'Persona Ficticia Tres', 'tres@example.com', 'absent'),
   ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000002', 'Persona Ficticia Uno', 'uno@example.com', 'pending')
 on conflict do nothing;
+
+-- Son datos de ejemplo: no se escribe a nadie.
+delete from private.emails;

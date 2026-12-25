@@ -10,9 +10,11 @@ type Props = {
   save: (data: FormData) => Promise<RegistrationState>;
   /** Devuelve `true` si el formulario debe seguir abierto para añadir a otra persona. */
   onSaved: (name: string, another: boolean) => boolean;
+  /** Se envían correos de verdad. */
+  mail?: boolean;
 };
 
-export function PersonForm({ centers, person, save, onSaved }: Props) {
+export function PersonForm({ centers, person, save, onSaved, mail = false }: Props) {
   const [state, setState] = useState<RegistrationState>({});
   const [added, setAdded] = useState('');
   const [pending, startTransition] = useTransition();
@@ -64,7 +66,7 @@ export function PersonForm({ centers, person, save, onSaved }: Props) {
       ))}
       <p className="hint">{person
         ? 'El correo no se puede cambiar. Si está mal, cancela la plaza y vuelve a añadir a la persona.'
-        : 'Avisa a la persona de que la apuntas. EventFlow no envía correos.'}</p>
+        : mail ? 'Le enviaremos un correo con su enlace privado.' : 'Avisa a la persona de que la apuntas. EventFlow no envía correos.'}</p>
       <div aria-live="polite">
         {!pending && state.message && <p className="notice error">{state.message}</p>}
         {!pending && added && <p className="notice ok">{added} ya está en la lista.</p>}

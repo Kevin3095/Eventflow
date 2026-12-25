@@ -30,7 +30,7 @@ export function NewLink({ path, title, hint, label, message }: { path: string; t
   );
 }
 
-export const AccessLink = ({ token }: { token: string }) => (
-  <NewLink path={`/entrar/${token}`} title="Envíale este enlace" label="Enlace de acceso" message="Tienes acceso a EventFlow. Elige tu contraseña aquí:"
-    hint="Con él elegirá su contraseña. Sirve una sola vez y caduca en 7 días. No se volverá a mostrar." />
+export const AccessLink = ({ token, mailed = false }: { token: string; mailed?: boolean }) => (
+  <NewLink path={`/entrar/${token}`} title={mailed ? 'Le hemos enviado un correo' : 'Envíale este enlace'} label="Enlace de acceso" message="Tienes acceso a EventFlow. Elige tu contraseña aquí:"
+    hint={`${mailed ? 'Si no le llega, pásale este enlace para elegir su contraseña.' : 'Con él elegirá su contraseña.'} Sirve una sola vez y caduca en 7 días. No se volverá a mostrar.`} />
 );

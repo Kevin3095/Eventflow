@@ -26,11 +26,11 @@ test('los periodos se comparan con el tramo anterior equivalente', () => {
 
 /** Cuenta con contraseña conocida (la de la administración) para no repetir la invitación. */
 async function person(email, name, role, centers) {
-  const { rows: [{ id }] } = await admin.query('insert into auth.users (email, last_sign_in_at) values ($1, now()) returning id', [email]);
+  const { rows: [{ id }] } = await admin.query('insert into accounts.users (email, last_sign_in_at) values ($1, now()) returning id', [email]);
   await admin.query(`insert into public.organizers (id, full_name, role, organization_id)
     select $1, $2, $3, organization_id from public.organizers where role = 'admin'`, [id, name, role]);
   for (const center of centers) await admin.query('insert into public.organizer_centers (organizer_id, center_id) values ($1, $2)', [id, center]);
-  await admin.query(`insert into local_auth.credentials select $1, password_hash from local_auth.credentials c
+  await admin.query(`insert into accounts.credentials select $1, password_hash from accounts.credentials c
     join public.organizers o on o.id = c.user_id where o.role = 'admin'`, [id]);
   return id;
 }
@@ -101,7 +101,7 @@ test('Inicio cuenta lo próximo y avisa de lo pendiente', async () => {
   await person('responsable@example.com', 'Responsable Ficticia', 'manager', [ALCO]);
   await person('colabora@example.com', 'Colaborador Ficticio', 'collaborator', [SANSE]);
   const guest = await person('invitada@example.com', 'Persona Invitada', 'manager', [ALCO]);
-  await admin.query('update auth.users set last_sign_in_at = null where id = $1', [guest]);
+  await admin.query('update accounts.users set last_sign_in_at = null where id = $1', [guest]);
 
   await event('Carrera', SANSE, -3, 10, { by: creator, people: [
     ['Ana Prueba', 'attended', -4], ['Bea Prueba', 'absent', -4], ['Carlos Prueba', 'attended', -4, ALCO], ['Dora Prueba', 'pending', -4, SANSE, 'cancelled']] });

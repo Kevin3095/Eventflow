@@ -9,6 +9,7 @@ import { Place, Tick, Waiting } from '@/components/registration-form';
 import { Release, StatusTitle } from '@/components/release';
 import { eventLinks } from '@/lib/event-links';
 import { formatMoment, formatWhen } from '@/lib/event-options';
+import { sendsMail } from '@/lib/mail';
 import { getOwnRegistration, ownPath, ownUrl, type OwnRegistration } from '@/lib/own-registration';
 import { canWait, getPublicEvent, listPublicEvents, type PublicEvent } from '@/lib/public-events';
 import { siteUrl } from '@/lib/site';
@@ -97,6 +98,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
   }
 
   const site = await siteUrl();
+  const mail = sendsMail();
   const upcoming = event.availability !== 'cancelled' && event.startsAt.getTime() > Date.now();
   const waiting = own.status === 'waiting';
   const deadline = event.registrationDeadline.getTime() > Date.now();
@@ -141,7 +143,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
         <div className="own-aside">
           {waiting && upcoming && (
             <section className="own-box">
-              {deadline ? <Waiting ahead={own.ahead} until={formatMoment(event.registrationDeadline)} />
+              {deadline ? <Waiting ahead={own.ahead} until={formatMoment(event.registrationDeadline)} mail={mail} />
                 : <p><b>Aún no tienes plaza.</b> El plazo ha terminado: si queda alguna libre, quien organiza decide a quién se la da.</p>}
               {release}
             </section>
@@ -154,8 +156,8 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
             </section>
           )}
           {upcoming && <PrivateLink here url={ownUrl(site, token)} title="Guarda este enlace"
-            text={waiting ? 'Entra de vez en cuando para ver si ya tienes plaza. No se envían correos. No lo compartas: quien lo tenga puede sacarte de la lista.'
-              : 'Es la única forma de volver aquí. No lo compartas: quien lo tenga puede liberar tu plaza.'} />}
+            text={waiting ? `${mail ? 'También lo tienes en el correo que te enviamos.' : 'Entra de vez en cuando para ver si ya tienes plaza. No se envían correos.'} No lo compartas: quien lo tenga puede sacarte de la lista.`
+              : `${mail ? 'También lo tienes en el correo que te enviamos.' : 'Es la única forma de volver aquí.'} No lo compartas: quien lo tenga puede liberar tu plaza.`} />}
         </div>
       </div>
     </div>

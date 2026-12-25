@@ -22,9 +22,9 @@ export const asAnon = <T>(fn: Work<T>) => asRole('anon', '', fn);
 export const asService = <T>(fn: Work<T>) => asRole('service_role', '', fn);
 
 /** Cuentas y contraseñas (lib/auth.ts). Para lo demás, cambiar a `authenticated` dentro de la misma transacción. */
-export const asAccounts = <T>(userId: string, fn: Work<T>) => asRole('authenticator', userId, fn);
+export const asAccounts = <T>(userId: string, fn: Work<T>) => asRole('eventflow_app', userId, fn);
 
-async function asRole<T>(role: 'anon' | 'authenticated' | 'service_role' | 'authenticator', userId: string, fn: Work<T>): Promise<T> {
+async function asRole<T>(role: 'anon' | 'authenticated' | 'service_role' | 'eventflow_app', userId: string, fn: Work<T>): Promise<T> {
   const client = await getPool().connect();
   try {
     await client.query('begin');

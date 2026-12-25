@@ -12,7 +12,7 @@ export async function POST(request: Request) {
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== request.headers.get('host')) return fail(403, 'Petición no válida.');
   const organizer = await getOrganizer();
   if (!organizer || organizer.role === 'collaborator') return fail(403, 'No tienes permiso para subir fotos. Vuelve a entrar.');
-  if (!allowAttempt(`foto:${organizer.id}`, 40)) return fail(429, 'Has subido muchas fotos seguidas. Espera unos minutos.');
+  if (!await allowAttempt(`foto:${organizer.id}`, 40)) return fail(429, 'Has subido muchas fotos seguidas. Espera unos minutos.');
 
   const tooBig = 'La foto pesa más de 10 MB. Elige otra o redúcela.';
   // El archivo se envía tal cual, sin formulario. Se corta en cuanto pasa del límite, sin leer el resto.
@@ -29,10 +29,11 @@ export async function POST(request: Request) {
   try {
     const photo = await savePhoto(organizer.id, Buffer.concat(chunks));
     if (!photo) return fail(415, 'No se puede abrir este archivo. Usa una foto JPG, PNG o WebP.');
-    await deleteUnusedPhotos(organizer.id).catch((error) => console.error('Error al borrar fotos sin usar:', error));
+    if (photo === 'full') return fail(507, 'No queda espacio para más fotos. Avisa a la administración.');
+    await deleteUnusedPhotos(organizer.id).catch((error) => console.error('Error al borrar fotos sin usar:', error.message));
     return Response.json(photo, { status: 201 });
   } catch (error) {
-    console.error('Error al guardar una foto:', error);
+    console.error('Error al guardar una foto:', (error as Error).message);
     return fail(500, 'No se ha podido guardar la foto. Inténtalo de nuevo.');
   }
 }

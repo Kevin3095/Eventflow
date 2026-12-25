@@ -63,13 +63,13 @@ export type Registration = {
  */
 export const listRegistrations = (userId: string, eventId: string): Promise<Registration[]> => asUser(userId, async (c) =>
   (await c.query(
-    `select r.id, r.full_name as "fullName", r.email, c.id as "centerId", c.name as "centerName", r.attendance, r.status,
+    `select r.id, r.full_name as "fullName", case when r.erased_at is null then r.email else '' end as email, c.id as "centerId", c.name as "centerName", r.attendance, r.status,
             r.created_at as "createdAt", r.cancelled_at as "cancelledAt", r.promoted_at as "promotedAt", r.self_cancelled as "selfCancelled",
             case when r.status = 'waiting' then (row_number() over (partition by r.status order by r.created_at, r.id))::int end as position,
             (select coalesce(json_agg(json_build_object('id', o.id, 'name', e.name, 'status', e.status,
                       'upcoming', e.starts_at > now(), 'attendance', o.attendance) order by e.starts_at desc), '[]')
              from public.registrations o join public.events e on e.id = o.event_id
-             where o.email = r.email and o.event_id <> r.event_id and o.status = 'active') as others
+             where r.erased_at is null and o.email = r.email and o.event_id <> r.event_id and o.status = 'active') as others
      from public.registrations r join public.centers c on c.id = r.work_center_id
      where r.event_id = $1 and not (r.status = 'cancelled' and r.waitlisted and r.promoted_at is null)
      order by array_position(array['active', 'waiting', 'cancelled'], r.status), r.created_at, case when r.status = 'waiting' then r.id::text else r.full_name end`, [eventId])).rows);

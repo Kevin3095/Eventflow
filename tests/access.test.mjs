@@ -58,7 +58,7 @@ const status = async (target, path) => (await target.goto(BASE + path)).status()
 
 let link, manager;
 test('la administración general da acceso y obtiene un enlace', async () => {
-  assert.deepEqual(await menu(page), ['Inicio', 'Eventos', 'Crear evento', 'Participantes', 'Estadísticas', 'Centros', 'Deportes', 'Personas y accesos', 'Actividad']);
+  assert.deepEqual(await menu(page), ['Inicio', 'Eventos', 'Crear evento', 'Participantes', 'Estadísticas', 'Centros', 'Deportes', 'Personas y accesos', 'Actividad', 'Privacidad y copias']);
   await grant('Responsable Ficticia', ' Responsable@Example.com', 'Responsable de centro', ['Alcobendas']);
   await page.getByRole('heading', { name: 'Acceso creado' }).waitFor();
   await see('Pendiente de entrar');
@@ -68,7 +68,7 @@ test('la administración general da acceso y obtiene un enlace', async () => {
   await see('EventFlow aún no está en internet: este enlace solo se abre en este ordenador.');
   await shot('acceso-creado');
   // En la base de datos solo queda la huella.
-  const { rows } = await admin.query('select token_hash from local_auth.invitations');
+  const { rows } = await admin.query('select token_hash from accounts.invitations');
   assert.ok(rows.length === 1 && !link.includes(rows[0].token_hash));
 
   await button('Dar acceso a otra persona').click();
@@ -206,7 +206,7 @@ test('un enlace nuevo anula el anterior y cambia la contraseña', async () => {
   await page.reload();
   await button('Nuevo enlace').click();
   const expired = await linkOf();
-  await admin.query(`update local_auth.invitations set expires_at = now() - interval '1 minute'`);
+  await admin.query(`update accounts.invitations set expires_at = now() - interval '1 minute'`);
   await target.goto(expired);
   await target.getByRole('heading', { name: 'Este enlace ya no sirve' }).waitFor();
 });
@@ -291,7 +291,7 @@ test('las pantallas nuevas caben en móvil, tableta y portátil', async () => {
 test('la cuenta principal solo se cambia desde este ordenador', async () => {
   await assert.rejects(saveOrganizer(app.db, 'nueva@example.com', 'Otra'), /Ya hay una administración general/);
   await saveOrganizer(app.db, 'nueva@example.com', 'Administración Renombrada', true);
-  const { rows } = await admin.query(`select u.email, o.full_name from public.organizers o join auth.users u on u.id = o.id where o.role = 'admin'`);
+  const { rows } = await admin.query(`select u.email, o.full_name from public.organizers o join accounts.users u on u.id = o.id where o.role = 'admin'`);
   assert.deepEqual(rows, [{ email: 'nueva@example.com', full_name: 'Administración Renombrada' }]);
 });
 

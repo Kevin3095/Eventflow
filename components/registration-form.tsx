@@ -6,6 +6,7 @@ import { EventPhoto } from '@/components/event-photo';
 import { PrivateLink } from '@/components/private-link';
 import type { Photo } from '@/lib/photo-options';
 import type { RegistrationState, RegistrationValues } from '@/lib/event-options';
+import type { Privacy } from '@/lib/privacy';
 
 type Props = {
   eventId: string; eventName: string; when: string; location: string; contact: string;
@@ -15,6 +16,9 @@ type Props = {
   /** Está completa: se entra en la lista de espera, y cuántas personas hay ya. */
   waitlist?: { waiting: number; until: string };
   photo: Photo | null;
+  /** Se envían correos de verdad. */
+  mail: boolean;
+  privacy: Privacy;
   /** Calendario, cómo llegar y compartir: se ofrecen al confirmar. */
   links: ReactNode;
 };
@@ -32,19 +36,20 @@ export const Place = ({ number, children }: { number: number; children: ReactNod
   <div className="place-number"><b aria-hidden="true">{number}</b>{children}</div>
 );
 
-export const Waiting = ({ ahead, until }: { ahead: number; until?: string }) => (
+export const Waiting = ({ ahead, until, mail }: { ahead: number; until?: string; mail: boolean }) => (
   <>
-    <p><b>Aún no tienes plaza.</b> {ahead === 0 ? 'Eres la siguiente persona.' : ahead === 1 ? 'Hay 1 persona delante.' : `Hay ${ahead} personas delante.`} Si te toca, la plaza será tuya y lo verás en tu enlace.</p>
+    <p><b>Aún no tienes plaza.</b> {ahead === 0 ? 'Eres la siguiente persona.' : ahead === 1 ? 'Hay 1 persona delante.' : `Hay ${ahead} personas delante.`} Si te toca, la plaza será tuya y {mail ? 'te escribiremos' : 'lo verás en tu enlace'}.</p>
     {until && <p>La lista avanza sola hasta el {until}.</p>}
   </>
 );
 
-export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, waitlist, photo, links }: Props) {
+export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, waitlist, photo, links, mail, privacy }: Props) {
   const [state, action, pending] = useActionState(registerForEvent, {} as RegistrationState);
   const errors = state.errors ?? {};
   const confirmation = useRef<HTMLElement>(null);
   // El formulario desaparece al terminar: se lleva el foco a la confirmación.
   const done = state.registered;
+  const spam = 'Si no llega, mira en correo no deseado o cópialo aquí.';
   useEffect(() => { if (done) confirmation.current?.focus(); }, [done]);
 
   // Va antes que `unavailable`: quien ocupa la última plaza también debe ver su confirmación.
@@ -63,12 +68,14 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
         </div>
         {done.position ? (
           <>
-            <Waiting ahead={done.position - 1} until={waitlist?.until} />
-            <PrivateLink url={done.url} title="Guarda tu enlace privado" text="Entra de vez en cuando para ver si ya tienes plaza, o para salir de la lista. No se envían correos." />
+            <Waiting ahead={done.position - 1} until={waitlist?.until} mail={mail} />
+            <PrivateLink url={done.url} title={mail ? `Te hemos escrito a ${done.email}` : 'Guarda tu enlace privado'}
+              text={mail ? `En el correo tienes tu enlace privado para ver tu puesto o salir de la lista. ${spam}` : 'Entra de vez en cuando para ver si ya tienes plaza, o para salir de la lista. No se envían correos.'} />
           </>
         ) : (
           <>
-            <PrivateLink url={done.url} title="Guarda tu enlace privado" text="Con él puedes ver tu plaza o liberarla. No se envían correos." />
+            <PrivateLink url={done.url} title={mail ? `Te hemos escrito a ${done.email}` : 'Guarda tu enlace privado'}
+              text={mail ? `En el correo tienes tu enlace privado para ver o liberar tu plaza. ${spam}` : 'Con él puedes ver tu plaza o liberarla. No se envían correos.'} />
             {links}
           </>
         )}
@@ -114,13 +121,14 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
           {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       ))}
-      <p className="hint"><strong>Prototipo en pruebas: usa solo datos ficticios.</strong></p>
+      {!(privacy.name && privacy.email && privacy.months) && <p className="hint"><strong>Prototipo en pruebas: usa solo datos ficticios.</strong></p>}
       <details className="privacy">
         <summary>Cómo usamos tus datos</summary>
-        <p><strong>Responsable:</strong> pendiente de designar por la organización.</p>
+        <p><strong>Responsable:</strong> {privacy.name ?? 'pendiente de designar por la organización'}.</p>
         <p><strong>Finalidad:</strong> gestionar {waitlist && 'tu puesto en la lista de espera, '}tu inscripción y la asistencia a esta actividad.</p>
-        <p><strong>Conservación:</strong> plazo pendiente de fijar por el responsable.</p>
-        <p><strong>Derechos:</strong> acceso, rectificación, supresión, oposición, limitación y portabilidad. Contacto: {contact}.</p>
+        <p><strong>Conservación:</strong> {privacy.months ? `${privacy.months} meses después de la actividad` : 'plazo pendiente de fijar por el responsable'}.</p>
+        <p><strong>Derechos:</strong> acceso, rectificación, supresión, oposición, limitación y portabilidad. Contacto: {privacy.email ?? contact}.</p>
+        <p><a href="/privacidad">Ver toda la información</a></p>
       </details>
       <div aria-live="polite">
         {!pending && state.errors && <p className="notice error">Revisa los campos marcados.</p>}

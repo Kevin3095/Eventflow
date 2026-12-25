@@ -26,6 +26,8 @@ type Props = {
   deadline: string;
   /** Han conseguido plaza y nadie les ha avisado. */
   promoted: { id: string; fullName: string; email: string; reason: string; mail: string }[];
+  /** Se envían correos de verdad. */
+  sendsMail: boolean;
 };
 type View = 'all' | 'waiting' | Attendance | 'cancelled';
 type Side = { kind: 'add' } | { kind: 'person' | 'edit'; id: string } | null;
@@ -67,7 +69,7 @@ function PersonLink({ person }: { person: Person }) {
 }
 
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
-export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people, closed, past, deadline, promoted }: Props) {
+export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people, closed, past, deadline, promoted, sendsMail }: Props) {
   const [shown, showAttendance] = useOptimistic(people, (list, change: { id: string; attendance: Attendance }) =>
     list.map((p) => (p.id === change.id ? { ...p, attendance: change.attendance } : p)));
   const [pending, startTransition] = useTransition();
@@ -192,7 +194,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
         <section className="call" key={p.id} aria-label={`Avisar a ${p.fullName}`}>
           <div>
             <h2>{p.fullName} tiene plaza y aún no lo sabe</h2>
-            <p>{p.reason} EventFlow no envía correos, avísale tú.</p>
+            <p>{p.reason} {sendsMail ? 'El correo aún no ha salido. Si corre prisa, avísale tú.' : 'EventFlow no envía correos, avísale tú.'}</p>
           </div>
           <div className="row-actions">
             <a className="button bright" href={p.mail}><Icon name="mail" />Escribir correo<span className="sr-only"> a {p.fullName}</span></a>
@@ -301,7 +303,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
               <p className="notice warning">{waiting.length === 1 ? 'Hay 1 persona esperando' : `Hay ${waiting.length} personas esperando`}. Quien añadas aquí ocupará la plaza antes.</p>
             )}
             {side.kind === 'add' && (
-              <PersonForm key="add" centers={centers} save={(data) => addRegistration(eventId, data)} onSaved={(name, another) => {
+              <PersonForm key="add" mail={sendsMail} centers={centers} save={(data) => addRegistration(eventId, data)} onSaved={(name, another) => {
                 if (another && spots > 1) return true;
                 setSide(null);
                 setNotice({ ok: true, text: `${name} ya está en la lista.` });
@@ -345,8 +347,8 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                     <ul>{person.others.map((o) => <li key={o.id}><span>{o.name}</span><span>{o.state}</span></li>)}</ul>
                   )}
                 </section>}
-                {!limited && editable && !person.cancelledAt && <PersonLink key={person.id} person={person} />}
-                {!limited && editable && !person.cancelledAt && (
+                {!limited && editable && !person.cancelledAt && person.email && <PersonLink key={person.id} person={person} />}
+                {!limited && editable && !person.cancelledAt && person.email && (
                   <div className="row-actions">
                     <button className="button secondary" type="button" onClick={() => { setNotice(null); setSide({ kind: 'edit', id: person.id }); }}>Corregir datos</button>
                     <button className="button destructive" type="button" disabled={pending} onClick={() => setCancelling(person)}>{person.position ? 'Quitar de la lista' : 'Cancelar plaza'}</button>
