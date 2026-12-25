@@ -84,7 +84,7 @@ Resultado: 12 de 13 probados de principio a fin.
 
 ### Errores y riesgos pendientes
 
-1. Git solo guarda el historial en este equipo: no protege si se estropea el disco. Falta una copia externa. (Bloque 8)
+1. El código se guarda en un repositorio privado de GitHub, pero la base de datos y las fotos (`.local/`) solo están en este equipo. Falta su copia externa. (Bloque 8)
 2. Los límites de intentos están en memoria y dependen de `X-Forwarded-For`. Hay que revisarlos al publicar. (Bloque 8)
 3. Cualquiera puede bloquear durante 10 minutos el acceso de una cuenta fallando 10 veces a propósito. Es el precio de frenar ataques desde varias direcciones. (Revisar en el bloque 8)
 4. `event_stats` se calcula con los permisos de quien consulta: a quien colabora le saldrían cero inscripciones. Por eso ese rol no ve Inicio ni Estadísticas. Participantes carga la lista completa en el navegador para no poner nombres en la dirección; con muchos miles de personas habrá que buscar en el servidor.
@@ -101,6 +101,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | Fecha | Problema | Solución |
 |---|---|---|
 | 23/12/2026 | Sin control de versiones | Repositorio Git local, rama `main` |
+| 25/12/2026 | El historial solo estaba en este equipo | Repositorio privado en GitHub, actualizado con cada avance |
 | 23/12/2026 | La contraseña podía quedar en la URL | El formulario se envía siempre por POST (`components/login-form.tsx`) |
 | 23/12/2026 | Cualquier organizador veía los datos de todos los centros | Roles por centro, aplicados en la base de datos |
 | 23/12/2026 | Intentos de contraseña ilimitados | Cada 10 minutos, 10 por cuenta y 30 por dirección (`lib/rate-limit.ts`) |
