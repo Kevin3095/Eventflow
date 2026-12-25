@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| **Versión** | 0.6 |
-| **Fecha** | 23/12/2026 |
+| **Versión** | 0.7 |
+| **Fecha** | 25/12/2026 |
 | **Presupuesto objetivo** | 0 € |
 | **Primer contexto** | Deporte del Mes — Decathlon |
 | **Estado** | Definición funcional para prototipo |
@@ -89,18 +89,27 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 
 ### B. Eventos
 
-**Campos:** identificador, nombre, descripción, categoría, centro organizador, ubicación, contacto (preferiblemente un buzón genérico), inicio, fin, límite de inscripción, capacidad y estado.
+**Campos:** identificador, nombre, descripción, categoría, centro organizador, ubicación, contacto (preferiblemente un buzón genérico), inicio, fin, cierre de la inscripción, capacidad y estado.
+
+**Campos opcionales:** deporte (solo en la categoría «Deporte»), nivel, foto con su descripción y encuadre, qué llevar, normas y apertura de la inscripción.
 
 **Categorías:** deporte, bienestar, formación, social y otro.
 
 **Reglas:**
 
 - Transiciones permitidas: borrador → publicado → cancelado. Un evento cancelado no se reactiva.
-- Solo pueden eliminarse los borradores.
-- El fin es posterior al inicio y el límite de inscripción no es posterior al inicio.
+- Un evento publicado vuelve a borrador solo si nunca se ha apuntado nadie.
+- Solo pueden eliminarse los borradores. Los eventos pasados o cancelados se archivan: dejan la web, siguen contando en Estadísticas y se pueden recuperar.
+- Duplicar crea un borrador sin inscritos; las demás fechas se mueven lo mismo que el inicio.
+- El fin es posterior al inicio. La inscripción no se cierra después del inicio y se abre antes de cerrarse.
+- Antes de la apertura el evento es visible, pero solo se puede añadir a personas desde el panel.
+- La lista de deportes es común a todos los centros y la gestiona la administración general. Un deporte desactivado no se puede elegir, pero los eventos que lo usan lo conservan.
+- Puede hacer todo esto con un evento quien puede editarlo.
 - La capacidad es un entero mayor que 0 y no puede reducirse por debajo de las inscripciones activas.
 - Un evento es pasado al superar su hora de fin. Las horas se muestran en Europe/Madrid.
 - Los eventos cancelados siguen visibles al público con la etiqueta «Cancelado».
+
+**Fotos:** JPG, PNG o WebP de hasta 10 MB; se recomiendan al menos 1600 × 900 píxeles. Se conserva el original, privado, y se muestran copias WebP de varios tamaños sin ubicación ni datos de la cámara. Quien edita marca el punto más importante, que se conserva al recortar. La descripción para quien no puede verla es obligatoria.
 
 ### C. Inscripciones
 
@@ -148,6 +157,8 @@ No cuentan los borradores, los eventos cancelados ni las inscripciones cancelada
 | `activity_log` | Quién hizo qué en el panel |
 | `centers` | Centros disponibles |
 | `events` | Actividades; cada una pertenece a un centro |
+| `sports` | Deportes de cada organización |
+| `photos` | Medidas y autoría de cada foto. Los archivos se guardan aparte |
 | `registrations` | Inscripciones y asistencia; cada una pertenece a un evento y a un centro de trabajo |
 
 - Unicidad de evento y correo entre las inscripciones activas.

@@ -12,6 +12,9 @@ const ACTIONS: Record<string, (target: string | null) => string> = {
   event_published: () => 'Publicó un evento',
   event_updated: () => 'Editó un evento',
   event_cancelled: () => 'Canceló un evento',
+  event_draft: () => 'Devolvió un evento a borrador',
+  event_archived: () => 'Archivó un evento',
+  event_restored: () => 'Recuperó un evento archivado',
   event_deleted: () => 'Eliminó un borrador',
   registration_added: () => 'Añadió a una persona',
   registration_updated: () => 'Corrigió los datos de una persona',
@@ -27,6 +30,10 @@ const ACTIONS: Record<string, (target: string | null) => string> = {
   center_renamed: () => 'Cambió el nombre de un centro',
   center_activated: () => 'Activó un centro',
   center_deactivated: () => 'Desactivó un centro',
+  sport_created: () => 'Añadió un deporte',
+  sport_renamed: () => 'Cambió el nombre de un deporte',
+  sport_activated: () => 'Activó un deporte',
+  sport_deactivated: () => 'Desactivó un deporte',
 };
 const describe = (a: Activity) => ACTIONS[a.action]?.(a.target) ?? a.action;
 

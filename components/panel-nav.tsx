@@ -17,6 +17,7 @@ const MANAGE = [
 ] as const;
 const ADMIN = [
   { href: '/panel/centros', label: 'Centros', icon: 'pin' },
+  { href: '/panel/deportes', label: 'Deportes', icon: 'ball' },
   { href: '/panel/personas', label: 'Personas y accesos', icon: 'key' },
   { href: '/panel/actividad', label: 'Actividad', icon: 'clock' },
 ] as const;

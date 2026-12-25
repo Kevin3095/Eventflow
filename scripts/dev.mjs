@@ -33,7 +33,7 @@ try {
   }
   child = spawn(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'dev', '-H', 'localhost', '-p', '3000'], {
     cwd: root, stdio: 'inherit',
-    env: { ...process.env, DATABASE_URL: db.appUrl, NEXT_TELEMETRY_DISABLED: '1' },
+    env: { ...process.env, DATABASE_URL: db.appUrl, PHOTOS_DIR: join(root, '.local/fotos'), NEXT_TELEMETRY_DISABLED: '1' },
   });
   process.exitCode = await new Promise((resolve) => child.on('close', (code) => resolve(code ?? 0)));
 } finally {

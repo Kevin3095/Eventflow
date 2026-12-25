@@ -8,7 +8,7 @@ import type { EventRow } from './events';
 
 export type PastEvent = {
   id: string; name: string; day: string; startsAt: Date; centerId: string; centerName: string; capacity: number;
-  registrations: number; attended: number; absent: number; pending: number;
+  registrations: number; attended: number; absent: number; pending: number; archived: boolean;
   /** Inscripciones según el centro de trabajo de cada persona. */
   origins: Record<string, number>;
 };
@@ -16,7 +16,7 @@ export type PastEvent = {
 /** Actividades ya terminadas, de la más reciente a la más antigua. */
 export const listPastEvents = (userId: string, centerId?: string): Promise<PastEvent[]> => asUser(userId, async (c) => (await c.query(
   `select e.id, e.name, to_char(e.starts_at at time zone 'Europe/Madrid', 'YYYY-MM-DD') as day, e.starts_at as "startsAt",
-          c.id as "centerId", c.name as "centerName", s.capacity, s.registrations, s.attended, s.absent, s.pending,
+          c.id as "centerId", c.name as "centerName", s.capacity, s.registrations, s.attended, s.absent, s.pending, e.archived_at is not null as archived,
           (select coalesce(json_object_agg(o.name, o.total), '{}') from (
              select w.name, count(*)::int as total from public.registrations r join public.centers w on w.id = r.work_center_id
              where r.event_id = e.id and r.status = 'active' group by w.name) o) as origins
@@ -58,7 +58,7 @@ export async function listAlerts(organizer: Organizer, events: EventRow[]): Prom
   const alerts: Alert[] = [];
 
   for (const e of await listPastEvents(organizer.id)) {
-    if (e.pending) {
+    if (e.pending && !e.archived) {
       alerts.push({
         id: e.id, kind: 'attendance', href: `/panel/eventos/${e.id}/inscritos`, link: 'Pasar lista',
         title: `${e.name}: ${e.pending === 1 ? 'falta 1 persona' : `faltan ${e.pending} personas`} por marcar`, text: `Se celebró el ${formatDay.format(e.startsAt)}.`,

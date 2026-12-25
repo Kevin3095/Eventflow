@@ -1,40 +1,45 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { DateTile } from '@/components/date-tile';
+import { ArchiveButton, DuplicateButton, RestoreButton } from '@/components/event-dialogs';
+import { EventPhoto } from '@/components/event-photo';
+import { Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
 import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
 import { formatDate, list, plain } from '@/lib/event-options';
-import { isUuid, listCenters, listEvents, type EventRow } from '@/lib/events';
+import { isUuid, listCenters, listEvents, listSports, type EventRow } from '@/lib/events';
 
 export const metadata: Metadata = { title: 'Eventos' };
 
 const VIEWS = {
   proximos: { label: 'Próximos', empty: 'No hay eventos próximos.', match: (e: EventRow) => e.status === 'published' && !e.past },
   borradores: { label: 'Borradores', empty: 'No hay borradores.', match: (e: EventRow) => e.status === 'draft' },
-  pasados: { label: 'Pasados', empty: 'No hay eventos pasados.', match: (e: EventRow) => e.status === 'published' && e.past },
-  cancelados: { label: 'Cancelados', empty: 'No hay eventos cancelados.', match: (e: EventRow) => e.status === 'cancelled' },
+  pasados: { label: 'Pasados', empty: 'No hay eventos pasados.', match: (e: EventRow) => e.status === 'published' && e.past && !e.archived },
+  cancelados: { label: 'Cancelados', empty: 'No hay eventos cancelados.', match: (e: EventRow) => e.status === 'cancelled' && !e.archived },
+  archivados: { label: 'Archivados', empty: 'No hay eventos archivados.', match: (e: EventRow) => e.archived },
 };
 type View = keyof typeof VIEWS;
-type Search = { centro?: string | string[]; estado?: string | string[]; buscar?: string | string[]; aviso?: string | string[] };
+type Search = { centro?: string | string[]; deporte?: string | string[]; estado?: string | string[]; buscar?: string | string[]; aviso?: string | string[] };
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const organizer = await requireOrganizer();
-  const { centro, estado, buscar, aviso } = await searchParams;
+  const { centro, deporte, estado, buscar, aviso } = await searchParams;
   const centerId = isUuid(centro) ? centro : undefined;
-  // Quien colabora no ve borradores.
-  const views = Object.entries(VIEWS).filter(([key]) => key !== 'borradores' || organizer.role !== 'collaborator');
+  const sportId = isUuid(deporte) ? deporte : undefined;
+  const canManage = organizer.role !== 'collaborator';
+  // Quien colabora solo pasa lista: no ve borradores ni archivados.
+  const views = Object.entries(VIEWS).filter(([key]) => canManage || (key !== 'borradores' && key !== 'archivados'));
   const view: View = typeof estado === 'string' && Object.hasOwn(VIEWS, estado) ? estado as View : 'proximos';
   const search = typeof buscar === 'string' ? buscar.trim() : '';
-  const [allCenters, all] = await Promise.all([listCenters(organizer.id), listEvents(organizer.id, centerId)]);
+  const [allCenters, sports, all] = await Promise.all([listCenters(organizer.id), listSports(organizer.id), listEvents(organizer.id, centerId)]);
   const centers = allCenters.filter((c) => c.mine);
-  const canManage = organizer.role !== 'collaborator';
-  const found = all.filter((e) => plain(e.name).includes(plain(search)));
+  const found = all.filter((e) => plain(e.name).includes(plain(search)) && (!sportId || e.sportId === sportId));
   const events = found.filter(VIEWS[view].match);
-  const filtered = Boolean(centerId || search);
+  const filtered = Boolean(centerId || sportId || search);
 
   const viewUrl = (key: string) => `/panel/eventos?${new URLSearchParams({
-    estado: key, ...(centerId && { centro: centerId }), ...(search && { buscar: search }),
+    estado: key, ...(centerId && { centro: centerId }), ...(sportId && { deporte: sportId }), ...(search && { buscar: search }),
   })}`;
 
   return (
@@ -46,7 +51,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             <p className="subtitle">{list(centers.map((c) => c.name))}{organizer.role === 'organizer' && '. Solo los que has creado.'}</p>
           )}
         </div>
-        {canManage && <Link className="button" href="/panel/eventos/nuevo">Crear evento</Link>}
+        {canManage && <Link className="button" href="/panel/eventos/nuevo"><Icon name="plus" />Crear evento</Link>}
       </div>
       {aviso === 'eliminado' && <p className="notice ok" role="status">Borrador eliminado.</p>}
       <nav className="tabs" aria-label="Estado de los eventos">
@@ -56,12 +61,19 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
           </Link>
         ))}
       </nav>
-      <form className="filter" key={`${view}|${centerId}|${search}`}>
+      <form className="filter" key={`${view}|${centerId}|${sportId}|${search}`}>
         <input type="hidden" name="estado" value={view} />
         <div className="field">
           <label htmlFor="buscar">Buscar evento</label>
           <input id="buscar" name="buscar" type="search" defaultValue={search} maxLength={150} />
         </div>
+        {sports.length > 0 && <div className="field">
+          <label htmlFor="deporte">Deporte</label>
+          <select id="deporte" name="deporte" defaultValue={sportId ?? ''}>
+            <option value="">Todos los deportes</option>
+            {sports.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </div>}
         {centers.length > 1 && <div className="field">
           <label htmlFor="centro">Centro</label>
           <select id="centro" name="centro" defaultValue={centerId ?? ''}>
@@ -86,8 +98,9 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
               <tr key={e.id}>
                 <td>
                   <div className="with-tile">
-                    <DateTile date={e.startsAt} category={e.category} />
-                    <div><Link href={canManage ? `/panel/eventos/${e.id}` : `/panel/eventos/${e.id}/inscritos`}>{e.name}</Link><span className="email">{e.centerName}</span></div>
+                    {e.photo ? <span className="thumb"><EventPhoto photo={{ ...e.photo, alt: '' }} sizes="6rem" /></span>
+                      : <DateTile date={e.startsAt} category={e.category} />}
+                    <div><Link href={canManage ? `/panel/eventos/${e.id}` : `/panel/eventos/${e.id}/inscritos`}>{e.name}</Link><span className="email">{e.sportName && `${e.sportName} · `}{e.centerName}</span></div>
                   </div>
                 </td>
                 <td>{formatDate.format(e.startsAt)}</td>
@@ -95,15 +108,20 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                   <><p><b>{e.registrations} de {e.capacity}</b><span>{Math.round((e.registrations / e.capacity) * 100)} %</span></p>
                     <Occupancy taken={e.registrations} capacity={e.capacity} /></>
                 )}</td>
-                <td><StatusBadge status={e.status} past={e.past} full={e.registrations >= e.capacity} /></td>
+                <td><StatusBadge status={e.status} past={e.past} full={e.registrations >= e.capacity} archived={e.archived} /></td>
                 <td>
                   <div className="row-actions">
                     {e.status !== 'draft' && (
                       <Link className="button secondary" href={`/panel/eventos/${e.id}/inscritos`}>{canManage ? 'Inscritos' : 'Pasar lista'}<span className="sr-only"> en {e.name}</span></Link>
                     )}
-                    {canManage && e.status !== 'cancelled' && (
+                    {canManage && (e.status === 'draft' || (e.status === 'published' && !e.past)) && (
                       <Link className="button secondary" href={`/panel/eventos/${e.id}`}>Editar<span className="sr-only"> {e.name}</span></Link>
                     )}
+                    {canManage && <DuplicateButton event={{ id: e.id, name: e.name }} dates={e.local} />}
+                    {canManage && (e.archived ? <RestoreButton event={{ id: e.id, name: e.name }} />
+                      : (e.status === 'cancelled' || (e.status === 'published' && e.past)) && (
+                        <ArchiveButton event={{ id: e.id, name: e.name }} unmarked={e.status === 'published' ? e.pending : 0} />
+                      ))}
                   </div>
                 </td>
               </tr>

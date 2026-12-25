@@ -13,6 +13,7 @@ const ERRORS: Record<string, RegistrationState> = {
   EVENT_NOT_FOUND: { message: 'Este evento ya no está disponible.' },
   EVENT_CANCELLED: { message: 'Este evento se ha cancelado y no admite inscripciones.' },
   REGISTRATION_CLOSED: { message: 'El plazo de inscripción ha terminado.' },
+  REGISTRATION_NOT_OPEN: { message: 'La inscripción aún no está abierta.' },
   ALREADY_REGISTERED: { errors: { email: 'Este correo ya está inscrito en el evento.' } },
   EVENT_FULL: { message: 'Este evento está completo.' },
 };

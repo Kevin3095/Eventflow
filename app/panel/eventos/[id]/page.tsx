@@ -1,11 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { EventActions } from '@/components/event-actions';
 import { EventForm } from '@/components/event-form';
 import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
-import { getEvent, isUuid, listCenters } from '@/lib/events';
+import { getEvent, isUuid, listCenters, listSports } from '@/lib/events';
 
 export const metadata: Metadata = { title: 'Editar evento' };
 
@@ -18,7 +17,7 @@ export default async function EventPage({ params, searchParams }: {
   const { aviso } = await searchParams;
   const event = isUuid(id) ? await getEvent(organizer.id, id) : null;
   if (!event) notFound();
-  const centers = await listCenters(organizer.id);
+  const [centers, sports] = await Promise.all([listCenters(organizer.id), listSports(organizer.id)]);
 
   return (
     <>
@@ -27,16 +26,17 @@ export default async function EventPage({ params, searchParams }: {
         <h1>{event.name}</h1>
         {event.status !== 'draft' && (
           <div className="row-actions">
-            <Link className="button secondary" href={`/eventos/${event.id}`}>Ver página pública</Link>
+            {!event.archived && <Link className="button secondary" href={`/eventos/${event.id}`}>Ver página pública</Link>}
             <Link className="button" href={`/panel/eventos/${event.id}/inscritos`}>Ver inscritos ({event.registrations})</Link>
           </div>
         )}
       </div>
-      <StatusBadge status={event.status} past={event.past} full={event.registrations >= Number(event.capacity)} />
+      <StatusBadge status={event.status} past={event.past} full={event.registrations >= Number(event.capacity)} archived={event.archived} />
       {aviso === 'creado' && <p className="notice ok" role="status">Evento creado.</p>}
-      {event.status === 'cancelled' && <p className="notice">Este evento está cancelado y ya no se puede modificar.</p>}
-      <EventForm event={event} centers={centers.filter((c) => (c.active && c.mine) || c.id === event.centerId)} />
-      <EventActions id={event.id} status={event.status} registrations={event.registrations} />
+      {aviso === 'duplicado' && <p className="notice ok" role="status">Borrador creado. Revísalo y publícalo cuando quieras.</p>}
+      {event.archived ? <p className="notice">Este evento está archivado: no se ve en la web. Recupéralo si quieres cambiarlo.</p> : event.status === 'cancelled' && <p className="notice">Este evento está cancelado y ya no se puede modificar.</p>}
+      <EventForm key={event.id} event={event} centers={centers.filter((c) => (c.active && c.mine) || c.id === event.centerId)}
+        sports={sports.filter((s) => s.active || s.id === event.sportId)} />
     </>
   );
 }

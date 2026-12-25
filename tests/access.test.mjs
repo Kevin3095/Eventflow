@@ -58,7 +58,7 @@ const status = async (target, path) => (await target.goto(BASE + path)).status()
 
 let link, manager;
 test('la administración general da acceso y obtiene un enlace', async () => {
-  assert.deepEqual(await menu(page), ['Inicio', 'Eventos', 'Crear evento', 'Participantes', 'Estadísticas', 'Centros', 'Personas y accesos', 'Actividad']);
+  assert.deepEqual(await menu(page), ['Inicio', 'Eventos', 'Crear evento', 'Participantes', 'Estadísticas', 'Centros', 'Deportes', 'Personas y accesos', 'Actividad']);
   await grant('Responsable Ficticia', ' Responsable@Example.com', 'Responsable de centro', ['Alcobendas']);
   await page.getByRole('heading', { name: 'Acceso creado' }).waitFor();
   await see('Pendiente de entrar');
@@ -157,7 +157,7 @@ test('un organizador solo ve los eventos que crea', async () => {
   await target.getByText('Todavía no hay eventos. Crea el primero.', { exact: true }).first().waitFor();
   await target.goto(`${BASE}/panel/eventos/nuevo`);
   for (const [label, value] of [['Nombre', 'Taller propio'], ['Ubicación', 'Sala'], ['Contacto', 'eventos@example.com'], ['Inicio', '2030-07-10T10:00'],
-    ['Límite de inscripción', '2030-07-09T20:00'], ['Capacidad', '5']]) await target.getByLabel(label).fill(value);
+    ['La inscripción se cierra', '2030-07-09T20:00'], ['Capacidad', '5']]) await target.getByLabel(label).fill(value);
   await target.getByLabel('Fin', { exact: true }).fill('2030-07-10T12:00');
   await target.getByLabel('Categoría').selectOption('formacion');
   await target.getByLabel('Centro organizador').selectOption({ label: 'Alcobendas' });

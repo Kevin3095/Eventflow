@@ -30,7 +30,7 @@ async function fillEvent(name) {
   await page.getByLabel('Contacto').fill('eventos@example.com');
   await page.getByLabel('Inicio').fill('2030-07-10T10:00');
   await page.getByLabel('Fin', { exact: true }).fill('2030-07-10T12:00');
-  await page.getByLabel('Límite de inscripción').fill('2030-07-09T20:00');
+  await page.getByLabel('La inscripción se cierra').fill('2030-07-09T20:00');
   await page.getByLabel('Capacidad').fill('5');
 }
 

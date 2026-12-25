@@ -1,20 +1,33 @@
 'use client';
 
-import { startTransition, useActionState, type ReactNode } from 'react';
+import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react';
 import { saveEvent } from '@/app/panel/actions';
-import { CATEGORIES, type Center, type EventStatus, type EventValues, type FormState } from '@/lib/event-options';
+import { EventActions } from '@/components/event-actions';
+import { EventCard } from '@/components/event-card';
+import { PhotoField } from '@/components/photo-field';
+import { CATEGORIES, fromMadrid, LEVELS, type Category, type Center, type EventValues, type FormState, type Sport } from '@/lib/event-options';
+import type { EventDetail } from '@/lib/events';
+import type { Photo } from '@/lib/photo-options';
 
-type Props = { centers: Center[]; event?: EventValues & { id: string; status: EventStatus } };
+type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail };
+const OPTIONAL: (keyof EventValues)[] = ['description', 'sportId', 'level', 'whatToBring', 'rules', 'registrationOpensAt'];
 
-export function EventForm({ centers, event }: Props) {
+export function EventForm({ centers, sports, event }: Props) {
   const [state, action, pending] = useActionState(saveEvent.bind(null, event?.id ?? null), {} as FormState);
+  const onlyCenter = centers.length === 1 ? centers[0].id : '';
+  /** Lo escrito hasta ahora, para la muestra de la tarjeta. */
+  const [live, setLive] = useState<Partial<EventValues>>(event ?? { centerId: onlyCenter });
+  const [photo, setPhoto] = useState<Photo | null>(event?.photoId ? {
+    id: event.photoId, width: event.photoWidth!, height: event.photoHeight!, alt: event.photoAlt, x: Number(event.photoX), y: Number(event.photoY),
+  } : null);
+  const [uploading, setUploading] = useState(false);
   const errors = state.errors ?? {};
-  const locked = event?.status === 'cancelled';
+  const locked = event?.status === 'cancelled' || event?.archived;
   const draft = !event || event.status === 'draft';
 
   // Atributos comunes: valor inicial y relación accesible con su error o ayuda.
   const bind = (name: keyof EventValues, hint = false) => ({
-    id: name, name, defaultValue: event?.[name] ?? '', required: name !== 'description',
+    id: name, name, defaultValue: event?.[name] ?? '', required: !OPTIONAL.includes(name),
     'aria-invalid': errors[name] ? true : undefined,
     'aria-describedby': errors[name] ? `${name}-error` : hint ? `${name}-hint` : undefined,
   });
@@ -26,59 +39,128 @@ export function EventForm({ centers, event }: Props) {
         : hint && <p className="hint" id={`${name}-hint`}>{hint}</p>}
     </div>
   );
+  const follow = (e: FormEvent<HTMLFormElement>) => setLive(Object.fromEntries(new FormData(e.currentTarget)) as Partial<EventValues>);
+
+  const capacity = Math.max(Math.trunc(Number(live.capacity)) || 0, 0);
+  const spots = Math.max(capacity - (event?.registrations ?? 0), 0);
+  const opensAt = fromMadrid(live.registrationOpensAt ?? '');
 
   return (
-    <form className="card" onSubmit={(e) => {
-      e.preventDefault(); // Evita que React vacíe el formulario si hay errores.
-      const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
-      startTransition(() => action(data));
-    }}>
-      <fieldset disabled={locked} className="stack">
-        <legend className="sr-only">Datos del evento</legend>
-        <h2>Qué es</h2>
-        {field('name', 'Nombre', <input {...bind('name')} maxLength={150} />)}
-        {field('description', 'Descripción (opcional)', <textarea {...bind('description')} rows={4} maxLength={4000} />)}
-        <div className="columns">
-          {field('category', 'Categoría', (
-            <select {...bind('category')}>
-              <option value="" disabled>Elige una categoría</option>
-              {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          ))}
-          {field('centerId', 'Centro organizador', (
-            <select {...bind('centerId')} defaultValue={event?.centerId ?? (centers.length === 1 ? centers[0].id : '')}>
-              <option value="" disabled>Elige un centro</option>
-              {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          ))}
+    <div className="event-editor">
+      <form onChange={follow} onSubmit={(e) => {
+        e.preventDefault(); // Evita que React vacíe el formulario si hay errores.
+        const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
+        startTransition(() => action(data));
+      }}>
+        <fieldset disabled={locked}>
+          <legend className="sr-only">Datos del evento</legend>
+          <section className="card stack">
+            <h2>Qué es</h2>
+            {field('name', 'Nombre', <input {...bind('name')} maxLength={150} />)}
+            <div className="columns">
+              {field('category', 'Categoría', (
+                <select {...bind('category')}>
+                  <option value="" disabled>Elige una categoría</option>
+                  {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              ))}
+              {live.category === 'deporte' && field('sportId', 'Deporte (opcional)', (
+                <select {...bind('sportId')}>
+                  <option value="">Sin indicar</option>
+                  {sports.map((s) => <option key={s.id} value={s.id}>{s.name}{!s.active && ' (desactivado)'}</option>)}
+                </select>
+              ))}
+              {field('level', 'Nivel (opcional)', (
+                <select {...bind('level')}>
+                  <option value="">Sin indicar</option>
+                  {Object.entries(LEVELS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              ))}
+            </div>
+            {field('description', 'Descripción (opcional)', <textarea {...bind('description')} rows={4} maxLength={4000} />)}
+          </section>
+          <section className="card stack">
+            {photo && (
+              <>
+                <input type="hidden" name="photoId" value={photo.id} />
+                <input type="hidden" name="photoX" value={photo.x} />
+                <input type="hidden" name="photoY" value={photo.y} />
+              </>
+            )}
+            <PhotoField photo={photo} onChange={setPhoto} busy={uploading} onBusy={setUploading} error={errors.photoId}>
+              {field('photoAlt', 'Describe la foto', <input key={photo?.id} {...bind('photoAlt', true)} defaultValue={photo?.alt} maxLength={300} />,
+                'La oirán las personas que no pueden verla.')}
+            </PhotoField>
+          </section>
+          <section className="card stack">
+            <h2>Dónde y con quién</h2>
+            <div className="columns">
+              {field('location', 'Ubicación', <input {...bind('location')} maxLength={200} />)}
+              {field('centerId', 'Centro organizador', (
+                <select {...bind('centerId')} defaultValue={event?.centerId ?? onlyCenter}>
+                  <option value="" disabled>Elige un centro</option>
+                  {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              ))}
+            </div>
+            {field('contact', 'Contacto', <input {...bind('contact', true)} maxLength={200} />,
+              'Será público. Usa un buzón genérico, no un dato personal.')}
+          </section>
+          <section className="card stack">
+            <div>
+              <h2>Qué llevar y normas</h2>
+              <p className="hint">Una cosa en cada línea. Lo que dejes vacío no aparece en la página pública.</p>
+            </div>
+            <div className="columns">
+              {field('whatToBring', 'Qué llevar (opcional)', <textarea {...bind('whatToBring')} rows={4} maxLength={2500} />)}
+              {field('rules', 'Normas (opcional)', <textarea {...bind('rules')} rows={4} maxLength={2500} />)}
+            </div>
+          </section>
+          <section className="card stack">
+            <div>
+              <h2>Cuándo y cuántas plazas</h2>
+              <p className="hint">Hora peninsular española.</p>
+            </div>
+            <div className="columns pairwise">
+              {field('startsAt', 'Inicio', <input type="datetime-local" {...bind('startsAt')} />)}
+              {field('endsAt', 'Fin', <input type="datetime-local" {...bind('endsAt')} />)}
+              {field('registrationOpensAt', 'La inscripción se abre (opcional)', <input type="datetime-local" {...bind('registrationOpensAt', true)} />,
+                'Si lo dejas vacío, se abre al publicar.')}
+              {field('registrationDeadline', 'La inscripción se cierra', <input type="datetime-local" {...bind('registrationDeadline')} />)}
+              {field('capacity', 'Capacidad', <input type="number" min={1} max={99999} inputMode="numeric" {...bind('capacity')} />)}
+            </div>
+          </section>
+        </fieldset>
+        <div aria-live="polite">
+          {!pending && state.errors && <p className="notice error">Revisa los campos marcados.</p>}
+          {!pending && state.message && <p className={`notice ${state.ok ? 'ok' : 'error'}`}>{state.message}</p>}
         </div>
-        <h2>Dónde y con quién</h2>
-        <div className="columns">
-          {field('location', 'Ubicación', <input {...bind('location')} maxLength={200} />)}
-          {field('contact', 'Contacto', <input {...bind('contact', true)} maxLength={200} />,
-            'Será público. Usa un buzón genérico, no un dato personal.')}
-        </div>
-        <h2>Cuándo y cuántas plazas</h2>
-        <div className="columns">
-          {field('startsAt', 'Inicio', <input type="datetime-local" {...bind('startsAt')} />)}
-          {field('endsAt', 'Fin', <input type="datetime-local" {...bind('endsAt')} />)}
-          {field('registrationDeadline', 'Límite de inscripción', <input type="datetime-local" {...bind('registrationDeadline', true)} />,
-            'Hora peninsular española.')}
-          {field('capacity', 'Capacidad', <input type="number" min={1} max={99999} inputMode="numeric" {...bind('capacity')} />)}
-        </div>
-      </fieldset>
-      <div aria-live="polite">
-        {!pending && state.errors && <p className="notice error">Revisa los campos marcados.</p>}
-        {!pending && state.message && <p className={`notice ${state.ok ? 'ok' : 'error'}`}>{state.message}</p>}
+        {!locked && (
+          <div className="row-actions">
+            <button className={`button ${draft ? 'secondary' : ''}`} name="intent" value="save" disabled={pending || uploading}>
+              {draft ? 'Guardar borrador' : 'Guardar cambios'}
+            </button>
+            {draft && <button className="button" name="intent" value="publish" disabled={pending || uploading}>Publicar</button>}
+          </div>
+        )}
+      </form>
+      <div className="event-aside">
+        {!event?.archived && (
+          // Repite lo que ya dice el formulario: para los lectores de pantalla sobra.
+          <div aria-hidden="true">
+            <h2>Así se verá en la web</h2>
+            <div className="event-card">
+              <EventCard name={live.name || 'Nombre del evento'} category={(live.category || 'otro') as Category}
+                sportName={(live.category === 'deporte' && sports.find((s) => s.id === live.sportId)?.name) || null}
+                centerName={centers.find((c) => c.id === live.centerId)?.name ?? 'Centro organizador'}
+                startsAt={fromMadrid(live.startsAt ?? '')} capacity={capacity} spots={spots} photo={photo && { ...photo, alt: '' }}
+                availability={event?.status === 'cancelled' ? 'cancelled' : event?.past ? 'past' : capacity && !spots ? 'full'
+                  : opensAt && opensAt.getTime() > Date.now() ? 'soon' : 'open'} />
+            </div>
+          </div>
+        )}
+        {event && <EventActions event={event} />}
       </div>
-      {!locked && (
-        <div className="buttons">
-          <button className={`button ${draft ? 'secondary' : ''}`} name="intent" value="save" disabled={pending}>
-            {draft ? 'Guardar borrador' : 'Guardar cambios'}
-          </button>
-          {draft && <button className="button" name="intent" value="publish" disabled={pending}>Publicar</button>}
-        </div>
-      )}
-    </form>
+    </div>
   );
 }

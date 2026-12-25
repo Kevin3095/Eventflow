@@ -165,7 +165,7 @@ test('reglas de estado, fechas y capacidad del evento', async () => {
   await register(id, 'b@example.com');
   await assert.rejects(organizer('update public.events set capacity = 1 where id = $1', [id]), /CAPACITY_BELOW_REGISTRATIONS/);
   await organizer('update public.events set capacity = 2 where id = $1', [id]);
-  await assert.rejects(organizer(`update public.events set status = 'draft' where id = $1`, [id]), /INVALID_STATUS_TRANSITION/);
+  await assert.rejects(organizer(`update public.events set status = 'draft' where id = $1`, [id]), /EVENT_HAS_REGISTRATIONS/);
   await organizer(`update public.events set status = 'cancelled' where id = $1`, [id]);
   await assert.rejects(organizer(`update public.events set status = 'published' where id = $1`, [id]), /INVALID_STATUS_TRANSITION/);
   await assert.rejects(createEvent({ deadline: '8 days' }), /events_deadline_before_start/);
@@ -392,6 +392,98 @@ test('las organizaciones no comparten datos', async () => {
   await assert.rejects(organizer('select public.save_access($1,$2,$3,$4)', [id, 'X', 'manager', [center2]]), /INVALID_CENTER/);
 });
 
+test('antes de la apertura nadie se apunta desde la web, pero sí desde el panel', async () => {
+  const id = await createEvent();
+  await organizer(`update public.events set registration_opens_at = now() + interval '1 day' where id = $1`, [id]);
+  await assert.rejects(register(id, 'ana@example.com'), /REGISTRATION_NOT_OPEN/);
+  await organizer('select public.add_registration($1, $2, $3, $4)', [id, 'Ana', 'ana@example.com', CENTER]);
+  await organizer(`update public.events set registration_opens_at = now() - interval '1 minute' where id = $1`, [id]);
+  await register(id, 'luis@example.com');
+  await assert.rejects(organizer('update public.events set registration_opens_at = registration_deadline where id = $1', [id]), /events_opens_before_deadline/);
+});
+
+test('volver a borrador solo es posible si nunca se ha apuntado nadie', async () => {
+  const draft = `update public.events set status = 'draft' where id = $1`;
+  const empty = await createEvent();
+  await organizer(draft, [empty]);
+  assert.equal((await anon('select 1 from public.get_public_events() where id = $1', [empty])).rows.length, 0);
+  const used = await createEvent();
+  await organizer('select public.cancel_registration($1)', [await register(used, 'ana@example.com')]);
+  await assert.rejects(organizer(draft, [used]), /EVENT_HAS_REGISTRATIONS/);
+});
+
+test('solo se archiva lo pasado o cancelado; deja la web, sigue contando y se recupera', async () => {
+  const archive = 'update public.events set archived_at = now() where id = $1';
+  const visible = async (id) => (await anon('select 1 from public.get_public_events() where id = $1', [id])).rows.length;
+  const future = await createEvent();
+  await assert.rejects(organizer(archive, [future]), /EVENT_NOT_FINISHED/);
+  await assert.rejects(organizer(archive, [await createEvent({ status: 'draft', start: '-2 days', deadline: '-3 days' })]), /EVENT_NOT_FINISHED/);
+  const past = await createEvent({ start: '-2 days', deadline: '-3 days' });
+  assert.equal(await visible(past), 1);
+  await organizer(archive, [past]);
+  assert.equal(await visible(past), 0);
+  assert.equal((await organizer('select 1 from public.event_stats where event_id = $1', [past])).rows.length, 1);
+  await assert.rejects(organizer(`update public.events set name = 'Otro' where id = $1`, [past]), /EVENT_ARCHIVED/);
+  await organizer('update public.events set archived_at = null where id = $1', [past]);
+  assert.equal(await visible(past), 1);
+  await organizer(`update public.events set status = 'cancelled' where id = $1`, [future]);
+  await organizer(archive, [future]);
+  const log = await organizer('select action from public.activity_log where event_id = $1 order by id', [past]);
+  assert.deepEqual(log.rows.map((r) => r.action), ['event_published', 'event_archived', 'event_restored']);
+});
+
+test('deportes: solo la administración los cambia y uno desactivado no se elige, pero se conserva', async () => {
+  const manager = '77777777-7777-4777-8777-777777777777';
+  await pool.query(`insert into auth.users (id) values ('${manager}');
+    insert into public.organizers (id, organization_id, role, full_name) values ('${manager}', '${ORG}', 'manager', 'Otra persona');
+    insert into public.organizer_centers values ('${manager}', '${CENTER}')`);
+  const asManager = (sql, params) => as('authenticated', manager, (c) => c.query(sql, params));
+  await organizer('select public.save_sport(null, $1)', [' Tenis de mesa ']);
+  await assert.rejects(organizer('select public.save_sport(null, $1)', ['TENIS DE MESA']), /SPORT_EXISTS/);
+  await assert.rejects(organizer('select public.save_sport(null, $1)', ['  ']), /INVALID_DATA/);
+  const sport = (await asManager(`select id from public.sports where name = 'Tenis de mesa'`)).rows[0].id;
+  await assert.rejects(asManager('select public.save_sport($1, $2)', [sport, 'Mío']), /NOT_AUTHORIZED/);
+  await assert.rejects(asManager('select public.set_sport_active($1, false)', [sport]), /NOT_AUTHORIZED/);
+  await assert.rejects(asManager(`update public.sports set name = 'Mío'`), /permission denied/);
+  await assert.rejects(anon('select * from public.sports'), /permission denied/);
+  const set = 'update public.events set sport_id = $2 where id = $1';
+  const [one, two] = [await createEvent(), await createEvent()];
+  await organizer(set, [one, sport]);
+  await organizer('select public.set_sport_active($1, false)', [sport]);
+  await assert.rejects(organizer(set, [two, sport]), /INVALID_SPORT/);
+  await organizer('update public.events set capacity = 11 where id = $1', [one]);
+  assert.equal((await anon('select sport_name from public.get_public_events() where id = $1', [one])).rows[0].sport_name, 'Tenis de mesa');
+  await assert.rejects(organizer(`update public.events set category = 'social' where id = $1`, [one]), /events_sport_category/);
+});
+
+test('fotos: sin descripción no valen, y solo son públicas las de eventos visibles', async () => {
+  const photo = '55555555-5555-4555-8555-555555555555';
+  await organizer('insert into public.photos (id, width, height) values ($1, 1600, 900)', [photo]);
+  const isPublic = async () => (await anon('select public.is_public_photo($1) as ok', [photo])).rows[0].ok;
+  const id = await createEvent({ status: 'draft' });
+  await assert.rejects(organizer('update public.events set photo_id = $2 where id = $1', [id, photo]), /events_photo_alt/);
+  await organizer(`update public.events set photo_id = $2, photo_alt = 'Pista' where id = $1`, [id, photo]);
+  assert.equal(await isPublic(), false);
+  await organizer(`update public.events set status = 'published' where id = $1`, [id]);
+  assert.equal(await isPublic(), true);
+  // Otra persona no puede usar una foto de un evento que no gestiona, ni verla si no ve el evento.
+  const stranger = '88888888-8888-4888-8888-888888888888';
+  await pool.query(`insert into auth.users (id) values ('${stranger}');
+    insert into public.organizers (id, organization_id, role, full_name) values ('${stranger}', '${ORG}', 'organizer', 'Sin eventos');
+    insert into public.organizer_centers values ('${stranger}', '${CENTER}')`);
+  const asStranger = (sql, params) => as('authenticated', stranger, (c) => c.query(sql, params));
+  assert.equal((await asStranger('select 1 from public.photos')).rows.length, 0);
+  await assert.rejects(asStranger(`insert into public.events (center_id, name, category, location, contact, starts_at, ends_at,
+    registration_deadline, capacity, photo_id, photo_alt) values ($1, 'Copia', 'otro', 'x', 'x', now() + interval '2 days',
+    now() + interval '3 days', now(), 5, $2, 'Pista')`, [CENTER, photo]), /INVALID_PHOTO/);
+  // Las que nadie usa se borran al cabo de un día.
+  const clean = async () => (await organizer('select * from public.delete_unused_photos() as id')).rows.map((r) => r.id);
+  await pool.query(`update public.photos set created_at = now() - interval '2 days'`);
+  assert.deepEqual(await clean(), []);
+  await organizer('update public.events set photo_id = null, photo_alt = null where id = $1', [id]);
+  assert.deepEqual(await clean(), [photo]);
+});
+
 test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde nada', async () => {
   const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
   await pool.query('create database actualizacion');
@@ -410,6 +502,13 @@ test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde na
     await old.query('begin');
     await old.query(await read('supabase/migrations/20261224000000_roles_and_centers.sql'));
     await old.query('commit');
+    const previous = (await old.query('select * from public.events')).rows[0];
+    await old.query('begin');
+    await old.query(await read('supabase/migrations/20261225000000_complete_events.sql'));
+    await old.query('commit');
+    const migrated = (await old.query('select * from public.events')).rows[0];
+    for (const key of Object.keys(previous)) assert.deepEqual(migrated[key], previous[key], key);
+    assert.equal((await old.query('select count(*)::int as n from public.sports')).rows[0].n, 7);
     assert.deepEqual((await old.query('select full_name, role from public.organizers order by role')).rows,
       [{ full_name: 'Antigua', role: 'admin' }, { full_name: 'Reciente', role: 'manager' }]);
     const { rows } = await old.query(`select (select count(*)::int from public.organizer_centers) oc, (select count(*)::int from public.centers) c,

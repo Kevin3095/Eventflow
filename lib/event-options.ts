@@ -5,6 +5,13 @@ export const CATEGORIES = {
 
 export type Category = keyof typeof CATEGORIES;
 
+export const LEVELS = { todos: 'Para todos', iniciacion: 'Iniciación', medio: 'Medio', avanzado: 'Avanzado' } as const;
+export type Level = keyof typeof LEVELS;
+export type Sport = { id: string; name: string; active: boolean };
+
+/** Qué llevar y normas: una cosa por línea. */
+export const lines = (text: string) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
 export const STATUS = { draft: 'Borrador', published: 'Publicado', cancelled: 'Cancelado' } as const;
 
 export const formatDate = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Madrid' });
@@ -18,6 +25,28 @@ export const formatShort = madrid({ day: 'numeric', month: 'short', year: 'numer
 export const formatToday = madrid({ weekday: 'long', day: 'numeric', month: 'long' });
 /** Fecha por partes para las tarjetas: 15, «ene» y «viernes, 18:30». */
 export const dateParts = (date: Date) => ({ day: day.format(date), month: month.format(date), when: when.format(date) });
+
+const time = madrid({ hour: 'numeric', minute: '2-digit' });
+const longDay = madrid({ weekday: 'long', day: 'numeric', month: 'long' });
+const dayKey = madrid({ dateStyle: 'short' });
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+/** «el lunes 11 de enero a las 9:00» necesita la fecha sin mayúscula ni coma. */
+export const formatMoment = (date: Date) => `${longDay.format(date).replace(',', '')} a las ${time.format(date)}`;
+/** «Viernes 15 de enero, 18:30» */
+export const formatLong = (date: Date) => `${capital(longDay.format(date).replace(',', ''))}, ${time.format(date)}`;
+/** «Viernes 15 de enero, de 18:30 a 20:30»; si termina otro día, las dos fechas. */
+export const formatWhen = (start: Date, end: Date) => (dayKey.format(start) === dayKey.format(end)
+  ? `${capital(longDay.format(start).replace(',', ''))}, de ${time.format(start)} a ${time.format(end)}`
+  : `Del ${formatMoment(start)} al ${formatMoment(end)}`);
+export const formatBrief = madrid({ day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** Interpreta «2027-01-15T18:30» como hora de Madrid. Devuelve null si no es una fecha. */
+export function fromMadrid(local: string): Date | null {
+  const asUtc = Date.parse(`${local}Z`);
+  if (Number.isNaN(asUtc)) return null;
+  const seen = new Date(asUtc).toLocaleString('sv-SE', { timeZone: 'Europe/Madrid' });
+  return new Date(asUtc - (Date.parse(`${seen.replace(' ', 'T')}Z`) - asUtc));
+}
 
 /** Permite encontrar «Pérez» escribiendo «perez». */
 export const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -53,8 +82,12 @@ export type Center = {
 };
 export type EventValues = {
   name: string; description: string; category: string; centerId: string; location: string; contact: string;
-  startsAt: string; endsAt: string; registrationDeadline: string; capacity: string;
+  startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string; capacity: string;
+  sportId: string; level: string; whatToBring: string; rules: string;
+  photoId: string; photoAlt: string; photoX: string; photoY: string;
 };
+/** Fechas de un evento tal como las usa un campo de fecha: hora de Madrid, «2027-01-15T18:30». */
+export type LocalDates = { startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string };
 export type RegistrationValues = { fullName: string; email: string; workCenterId: string };
 export type RegistrationState = {
   errors?: Partial<Record<keyof RegistrationValues, string>>; message?: string; registeredEmail?: string;

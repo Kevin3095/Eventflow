@@ -38,7 +38,7 @@ export async function startApp({ name, port, dbPort }) {
     await prepareDatabase(db); // Un segundo arranque no debe fallar.
     admin = new pg.Pool({ connectionString: db.adminUrl, max: 2 });
     next = spawn(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'dev', '-H', 'localhost', '-p', String(port)], {
-      cwd: root, env: { ...process.env, DATABASE_URL: db.appUrl, NEXT_DIST_DIR: `.next-test/${name}`, NEXT_TELEMETRY_DISABLED: '1' },
+      cwd: root, env: { ...process.env, DATABASE_URL: db.appUrl, PHOTOS_DIR: join(dir, 'fotos'), NEXT_DIST_DIR: `.next-test/${name}`, NEXT_TELEMETRY_DISABLED: '1' },
     });
     for (const stream of [next.stdout, next.stderr]) stream.on('data', (chunk) => { output += chunk; });
     const limit = Date.now() + 60_000;
@@ -58,7 +58,7 @@ export async function startApp({ name, port, dbPort }) {
       if (process.env.SCREENSHOT_DIR) await page.screenshot({ caret: 'initial', path: join(process.env.SCREENSHOT_DIR, `${file}.png`), fullPage: true });
     };
     return {
-      base, db, admin, browser, page, browserErrors, shot, stop,
+      base, db, admin, photosDir: join(dir, 'fotos'), browser, page, browserErrors, shot, stop,
       button: (label) => page.getByRole('button', { name: label, exact: true }),
       see: (text) => page.getByText(text, { exact: true }).first().waitFor(),
       fits: async (file, url) => {

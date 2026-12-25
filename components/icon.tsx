@@ -14,6 +14,9 @@ const PATHS = {
   key: <><circle cx="6.5" cy="13.5" r="3.5" /><path d="M9 11l8-8M14 6l2.5 2.5" /></>,
   clock: <><circle cx="10" cy="10" r="7.5" /><path d="M10 5.5V10l3 2" /></>,
   copy: <><rect x="7" y="7" width="10" height="10" rx="2" /><path d="M13 7V5a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2" /></>,
+  ball: <><circle cx="10" cy="10" r="7.5" /><path d="M10 2.5v15M2.5 10h15M4.8 4.6c3 3.2 3 7.6 0 10.8M15.2 4.6c-3 3.2-3 7.6 0 10.8" strokeWidth="1.5" /></>,
+  camera: <><path d="M3 6h3l1.5-2h5L14 6h3v10H3z" strokeLinejoin="round" /><circle cx="10" cy="11" r="2.75" /></>,
+  box: <><path d="M2.5 4h15v4h-15zM4 8v8h12V8M8 11.5h4" strokeLinejoin="round" /></>,
   pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
 };
 
