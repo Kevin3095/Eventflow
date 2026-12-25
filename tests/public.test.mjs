@@ -33,7 +33,7 @@ test('la zona pública solo muestra actividades próximas y publicadas', async (
   await shot('publico-lista');
   for (const hidden of ['Ruta de senderismo', 'Torneo de bádminton']) assert.equal(await page.getByText(hidden).count(), 0);
   await page.getByLabel('Centro').selectOption({ label: 'Alcobendas' });
-  await button('Filtrar').click();
+  await button('Buscar').click();
   await page.waitForURL(/centro=/);
   await see('Yoga al aire libre');
   assert.equal(await page.getByText('Iniciación al pádel').count(), 0);
@@ -85,7 +85,7 @@ test('la última plaza: quien la ocupa ve su confirmación y el siguiente, que e
   await late.goto(url);
   await fillRegistration(late, 'tarde@example.com');
   await page.goto(url);
-  await see('1 plaza libre');
+  await see('Queda 1 plaza');
   await fillRegistration(page, 'p1@example.com');
   await button('Apuntarme').click();
   await see('Estás dentro');

@@ -52,7 +52,7 @@ before(async () => {
   app = await startApp({ name: 'estadisticas', port: 3990, dbPort: 54991 });
   ({ base: BASE, admin, page, button, see, shot } = app);
   password = await saveOrganizer(app.db, EMAIL, 'Administración Ficticia');
-  await admin.query('truncate public.events, public.registrations cascade');
+  await admin.query('delete from public.registrations; delete from public.events');
   await enter(page, EMAIL);
 });
 after(() => app?.stop());

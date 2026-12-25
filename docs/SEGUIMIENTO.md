@@ -19,7 +19,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 3 | Centros, personas, roles y registro de actividad. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (23/12/2026) |
 | 4 | Inicio, estadísticas y participantes. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (23/12/2026) |
 | 5 | Eventos completos: deporte, nivel, imagen con encuadre y copias WebP por tamaño, material, normas, apertura de inscripción, duplicar, archivar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
-| 6 | Web pública completa: portada con destacada, buscador, filtros, compartir, añadir al calendario y cómo llegar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación | MVP | Media | EN PLANIFICACIÓN |
+| 6 | Web pública completa: portada con destacada, buscador, filtros, compartir, añadir al calendario y cómo llegar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 7 | Cancelación por el participante y lista de espera | MVP | Alta | PENDIENTE |
 | 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias | MVP | Alta | PENDIENTE |
 | 9 | Calendario del panel | Segunda fase | Alta | PENDIENTE |
@@ -43,11 +43,11 @@ Resultado: 12 de 13 probados de principio a fin.
 | Módulo | Hecho | Falta | Bloque | Estado |
 |---|---|---|---|---|
 | 1 Dashboard | Inicio con cifras, próximos eventos, inscripciones por día, ocupación por centro y avisos | — | 4 | COMPLETADO |
-| 2 Eventos | Listado por estado, búsqueda, crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto, deporte, nivel, foto con encuadre, qué llevar, normas, apertura de inscripción, duplicar, archivar, volver a borrador | QR; después recurrentes y sesiones | 11, 12 | EN DESARROLLO |
+| 2 Eventos | Listado por estado, búsqueda, crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto, deporte, nivel, foto con encuadre, qué llevar, normas, apertura de inscripción, duplicar, archivar, volver a borrador, cómo llegar, destacar en la portada | QR; después recurrentes y sesiones | 11, 12 | EN DESARROLLO |
 | 3 Participantes | Listado por evento, búsqueda, filtros, ficha con otras actividades, alta manual, corregir, cancelar, CSV; listado general con búsqueda, filtro por centro y ficha | — | 4 | COMPLETADO |
 | 4 Calendario | — | Todo | 9 | PENDIENTE |
 | 5 Asistencia | Marcar y corregir desde móvil y ordenador, resumen con porcentaje, exportar | QR y horas | 11 | EN DESARROLLO |
-| 6 Web pública | Listado, filtro por centro, plazas, página de evento, fotos, móvil | Portada, buscador, filtros por deporte y fecha, mapa, compartir | 6 | EN DESARROLLO |
+| 6 Web pública | Portada con destacada, buscador, filtros por deporte, centro, fecha y plazas, página de evento, fotos, calendario, cómo llegar, compartir, otras actividades, móvil | — | 6 | COMPLETADO |
 | 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos | Campos propios, condiciones, cancelar con enlace, correo | 7, 8 | EN DESARROLLO |
 | 8 Lista de espera | — | Todo | 7 | PENDIENTE |
 | 9 Notificaciones | — | Todo. Necesita servicio de correo | 8, 10 | PENDIENTE |
@@ -55,32 +55,32 @@ Resultado: 12 de 13 probados de principio a fin.
 | 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; comparativa de centros; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una | Sin fecha | EN DESARROLLO |
 | 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos | Enviar enlaces por correo; recuperar la contraseña sin ayuda | 8 | EN DESARROLLO |
 | 13 Instalaciones | — | Todo | 12 | PENDIENTE |
-| 14 Experiencia del participante | — | Consultar y cancelar, calendario, historial, cuenta opcional | 7, 12 | PENDIENTE |
+| 14 Experiencia del participante | Añadir al calendario, cómo llegar y compartir, también al confirmar | Consultar y cancelar, historial, cuenta opcional | 7, 12 | EN DESARROLLO |
 | 15 Valoraciones | — | Todo | 11 | PENDIENTE |
 | 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
 | 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; 360, 820 y 1024 px; etiquetas y errores accesibles; fotos adaptadas a cada pantalla | Estados de carga, modo oscuro | Sin fecha | EN DESARROLLO |
 | 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo, separación por centro y organización, registro de actividad | Copias, borrado de datos, política | 8 | EN DESARROLLO |
 | 19 Marketing | — | Todo | 13 | PENDIENTE |
 | 20 Configuración | Deportes | Datos de la organización, plantillas | 10 | EN DESARROLLO |
-| 21 Integraciones | Esquema compatible con Supabase | Correo, `.ics`, mapas; después Google y Outlook, pagos, API | 6, 8, 13 | PENDIENTE |
+| 21 Integraciones | Esquema compatible con Supabase; archivo `.ics`, Google Calendar, Google Maps, Apple Maps, Waze y WhatsApp, por enlaces gratuitos | Correo, pagos, API | 8, 13 | EN DESARROLLO |
 
 ## 4. Auditoría técnica
 
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago; las fotos se procesan aquí con `sharp` (gratuito, ya venía con Next.js). Se conserva.
 - **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `activity_log`, y la vista `event_stats`.
-- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`.
-- **Pruebas:** 93 (28 de base de datos, 2 de cálculo de fechas y tamaños, 63 con la aplicación en marcha).
+- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`.
+- **Pruebas:** 109 (30 de base de datos, 5 de cálculos, 74 con la aplicación en marcha).
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
 |---|---|
 | Panel | `app/panel/`, `components/panel-nav.tsx`, `event-form.tsx`, `event-actions.tsx`, `registration-manager.tsx`, `person-form.tsx` |
-| Web pública | `app/(public)/`, `components/registration-form.tsx`, `lib/public-events.ts` |
+| Web pública | `app/(public)/`, `components/finder.tsx`, `event-links.tsx`, `public-nav.tsx`, `registration-form.tsx`, `lib/public-events.ts`, `finder.ts`, `maps.ts`, `calendar.ts`, `event-links.ts`, `site.ts` |
 | Centros y accesos | `app/panel/personas/`, `centros/`, `actividad/`, `app/entrar/`, `components/access-*.tsx`, `grant-access.tsx`, `center-manager.tsx`, `lib/access.ts` |
 | Fotos y deportes | `lib/photos.ts`, `lib/photo-options.ts`, `app/fotos/`, `app/panel/fotos/`, `app/panel/deportes/`, `components/photo-field.tsx`, `event-photo.tsx`, `event-dialogs.tsx`, `sport-manager.tsx` |
 | Inicio, estadísticas y participantes | `app/panel/page.tsx`, `estadisticas/`, `participantes/`, `components/charts.tsx`, `participant-list.tsx`, `lib/stats.ts`, `lib/period.ts` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs` |
 
 ### Errores y riesgos pendientes
 
@@ -95,6 +95,9 @@ Resultado: 12 de 13 probados de principio a fin.
 9. Las fotos ocupan sitio: unos 1 GB por cada 100 originales de 10 MB. Están en una carpeta de este equipo; al publicar habrá que moverlas a un almacenamiento y comprobar que caben en el plan gratuito. (Bloque 8)
 10. Los originales conservan la ubicación si la cámara la anotó. Solo los descarga quien los subió o quien edita el evento.
 11. Al archivar un evento, su foto deja de servirse, pero quien ya la vio puede conservarla en su navegador hasta un día.
+12. Los enlaces para compartir solo funcionan en este equipo hasta publicar la web. Entonces hay que definir `SITE_URL` y comprobar que WhatsApp enseña la foto. (Bloque 8)
+13. El formato de los enlaces de Google Maps no está documentado y podría cambiar. Si pasa, los nuevos abrirán solo Google Maps y el panel avisará; con una dirección escrita no afecta.
+14. Falta probar en un iPhone y un Android de verdad que se abren las aplicaciones de mapas y el calendario. Hoy está comprobado que cada enlace es el correcto. (Bloque 8)
 
 ### Resueltos
 
@@ -102,6 +105,7 @@ Resultado: 12 de 13 probados de principio a fin.
 |---|---|---|
 | 23/12/2026 | Sin control de versiones | Repositorio Git local, rama `main` |
 | 25/12/2026 | El historial solo estaba en este equipo | Repositorio privado en GitHub, actualizado con cada avance |
+| 25/12/2026 | La foto de la portada no llenaba su espacio por un estilo del panel | Estilos de Inicio limitados al panel |
 | 23/12/2026 | La contraseña podía quedar en la URL | El formulario se envía siempre por POST (`components/login-form.tsx`) |
 | 23/12/2026 | Cualquier organizador veía los datos de todos los centros | Roles por centro, aplicados en la base de datos |
 | 23/12/2026 | Intentos de contraseña ilimitados | Cada 10 minutos, 10 por cuenta y 30 por dirección (`lib/rate-limit.ts`) |

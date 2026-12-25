@@ -6,6 +6,7 @@ import { requireOrganizer } from '@/lib/auth';
 import { asUser } from '@/lib/db';
 import { CATEGORIES, LEVELS, type EventValues, type FormState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { findTarget, readPlace } from '@/lib/maps';
 
 const text = (n: number) => `$${n}`;
 const optional = (type: string) => (n: number) => `nullif($${n}::text, '')::${type}`;
@@ -19,9 +20,12 @@ const COLUMNS: Record<keyof EventValues, [column: string, sql: (n: number) => st
   registrationOpensAt: ['registration_opens_at', date], registrationDeadline: ['registration_deadline', date],
   sportId: ['sport_id', optional('uuid')], level: ['level', optional('text')], whatToBring: ['what_to_bring', text], rules: ['rules', text],
   photoId: ['photo_id', optional('uuid')], photoAlt: ['photo_alt', optional('text')], photoX: ['photo_x', text], photoY: ['photo_y', text],
+  mapPlace: ['map_place', text], mapTarget: ['map_target', optional('text')],
 };
 const FIELDS = Object.keys(COLUMNS) as (keyof EventValues)[];
 const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
+const NOT_A_MAP = 'Pega un enlace de Google Maps o escribe la dirección.';
 
 function validate(v: EventValues): FormState['errors'] {
   const errors: NonNullable<FormState['errors']> = {};
@@ -44,6 +48,8 @@ function validate(v: EventValues): FormState['errors'] {
   for (const field of ['whatToBring', 'rules'] as const) {
     if (v[field].length > 2500) errors[field] = 'Usa como máximo 2500 caracteres.';
   }
+  if (v.mapPlace.length > 1000) errors.mapPlace = 'Es demasiado largo. En Google Maps usa Compartir → Copiar enlace.';
+  else if (readPlace(v.mapPlace) === 'invalid') errors.mapPlace = NOT_A_MAP;
   if (v.photoId) {
     if (!isUuid(v.photoId) || ![v.photoX, v.photoY].every((n) => /^\d{1,3}$/.test(n) && Number(n) <= 100)) errors.photoId = 'Vuelve a elegir la foto.';
     if (!v.photoAlt) errors.photoAlt = 'Describe la foto en una frase.';
@@ -67,6 +73,9 @@ function explain(error: unknown): FormState {
   if (message === 'INVALID_PHOTO') return { errors: { photoId: 'Esta foto ya no está disponible. Elige otra.' } };
   if (message === 'EVENT_HAS_REGISTRATIONS') return { message: 'No se puede: ya se ha apuntado alguien.' };
   if (message === 'EVENT_NOT_FINISHED') return { message: 'Solo se archivan los eventos pasados o cancelados.' };
+  if (message === 'EVENT_NOT_UPCOMING') return { message: 'Solo se destacan actividades publicadas que no han empezado.' };
+  if (message === 'EVENT_NOT_FOUND') return { message: 'El evento no existe.' };
+  if (message === 'NOT_AUTHORIZED') return { message: 'Solo la administración general puede hacerlo.' };
   if (message === 'EVENT_ARCHIVED') return { message: 'Este evento está archivado. Recupéralo para cambiarlo.' };
   if (constraint === 'events_center_id_fkey') return { errors: { centerId: 'Elige un centro de la lista.' } };
   if (message === 'INVALID_CENTER') return { errors: { centerId: 'Este centro está desactivado. Elige otro.' } };
@@ -77,6 +86,21 @@ function explain(error: unknown): FormState {
   if (message === 'INVALID_STATUS_TRANSITION') return { message: 'El estado del evento ha cambiado. Recarga la página.' };
   console.error(error);
   return { message: 'No se ha podido guardar. Inténtalo de nuevo.' };
+}
+
+/** Destino de «Cómo llegar». Si el lugar no ha cambiado no se vuelve a preguntar: un fallo de red no debe perderlo. */
+async function targetFor(userId: string, id: string | null, place: string) {
+  if (!place) return '';
+  const saved = id && (await asUser(userId, (c) =>
+    c.query('select map_target from public.events where id = $1 and map_place = $2', [id, place]))).rows[0]?.map_target;
+  return saved || (await findTarget(place)) || '';
+}
+
+/** Comprueba lo que se pega en «Cómo llegar» antes de guardar. */
+export async function checkPlace(place: string): Promise<{ error: string } | { target: string | null }> {
+  await requireOrganizer();
+  if (typeof place !== 'string' || place.length > 1000 || readPlace(place) === 'invalid') return { error: NOT_A_MAP };
+  return { target: await findTarget(place) };
 }
 
 export async function saveEvent(id: string | null, _: FormState, formData: FormData): Promise<FormState> {
@@ -90,6 +114,7 @@ export async function saveEvent(id: string | null, _: FormState, formData: FormD
   if (errors) return { errors };
   if (id !== null && !isUuid(id)) return { message: 'El evento no existe.' };
 
+  values.mapTarget = await targetFor(organizer.id, id, values.mapPlace);
   const params = [...FIELDS.map((f) => values[f]), publish];
   const columns = FIELDS.map((f) => COLUMNS[f][0]);
   const sql = FIELDS.map((f, i) => COLUMNS[f][1](i + 1));
@@ -128,6 +153,19 @@ async function change(id: string, set: string): Promise<FormState> {
   return { ok: true };
 }
 
+/** Pone una actividad en el espacio grande de la portada, o la quita. Solo la administración general. */
+export async function featureEvent(id: string, featured: boolean): Promise<FormState> {
+  const organizer = await requireOrganizer();
+  if (!isUuid(id) || typeof featured !== 'boolean') return { message: 'El evento no existe.' };
+  try {
+    await asUser(organizer.id, (c) => c.query('select public.set_featured_event($1, $2)', [id, featured]));
+  } catch (error) {
+    return explain(error);
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
 export async function cancelEvent(id: string) { return change(id, `status = 'cancelled'`); }
 export async function unpublishEvent(id: string) { return change(id, `status = 'draft'`); }
 export async function archiveEvent(id: string) { return change(id, 'archived_at = now()'); }
@@ -144,9 +182,9 @@ export async function duplicateEvent(id: string, startsAt: string): Promise<Form
   try {
     const { rows } = await asUser(organizer.id, (c) => c.query(
       `insert into public.events (name, description, category, center_id, location, contact, capacity, level, what_to_bring, rules,
-         photo_id, photo_alt, photo_x, photo_y, sport_id, starts_at, ends_at, registration_opens_at, registration_deadline, status)
+         photo_id, photo_alt, photo_x, photo_y, map_place, map_target, sport_id, starts_at, ends_at, registration_opens_at, registration_deadline, status)
        select e.name, e.description, e.category, e.center_id, e.location, e.contact, e.capacity, e.level, e.what_to_bring, e.rules,
-         e.photo_id, e.photo_alt, e.photo_x, e.photo_y, (select s.id from public.sports s where s.id = e.sport_id and s.active),
+         e.photo_id, e.photo_alt, e.photo_x, e.photo_y, e.map_place, e.map_target, (select s.id from public.sports s where s.id = e.sport_id and s.active),
          ${moved('starts_at')}, ${moved('ends_at')}, ${moved('registration_opens_at')}, ${moved('registration_deadline')}, 'draft'
        from public.events e where e.id = $1 and private.can_manage_event(e.id) returning id`, [id, startsAt]));
     if (!rows[0]) return { message: 'El evento no existe.' };

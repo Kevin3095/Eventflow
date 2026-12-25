@@ -5,7 +5,7 @@ import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import sharp, { type Sharp } from 'sharp';
 import { asAnon, asUser } from './db';
-import { photoWidths } from './photo-options';
+import { photoWidths, type Photo } from './photo-options';
 
 const FORMATS = { jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' } as const;
 /** Evita que un archivo pequeño que se descomprime en una imagen gigantesca agote la memoria. */
@@ -75,4 +75,22 @@ export async function readOriginal(id: string): Promise<{ data: Buffer; name: st
   if (!name) return null;
   const format = name.slice('original.'.length) as keyof typeof FORMATS;
   return { data: await readFile(join(/* turbopackIgnore: true */ folder(id), name)), name: `foto.${format}`, type: FORMATS[format] };
+}
+
+/** Medidas que piden WhatsApp y las redes sociales. */
+export const SHARE_SIZE = { width: 1200, height: 630 };
+
+/** Recorte JPEG alrededor del punto más importante. Sale de una copia, que ya no lleva datos de la cámara. */
+export async function readShareImage(photo: Photo): Promise<Buffer | null> {
+  const widths = photoWidths(photo.width);
+  const width = widths.find((w) => w >= SHARE_SIZE.width) ?? widths.at(-1)!;
+  const copy = await readCopy(photo.id, String(width));
+  if (!copy) return null;
+  const scale = Math.max(SHARE_SIZE.width / photo.width, SHARE_SIZE.height / photo.height);
+  const scaled = { width: Math.max(SHARE_SIZE.width, Math.round(photo.width * scale)), height: Math.max(SHARE_SIZE.height, Math.round(photo.height * scale)) };
+  return sharp(copy).resize({ ...scaled, fit: 'fill' }).extract({
+    ...SHARE_SIZE,
+    left: Math.round((scaled.width - SHARE_SIZE.width) * photo.x / 100),
+    top: Math.round((scaled.height - SHARE_SIZE.height) * photo.y / 100),
+  }).jpeg({ quality: 82 }).toBuffer();
 }

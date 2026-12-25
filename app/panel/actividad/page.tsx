@@ -15,6 +15,8 @@ const ACTIONS: Record<string, (target: string | null) => string> = {
   event_draft: () => 'Devolvió un evento a borrador',
   event_archived: () => 'Archivó un evento',
   event_restored: () => 'Recuperó un evento archivado',
+  event_featured: () => 'Destacó un evento en la portada',
+  event_unfeatured: () => 'Quitó un evento de la portada',
   event_deleted: () => 'Eliminó un borrador',
   registration_added: () => 'Añadió a una persona',
   registration_updated: () => 'Corrigió los datos de una persona',

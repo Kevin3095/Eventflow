@@ -77,6 +77,10 @@ export type EventDetail = EventValues & {
   photoWidth: number | null; photoHeight: number | null;
 };
 
+/** Actividad que ocupa ahora la portada. Solo para la administración general. */
+export const getFeatured = (userId: string): Promise<{ id: string; name: string } | null> => asUser(userId, async (c) =>
+  (await c.query('select id, name from public.get_featured_event()')).rows[0] ?? null);
+
 export const getEvent = (userId: string, id: string): Promise<EventDetail | null> => asUser(userId, async (c) =>
   (await c.query(
     `select e.id, e.name, e.description, e.category, e.center_id as "centerId", e.location, e.contact, e.status,
@@ -88,5 +92,6 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
             coalesce(e.sport_id::text, '') as "sportId", coalesce(e.level, '') as level,
             e.what_to_bring as "whatToBring", e.rules, coalesce(e.photo_id::text, '') as "photoId",
             coalesce(e.photo_alt, '') as "photoAlt", e.photo_x::text as "photoX", e.photo_y::text as "photoY",
+            e.map_place as "mapPlace", coalesce(e.map_target, '') as "mapTarget",
             p.width as "photoWidth", p.height as "photoHeight"
      from public.events e left join public.photos p on p.id = e.photo_id where e.id = $1`, [id])).rows[0] ?? null);

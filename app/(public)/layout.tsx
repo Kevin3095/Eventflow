@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { PublicNav } from '@/components/public-nav';
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
@@ -7,11 +8,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="wrap">
           <Link href="/" className="logo">EventFlow</Link>
-          <nav aria-label="Principal">
-            <Link href="/#actividades">Actividades</Link>
-            <Link href="/#como-funciona">Cómo funciona</Link>
-            <Link href="/panel" className="outlined">Organizadores</Link>
-          </nav>
+          <PublicNav />
         </div>
       </header>
       <main>{children}</main>

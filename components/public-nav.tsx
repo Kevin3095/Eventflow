@@ -1,0 +1,26 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useState } from 'react';
+import { Icon } from '@/components/icon';
+
+/** Menú de la web pública. En el móvil se pliega; sin JavaScript queda siempre abierto. */
+export function PublicNav() {
+  const pathname = usePathname();
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === pathname;
+  const close = () => setOpenAt(null);
+  return (
+    <>
+      <button className="menu-button" type="button" aria-expanded={open} aria-controls="menu-publico"
+        onClick={() => setOpenAt(open ? null : pathname)}><Icon name="menu" />Menú</button>
+      <nav id="menu-publico" className={open ? 'open' : undefined} aria-label="Principal">
+        <Link href="/#actividades" onClick={close}>Actividades</Link>
+        <Link href="/#como-funciona" onClick={close}>Cómo funciona</Link>
+        <Link href="/panel" className="outlined" onClick={close}>Organizadores</Link>
+      </nav>
+      <noscript><style>{'.topbar .menu-button { display: none } .topbar nav { display: flex }'}</style></noscript>
+    </>
+  );
+}

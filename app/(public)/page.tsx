@@ -1,64 +1,159 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
+import Link from 'next/link';
 import pista from '@/app/images/pista.jpg';
 import { EventCard } from '@/components/event-card';
-import { isUuid } from '@/lib/events';
-import { listActiveCenters, listPublicEvents } from '@/lib/public-events';
+import { EventPhoto } from '@/components/event-photo';
+import { Finder, OnlyFree } from '@/components/finder';
+import { Court, Icon } from '@/components/icon';
+import { formatLong } from '@/lib/event-options';
+import { finderUrl, isFiltered, matches, nothingFound, PAGE, readFilters, readShown, WHEN, type Filters, type Params } from '@/lib/finder';
+import { listActiveCenters, listPublicEvents, type PublicEvent } from '@/lib/public-events';
 
 export const metadata: Metadata = { title: 'Próximas actividades' };
 
 const STEPS = [
-  ['Elige', 'Filtra por centro y mira cuántas plazas quedan.'],
+  ['Elige', 'Busca por deporte, centro o fecha y mira cuántas plazas quedan.'],
   ['Apúntate', 'Escribe tu nombre, tu correo y tu centro. Verás la confirmación al momento.'],
-  ['Juega', 'Anota la fecha. Si no puedes venir, avisa al contacto de la actividad para liberar tu plaza.'],
+  ['Juega', 'Guarda la fecha en tu calendario. Si no puedes venir, avisa al contacto de la actividad.'],
 ];
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<{ centro?: string }> }) {
-  const { centro } = await searchParams;
-  const centerId = isUuid(centro) ? centro : undefined;
-  const [centers, events] = await Promise.all([listActiveCenters(), listPublicEvents(centerId)]);
+const sportsOf = (events: PublicEvent[]) => [...new Map(events.filter((e) => e.sportId && e.availability !== 'cancelled')
+  .map((e) => [e.sportId!, { id: e.sportId!, name: e.sportName! }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+
+function Cards({ events }: { events: PublicEvent[] }) {
+  return (
+    <ul className="event-cards">{events.map((e) => (
+      <li key={e.id} className={`event-card ${e.availability}`}><EventCard {...e} href={`/eventos/${e.id}`} /></li>
+    ))}</ul>
+  );
+}
+
+function Featured({ event }: { event: PublicEvent }) {
+  const open = event.availability === 'open';
+  return (
+    <article className="event-featured">
+      <div className={`featured-media ${event.category}`}>
+        {event.photo ? <EventPhoto photo={event.photo} sizes="(min-width: 80rem) 40rem, (min-width: 56rem) 55vw, 100vw" /> : <Court />}
+      </div>
+      <div className="featured-text">
+        <p><b>Destacada · {formatLong(event.startsAt)}</b></p>
+        <h3><Link href={`/eventos/${event.id}`}>{event.name}</Link></h3>
+        {event.description && <p className="featured-lead">{event.description}</p>}
+        <p className="featured-place"><Icon name="pin" />{event.centerName}</p>
+        <p><b>{event.spots <= 0 ? 'Completo' : `${event.spots === 1 ? '1 plaza libre' : `${event.spots} plazas libres`} de ${event.capacity}`}</b></p>
+        <span className="button" aria-hidden="true">{open ? 'Ver y apuntarme' : 'Ver detalles'}</span>
+      </div>
+    </article>
+  );
+}
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const filters = readFilters(params);
+  const shown = readShown(params);
+  const filtered = isFiltered(filters);
+  const [centers, all] = await Promise.all([listActiveCenters(), listPublicEvents()]);
+  const now = new Date();
+
+  const featured = filtered ? undefined : all.find((e) => e.featured);
+  const found = all.filter((e) => e !== featured && matches(e, filters, now));
+  const sports = sportsOf(all);
+  const sport = sports.find((s) => s.id === filters.sport);
+  const center = centers.find((c) => c.id === filters.center);
+  // Solo se ofrecen deportes que dan resultados con los demás filtros, y el elegido.
+  const offered = new Set(sportsOf(all.filter((e) => matches(e, { ...filters, sport: '' }, now))).map((s) => s.id));
+  const chips = sports.filter((s) => offered.has(s.id) || s === sport);
+  const without = (change: Partial<Filters>) => finderUrl({ ...filters, ...change });
+  const tags = ([
+    [filters.text && `«${filters.text}»`, { text: '' }],
+    [filters.sport && (sport?.name ?? 'Deporte'), { sport: '' }],
+    [filters.center && (center?.name ?? 'Centro'), { center: '' }],
+    [filters.when && WHEN[filters.when], { when: '' }],
+    [filters.free && 'Con plazas libres', { free: false }],
+  ] as [string | false, Partial<Filters>][]).filter(([label]) => label);
+
+  const choices = (
+    <div className="finder-row">
+      {chips.length > 0 && (
+        <nav className="chips wide-only" aria-label="Deporte">
+          {[{ id: '', name: 'Todos' }, ...chips].map((s) => (
+            <Link key={s.id} className="chip" href={without({ sport: s.id })} prefetch={false} aria-current={filters.sport === s.id ? 'true' : undefined}>{s.name}</Link>
+          ))}
+        </nav>
+      )}
+      <OnlyFree filters={filters} />
+    </div>
+  );
+  const more = found.length > shown && (
+    <Link className="button secondary more" href={finderUrl(filters, shown + PAGE)} scroll={false} prefetch={false}>Ver más</Link>
+  );
 
   return (
     <>
-      <section className="hero home">
-        <div className="hero-text">
-          <h1>Sal del trabajo. <br />Entra en juego.</h1>
-          <p>Actividades cerca de tu centro. Apúntate con tu correo, sin crear una cuenta.</p>
-        </div>
-        <div className="hero-media">
-          <Image src={pista} alt="" fill sizes="(min-width: 56rem) 55vw, 100vw" loading="eager" fetchPriority="high" />
-        </div>
-      </section>
-      <div className="wrap">
-        <form className="finder" action="/#actividades">
-          <div className="field">
-            <label htmlFor="centro">Centro</label>
-            <select id="centro" name="centro" defaultValue={centerId ?? ''} key={centerId ?? ''}>
-              <option value="">Todos los centros</option>
-              {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+      {filtered ? (
+        <section className="hero results"><div className="wrap"><h1>Actividades</h1></div></section>
+      ) : (
+        <section className="hero home">
+          <div className="hero-text">
+            <h1>Sal del trabajo. <br />Entra en juego.</h1>
+            <p>Actividades cerca de tu centro. Apúntate con tu correo, sin crear una cuenta.</p>
           </div>
-          <button className="button">Filtrar</button>
-        </form>
+          <div className="hero-media">
+            <Image src={pista} alt="" fill sizes="(min-width: 56rem) 55vw, 100vw" loading="eager" fetchPriority="high" />
+          </div>
+        </section>
+      )}
+      <div className="wrap">
+        <Finder filters={filters} centers={centers} sports={sports} items={all.filter((e) => matches(e, { ...filters, sport: '', center: '', when: '', free: false }, now))
+          .map(({ sportId, centerId, startsAt, endsAt, spots, availability }) => ({ sportId, centerId, startsAt, endsAt, spots, availability }))} />
       </div>
-      <section className="wrap section" id="actividades">
-        <h2>Próximas actividades</h2>
-        {events.length === 0 ? (
-          <p className="card">{centerId ? 'Este centro no tiene próximas actividades.' : 'No hay próximas actividades por ahora.'}</p>
-        ) : (
-          <ul className="event-cards">{events.map((e) => (
-            <li key={e.id} className={`event-card ${e.availability}`}><EventCard {...e} href={`/eventos/${e.id}`} /></li>
-          ))}</ul>
-        )}
-      </section>
-      <section className="steps" id="como-funciona">
-        <div className="wrap section">
-          <h2>Cómo funciona</h2>
-          <ol>
-            {STEPS.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
-          </ol>
-        </div>
-      </section>
+      {filtered ? (
+        <section className="wrap section compact" id="actividades">
+          {choices}
+          <div className="found">
+            {found.length > 0 && <h2 role="status">{found.length === 1 ? '1 actividad' : `${found.length} actividades`}</h2>}
+            {tags.map(([label, change]) => (
+              <Link key={label as string} className="tag" href={without(change)} prefetch={false}>
+                <span className="sr-only">Quitar filtro: </span>{label}<Icon name="close" />
+              </Link>
+            ))}
+            {found.length > 0 && <Link className="clear" href="/">Quitar filtros</Link>}
+          </div>
+          {found.length > 0 ? <><Cards events={found.slice(0, shown)} />{more}</> : (
+            <>
+              <div className="nothing" role="status">
+                <h2>{nothingFound(filters, sport?.name, center?.name)}</h2>
+                <p>Prueba con {filters.when ? 'otra fecha' : 'otra búsqueda'} o mira todo lo que viene.</p>
+                <Link className="button" href="/">Quitar filtros</Link>
+              </div>
+              {all.length > 0 && <><h2>Lo próximo</h2><Cards events={all.filter((e) => e.availability !== 'cancelled').slice(0, 3)} /></>}
+            </>
+          )}
+        </section>
+      ) : (
+        <>
+          <section className="wrap section" id="actividades">
+            <h2>Próximas actividades</h2>
+            {all.length === 0 ? <p className="card">No hay próximas actividades por ahora.</p> : (
+              <>
+                {choices}
+                {featured && <Featured event={featured} />}
+                {found.length > 0 && <Cards events={found.slice(0, shown)} />}
+                {more}
+              </>
+            )}
+          </section>
+          <section className="steps" id="como-funciona">
+            <div className="wrap section">
+              <h2>Cómo funciona</h2>
+              <ol>
+                {STEPS.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}
+              </ol>
+            </div>
+          </section>
+        </>
+      )}
     </>
   );
 }

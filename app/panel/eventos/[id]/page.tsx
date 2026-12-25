@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { EventForm } from '@/components/event-form';
 import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
-import { getEvent, isUuid, listCenters, listSports } from '@/lib/events';
+import { getEvent, getFeatured, isUuid, listCenters, listSports } from '@/lib/events';
 
 export const metadata: Metadata = { title: 'Editar evento' };
 
@@ -17,7 +17,9 @@ export default async function EventPage({ params, searchParams }: {
   const { aviso } = await searchParams;
   const event = isUuid(id) ? await getEvent(organizer.id, id) : null;
   if (!event) notFound();
-  const [centers, sports] = await Promise.all([listCenters(organizer.id), listSports(organizer.id)]);
+  const isAdmin = organizer.role === 'admin';
+  const [centers, sports, featured] = await Promise.all([
+    listCenters(organizer.id), listSports(organizer.id), isAdmin ? getFeatured(organizer.id) : null]);
 
   return (
     <>
@@ -35,7 +37,7 @@ export default async function EventPage({ params, searchParams }: {
       {aviso === 'creado' && <p className="notice ok" role="status">Evento creado.</p>}
       {aviso === 'duplicado' && <p className="notice ok" role="status">Borrador creado. Revísalo y publícalo cuando quieras.</p>}
       {event.archived ? <p className="notice">Este evento está archivado: no se ve en la web. Recupéralo si quieres cambiarlo.</p> : event.status === 'cancelled' && <p className="notice">Este evento está cancelado y ya no se puede modificar.</p>}
-      <EventForm key={event.id} event={event} centers={centers.filter((c) => (c.active && c.mine) || c.id === event.centerId)}
+      <EventForm key={event.id} event={event} canFeature={isAdmin} featured={featured} centers={centers.filter((c) => (c.active && c.mine) || c.id === event.centerId)}
         sports={sports.filter((s) => s.active || s.id === event.sportId)} />
     </>
   );

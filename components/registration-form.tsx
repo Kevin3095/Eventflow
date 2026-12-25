@@ -2,6 +2,8 @@
 
 import { startTransition, useActionState, useEffect, useRef, type ReactNode } from 'react';
 import { registerForEvent } from '@/app/(public)/actions';
+import { EventPhoto } from '@/components/event-photo';
+import type { Photo } from '@/lib/photo-options';
 import type { RegistrationState, RegistrationValues } from '@/lib/event-options';
 
 type Props = {
@@ -9,9 +11,12 @@ type Props = {
   centers: { id: string; name: string }[];
   /** Motivo por el que no se admiten inscripciones, si lo hay. */
   unavailable?: string;
+  photo: Photo | null;
+  /** Calendario, cómo llegar y compartir: se ofrecen al confirmar. */
+  links: ReactNode;
 };
 
-export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable }: Props) {
+export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, photo, links }: Props) {
   const [state, action, pending] = useActionState(registerForEvent, {} as RegistrationState);
   const errors = state.errors ?? {};
   const confirmation = useRef<HTMLElement>(null);
@@ -28,12 +33,14 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
         </svg>
         <h2 id="confirmacion">Estás dentro</h2>
         <div className="joined-card">
+          {photo && <EventPhoto photo={{ ...photo, alt: '' }} sizes="(min-width: 56rem) 32rem, 100vw" />}
           <h3>{eventName}</h3>
           <p>{when}</p>
           <p>{location}</p>
           <p className="hint">Plaza a nombre de {state.registeredEmail}</p>
         </div>
-        <p>No se envían correos: guarda o anota estos datos. Para liberar tu plaza, contacta con {contact}.</p>
+        <p>No se envían correos: guárdala en tu calendario. Para liberar tu plaza, contacta con {contact}.</p>
+        {links}
       </section>
     );
   }

@@ -2,13 +2,19 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { AvailabilityBadge } from '@/components/availability-badge';
+import { EventCard } from '@/components/event-card';
+import { EventLinks } from '@/components/event-links';
 import { EventPhoto } from '@/components/event-photo';
 import { Court, Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
 import { RegistrationForm } from '@/components/registration-form';
+import { eventLinks, eventUrl } from '@/lib/event-links';
 import { CATEGORIES, formatLong, formatMoment, formatWhen, LEVELS, lines } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
-import { getPublicEvent, listActiveCenters } from '@/lib/public-events';
+import { placeAddress } from '@/lib/maps';
+import { SHARE_SIZE } from '@/lib/photos';
+import { getPublicEvent, listActiveCenters, listPublicEvents } from '@/lib/public-events';
+import { siteUrl } from '@/lib/site';
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -34,14 +40,30 @@ function Seats({ taken, capacity }: { taken: number; capacity: number }) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const event = isUuid(id) ? await getPublicEvent(id) : null;
-  return { title: event?.name ?? 'Página no encontrada' };
+  if (!event) return { title: 'Página no encontrada' };
+  // Lo que enseñan WhatsApp y las redes al compartir el enlace.
+  const url = eventUrl(await siteUrl(), event.id);
+  const description = `${formatWhen(event.startsAt, event.endsAt)} · ${event.centerName}`;
+  return {
+    title: event.name, description,
+    openGraph: {
+      title: event.name, description, url, siteName: 'EventFlow', locale: 'es_ES', type: 'website',
+      images: event.photo ? [{ url: `${url}/imagen`, ...SHARE_SIZE, alt: event.photo.alt, type: 'image/jpeg' }] : undefined,
+    },
+  };
 }
 
 export default async function PublicEventPage({ params }: Props) {
   const { id } = await params;
   const event = isUuid(id) ? await getPublicEvent(id) : null;
   if (!event) notFound();
-  const centers = await listActiveCenters();
+  const [centers, upcoming, site] = await Promise.all([listActiveCenters(), listPublicEvents(), siteUrl()]);
+  const finished = event.availability === 'past' || event.availability === 'cancelled';
+  const links = finished ? null : <EventLinks data={eventLinks(event, site)} />;
+  const address = placeAddress(event.mapPlace);
+  // Con plazas; primero las del mismo centro. Dentro de cada grupo ya vienen por fecha.
+  const others = upcoming.filter((e) => e.id !== event.id && e.availability === 'open')
+    .sort((a, b) => Number(b.centerId === event.centerId) - Number(a.centerId === event.centerId)).slice(0, 3);
 
   const when = formatWhen(event.startsAt, event.endsAt);
   const taken = event.capacity - event.spots;
@@ -62,8 +84,9 @@ export default async function PublicEventPage({ params }: Props) {
       <div className="wrap event-layout">
         <div className="event-info">
           {event.description && <p className="prose lead">{event.description}</p>}
+          {links}
           <dl className="facts">
-            <div><dt>Ubicación</dt><dd>{event.location}</dd></div>
+            <div><dt>Ubicación</dt><dd>{event.location}{address && address !== event.location && <span className="address">{address}</span>}</dd></div>
             <div><dt>Centro organizador</dt><dd>{event.centerName}</dd></div>
             <div><dt>{event.sportName ? 'Deporte' : 'Categoría'}</dt><dd>{event.sportName ?? CATEGORIES[event.category]}</dd></div>
             {event.level && <div><dt>Nivel</dt><dd>{LEVELS[event.level]}</dd></div>}
@@ -94,10 +117,21 @@ export default async function PublicEventPage({ params }: Props) {
             {event.availability !== 'cancelled' && <Seats taken={taken} capacity={event.capacity} />}
           </div>
           <RegistrationForm key={event.id} eventId={event.id} eventName={event.name} when={when} location={event.location}
-            contact={event.contact} centers={centers} unavailable={UNAVAILABLE[event.availability]} />
+            contact={event.contact} centers={centers} unavailable={UNAVAILABLE[event.availability]}
+            photo={event.photo} links={links} />
           </>}
         </div>
       </div>
+      {others.length > 0 && (
+        <section className="others">
+          <div className="wrap section">
+            <h2>Otras actividades</h2>
+            <ul className="event-cards">{others.map((e) => (
+              <li key={e.id} className="event-card open"><EventCard {...e} href={`/eventos/${e.id}`} /></li>
+            ))}</ul>
+          </div>
+        </section>
+      )}
     </>
   );
 }

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Versión** | 0.7 |
+| **Versión** | 0.8 |
 | **Fecha** | 25/12/2026 |
 | **Presupuesto objetivo** | 0 € |
 | **Primer contexto** | Deporte del Mes — Decathlon |
@@ -91,7 +91,7 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 
 **Campos:** identificador, nombre, descripción, categoría, centro organizador, ubicación, contacto (preferiblemente un buzón genérico), inicio, fin, cierre de la inscripción, capacidad y estado.
 
-**Campos opcionales:** deporte (solo en la categoría «Deporte»), nivel, foto con su descripción y encuadre, qué llevar, normas y apertura de la inscripción.
+**Campos opcionales:** deporte (solo en la categoría «Deporte»), nivel, foto con su descripción y encuadre, qué llevar, normas, apertura de la inscripción y cómo llegar (enlace de Google Maps o dirección).
 
 **Categorías:** deporte, bienestar, formación, social y otro.
 
@@ -110,6 +110,16 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - Los eventos cancelados siguen visibles al público con la etiqueta «Cancelado».
 
 **Fotos:** JPG, PNG o WebP de hasta 10 MB; se recomiendan al menos 1600 × 900 píxeles. Se conserva el original, privado, y se muestran copias WebP de varios tamaños sin ubicación ni datos de la cámara. Quien edita marca el punto más importante, que se conserva al recortar. La descripción para quien no puede verla es obligatoria.
+
+**Web pública:**
+
+- El buscador mira el nombre, la descripción y el deporte, con o sin acentos. Los filtros (deporte, centro, fecha y solo con plazas libres) se combinan, se quitan por separado y van en la dirección, para poder compartir una búsqueda. Solo se ofrecen deportes con actividades próximas.
+- Las actividades se ordenan por fecha, de doce en doce. Las completas se ven, sin botón para apuntarse. Con tres plazas o menos se avisa de que quedan pocas.
+- La administración general puede destacar una actividad publicada que no haya empezado. Solo hay una. Si empieza, se cancela o no hay ninguna, el espacio no aparece. Al filtrar tampoco.
+- «Cómo llegar» abre Google Maps, Waze y, en dispositivos Apple, Apple Maps. EventFlow no pide la ubicación de nadie. Si el enlace no dice el punto exacto, solo se ofrece Google Maps y el panel avisa. Sin enlace ni dirección no hay botón.
+- «Añadir al calendario» da un archivo con aviso dos horas antes o abre Google Calendar. Si la actividad cambia después, el calendario de la persona no se actualiza.
+- «Compartir» usa WhatsApp, copiar el enlace o las opciones del móvil, solo con datos públicos.
+- Al final de cada actividad se proponen las tres próximas con plazas, primero las del mismo centro.
 
 ### C. Inscripciones
 

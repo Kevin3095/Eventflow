@@ -5,18 +5,20 @@ import type { Category, Level } from './event-options';
 import type { Photo } from './photo-options';
 
 export type PublicEvent = {
-  id: string; name: string; description: string; category: Category; centerName: string;
+  id: string; name: string; description: string; category: Category; centerId: string; centerName: string;
   location: string; contact: string; startsAt: Date; endsAt: Date; registrationDeadline: Date;
   capacity: number; spots: number; availability: Availability;
-  sportName: string | null; level: Level | null; whatToBring: string; rules: string; registrationOpensAt: Date | null; photo: Photo | null;
+  sportId: string | null; sportName: string | null; level: Level | null; whatToBring: string; rules: string; registrationOpensAt: Date | null; photo: Photo | null;
+  mapPlace: string; mapTarget: string | null; featured: boolean;
 };
 export type Availability = 'open' | 'soon' | 'full' | 'closed' | 'past' | 'cancelled';
 
 const SELECT = `
-  select id, name, description, category, center_name as "centerName", location, contact,
+  select id, name, description, category, center_id as "centerId", center_name as "centerName", location, contact,
          starts_at as "startsAt", ends_at as "endsAt", registration_deadline as "registrationDeadline",
-         capacity, available_spots as spots, sport_name as "sportName", level, what_to_bring as "whatToBring", rules,
+         capacity, available_spots as spots, sport_id as "sportId", sport_name as "sportName", level, what_to_bring as "whatToBring", rules,
          registration_opens_at as "registrationOpensAt", photo,
+         map_place as "mapPlace", map_target as "mapTarget", featured,
          case when status = 'cancelled' then 'cancelled'
               when ends_at < now() then 'past'
               when registration_deadline < now() then 'closed'
@@ -31,11 +33,10 @@ export async function listActiveCenters(): Promise<{ id: string; name: string }[
 }
 
 /** Actividades que aún no han terminado, incluidas las canceladas. */
-export async function listPublicEvents(centerId?: string): Promise<PublicEvent[]> {
+export async function listPublicEvents(): Promise<PublicEvent[]> {
   await connection();
   return asAnon(async (c) => (await c.query(
-    `${SELECT} where ends_at >= now() and ($1::uuid is null or center_id = $1) order by starts_at, name`,
-    [centerId ?? null])).rows);
+    `${SELECT} where ends_at >= now() order by starts_at, name`)).rows);
 }
 
 export const getPublicEvent = cache(async (id: string): Promise<PublicEvent | null> => {

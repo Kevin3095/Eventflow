@@ -484,6 +484,48 @@ test('fotos: sin descripción no valen, y solo son públicas las de eventos visi
   assert.deepEqual(await clean(), [photo]);
 });
 
+test('destacada: solo la elige la administración, hay una como máximo y deja de contar si no va a celebrarse', async () => {
+  const collaborator = '99999999-aaaa-4999-8999-999999999999';
+  await pool.query(`insert into auth.users (id) values ('${collaborator}');
+    insert into public.organizers (id, organization_id, role, full_name) values ('${collaborator}', '${ORG}', 'manager', 'Responsable');
+    insert into public.organizer_centers values ('${collaborator}', '${CENTER}')`);
+  const asManager = (sql, params) => as('authenticated', collaborator, (c) => c.query(sql, params));
+  const [one, two, draft] = [await createEvent(), await createEvent(), await createEvent({ status: 'draft' })];
+  const set = 'select public.set_featured_event($1, $2)';
+  const featured = async () => (await anon('select id from public.get_public_events() where featured')).rows.map((r) => r.id);
+  await assert.rejects(asManager(set, [one, true]), /NOT_AUTHORIZED/);
+  await assert.rejects(asManager('select * from public.get_featured_event()'), /NOT_AUTHORIZED/);
+  await assert.rejects(anon(set, [one, true]), /permission denied/);
+  await assert.rejects(asManager('update public.organizations set featured_event_id = $1', [one]), /permission denied/);
+  await assert.rejects(organizer(set, [draft, true]), /EVENT_NOT_UPCOMING/);
+
+  await organizer(set, [one, true]);
+  await organizer(set, [one, true]);
+  assert.deepEqual(await featured(), [one]);
+  await organizer(set, [two, true]); // Sustituye a la anterior.
+  await organizer(set, [one, false]); // Ya no lo era: no quita la nueva.
+  assert.deepEqual(await featured(), [two]);
+  assert.deepEqual((await organizer('select id from public.get_featured_event()')).rows, [{ id: two }]);
+  const { rows } = await organizer(`select action from public.activity_log where event_id = any($1) and action like '%featured' order by id`, [[one, two]]);
+  assert.deepEqual(rows.map((r) => r.action), ['event_featured', 'event_featured']);
+
+  await organizer(`update public.events set status = 'cancelled' where id = $1`, [two]);
+  assert.deepEqual(await featured(), []);
+  assert.equal((await organizer('select 1 from public.get_featured_event()')).rows.length, 0);
+  await organizer(set, [one, true]);
+  await startEvent(one);
+  assert.deepEqual(await featured(), []);
+  await assert.rejects(organizer(set, [one, true]), /EVENT_NOT_UPCOMING/);
+});
+
+test('cómo llegar: el destino necesita un lugar', async () => {
+  const id = await createEvent();
+  await assert.rejects(organizer(`update public.events set map_target = '40.5,-3.6' where id = $1`, [id]), /events_map_target/);
+  await organizer(`update public.events set map_place = 'Calle de Ejemplo, 1', map_target = 'Calle de Ejemplo, 1' where id = $1`, [id]);
+  assert.deepEqual((await anon('select map_place, map_target, featured from public.get_public_events() where id = $1', [id])).rows,
+    [{ map_place: 'Calle de Ejemplo, 1', map_target: 'Calle de Ejemplo, 1', featured: false }]);
+});
+
 test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde nada', async () => {
   const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
   await pool.query('create database actualizacion');
@@ -505,6 +547,9 @@ test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde na
     const previous = (await old.query('select * from public.events')).rows[0];
     await old.query('begin');
     await old.query(await read('supabase/migrations/20261225000000_complete_events.sql'));
+    await old.query('commit');
+    await old.query('begin');
+    await old.query(await read('supabase/migrations/20261226000000_public_site.sql'));
     await old.query('commit');
     const migrated = (await old.query('select * from public.events')).rows[0];
     for (const key of Object.keys(previous)) assert.deepEqual(migrated[key], previous[key], key);

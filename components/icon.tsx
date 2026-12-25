@@ -17,6 +17,14 @@ const PATHS = {
   ball: <><circle cx="10" cy="10" r="7.5" /><path d="M10 2.5v15M2.5 10h15M4.8 4.6c3 3.2 3 7.6 0 10.8M15.2 4.6c-3 3.2-3 7.6 0 10.8" strokeWidth="1.5" /></>,
   camera: <><path d="M3 6h3l1.5-2h5L14 6h3v10H3z" strokeLinejoin="round" /><circle cx="10" cy="11" r="2.75" /></>,
   box: <><path d="M2.5 4h15v4h-15zM4 8v8h12V8M8 11.5h4" strokeLinejoin="round" /></>,
+  calendar: <><rect x="3" y="4" width="14" height="13" rx="2" /><path d="M3 8.5h14M7 2v4M13 2v4" /></>,
+  route: <path d="M10 2l8 8-8 8-8-8zM7.5 12V9.5H12M10.5 7.5l2 2-2 2" />,
+  share: <><circle cx="15" cy="4.5" r="2.5" /><circle cx="5" cy="10" r="2.5" /><circle cx="15" cy="15.5" r="2.5" /><path d="M7.2 8.8l5.6-3.1M7.2 11.2l5.6 3.1" /></>,
+  star: <path d="M10 2.5l2.3 4.8 5.2.7-3.8 3.6 1 5.2-4.7-2.6-4.7 2.6 1-5.2L2.5 8l5.2-.7z" strokeLinejoin="round" />,
+  tune: <><path d="M3 6h7M14 6h3M3 14h3M10 14h7" /><circle cx="12" cy="6" r="2" /><circle cx="8" cy="14" r="2" /></>,
+  link: <path d="M8.5 11.5a3.5 3.5 0 005 0l2.5-2.5a3.5 3.5 0 00-5-5l-1 1M11.5 8.5a3.5 3.5 0 00-5 0L4 11a3.5 3.5 0 005 5l1-1" />,
+  chat: <path d="M3 17l1-3.5a7 7 0 112.7 2.6z" strokeLinejoin="round" />,
+  search: <><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.5 12.5L18 18" /></>,
   pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
 };
 

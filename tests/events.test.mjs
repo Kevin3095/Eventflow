@@ -36,7 +36,7 @@ before(async () => {
   app = await startApp({ name: 'eventos', port: 3991, dbPort: 54992 });
   ({ base: BASE, admin, page, button, see, shot } = app);
   password = await saveOrganizer(app.db, EMAIL, 'Administración Ficticia');
-  await admin.query('truncate public.events, public.registrations cascade');
+  await admin.query('delete from public.registrations; delete from public.events');
   await page.goto(`${BASE}/login`);
   await page.getByLabel('Correo electrónico').fill(EMAIL);
   await page.getByLabel('Contraseña').fill(password);

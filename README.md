@@ -2,7 +2,7 @@
 
 Aplicación web para crear, publicar y analizar actividades. La definición funcional está en [docs/PRD.md](docs/PRD.md) y el progreso en [docs/SEGUIMIENTO.md](docs/SEGUIMIENTO.md).
 
-**Estado:** bloques 0 a 5 terminados. Funcionan la web pública con inscripción, los eventos con foto y deporte, los inscritos y la asistencia, los centros y accesos por rol, y las pantallas de inicio, estadísticas y participantes.
+**Estado:** bloques 0 a 6 terminados. Funcionan la web pública con buscador, filtros, inscripción, calendario, cómo llegar y compartir, los eventos con foto y deporte, los inscritos y la asistencia, los centros y accesos por rol, y las pantallas de inicio, estadísticas y participantes.
 
 Todo se ejecuta en este equipo: no necesita Docker, Supabase ni ninguna cuenta externa.
 
@@ -41,6 +41,12 @@ La base de datos y las fotos de los eventos (`.local/fotos`) están en `.local/`
 De cada foto se guarda el original y copias WebP de hasta 480, 960, 1600 y 2400 píxeles de ancho (`lib/photos.ts`). El original conserva la ubicación si la cámara la anotó: solo pueden descargarlo quien lo subió y quien edita el evento. Las fotos que ya no usa ningún evento se borran al subir otra, pasado un día.
 
 Usa solo datos ficticios. Antes de recoger datos reales hay que completar el aviso de privacidad de `components/registration-form.tsx` (responsable y plazo de conservación).
+
+## Enlaces y mapas
+
+Los enlaces que se comparten usan la dirección con la que se abre la web. Mientras la aplicación solo esté en este equipo, no funcionan fuera de él. Al publicarla, define `SITE_URL` (por ejemplo, `https://eventos.example.com`).
+
+Al guardar un enlace corto de Google Maps, el servidor le pregunta a Google adónde lleva (`lib/maps.ts`). Solo consulta direcciones de Google Maps, no envía datos de nadie y no necesita clave.
 
 ## Límite de intentos
 

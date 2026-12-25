@@ -4,15 +4,16 @@ import { startTransition, useActionState, useState, type FormEvent, type ReactNo
 import { saveEvent } from '@/app/panel/actions';
 import { EventActions } from '@/components/event-actions';
 import { EventCard } from '@/components/event-card';
+import { PlaceCheck } from '@/components/place-check';
 import { PhotoField } from '@/components/photo-field';
 import { CATEGORIES, fromMadrid, LEVELS, type Category, type Center, type EventValues, type FormState, type Sport } from '@/lib/event-options';
 import type { EventDetail } from '@/lib/events';
 import type { Photo } from '@/lib/photo-options';
 
-type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail };
-const OPTIONAL: (keyof EventValues)[] = ['description', 'sportId', 'level', 'whatToBring', 'rules', 'registrationOpensAt'];
+type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail; canFeature?: boolean; featured?: { id: string; name: string } | null };
+const OPTIONAL: (keyof EventValues)[] = ['description', 'sportId', 'level', 'whatToBring', 'rules', 'registrationOpensAt', 'mapPlace'];
 
-export function EventForm({ centers, sports, event }: Props) {
+export function EventForm({ centers, sports, event, canFeature = false, featured = null }: Props) {
   const [state, action, pending] = useActionState(saveEvent.bind(null, event?.id ?? null), {} as FormState);
   const onlyCenter = centers.length === 1 ? centers[0].id : '';
   /** Lo escrito hasta ahora, para la muestra de la tarjeta. */
@@ -103,6 +104,11 @@ export function EventForm({ centers, sports, event }: Props) {
                 </select>
               ))}
             </div>
+            <div>
+              {field('mapPlace', 'Enlace de Google Maps o dirección (opcional)', <input {...bind('mapPlace', true)} maxLength={1000} />,
+                'En Google Maps: Compartir → Copiar enlace, y pégalo aquí.')}
+              {!locked && !errors.mapPlace && <PlaceCheck place={live.mapPlace ?? ''} saved={event} />}
+            </div>
             {field('contact', 'Contacto', <input {...bind('contact', true)} maxLength={200} />,
               'Será público. Usa un buzón genérico, no un dato personal.')}
           </section>
@@ -159,7 +165,7 @@ export function EventForm({ centers, sports, event }: Props) {
             </div>
           </div>
         )}
-        {event && <EventActions event={event} />}
+        {event && <EventActions event={event} canFeature={canFeature} featured={featured} />}
       </div>
     </div>
   );

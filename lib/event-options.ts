@@ -85,6 +85,8 @@ export type EventValues = {
   startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string; capacity: string;
   sportId: string; level: string; whatToBring: string; rules: string;
   photoId: string; photoAlt: string; photoX: string; photoY: string;
+  /** Enlace de Google Maps o dirección, y el destino que entienden todas las aplicaciones. */
+  mapPlace: string; mapTarget: string;
 };
 /** Fechas de un evento tal como las usa un campo de fecha: hora de Madrid, «2027-01-15T18:30». */
 export type LocalDates = { startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string };
