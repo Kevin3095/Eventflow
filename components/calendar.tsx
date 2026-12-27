@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useState, type DragEvent, type MouseEvent } from 'react';
 import { ChangeDate, EventDetails } from '@/components/calendar-dialogs';
+import { EventPhoto } from '@/components/event-photo';
 import { CATEGORY_ICONS, Icon } from '@/components/icon';
 import {
   dayName, dayNumber, daysBetween, during, hoursFor, hoursLabel, occupies, onDay, placeInDay, startLabel, weekday,
@@ -176,10 +177,14 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
               {days.map((d) => {
                 if (d < period.from || d >= period.to) return <i key={d} />;
                 const list = on(d);
+                // La foto de la primera actividad que tenga; las demás, con un número. Sin foto, un punto por actividad.
+                const pictured = list.find((e) => e.photo && e.status !== 'cancelled');
                 return (
                   <Link key={d} href={url('mes', d)} scroll={false} prefetch={false} aria-label={`${dayName(d)}, ${people(list.length)}`}
-                    aria-current={d === day ? 'date' : undefined} className={d === today ? 'today' : undefined}>
-                    {dayNumber(d)}<span aria-hidden="true">{list.slice(0, 3).map((e) => <i key={e.id} className={look(e)} />)}</span>
+                    aria-current={d === day ? 'date' : undefined} className={`${d === today ? 'today' : ''} ${pictured ? `with-photo ${pictured.past ? 'past' : ''}` : ''}`}>
+                    {pictured && <EventPhoto photo={{ ...pictured.photo!, alt: '' }} sizes="4rem" />}
+                    <b>{dayNumber(d)}</b>
+                    {pictured ? list.length > 1 && <small aria-hidden="true">+{list.length - 1}</small> : <span aria-hidden="true">{list.slice(0, 3).map((e) => <i key={e.id} className={look(e)} />)}</span>}
                   </Link>
                 );
               })}

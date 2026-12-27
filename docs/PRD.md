@@ -126,6 +126,7 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 **Calendario del panel:**
 
 - Vistas de mes, semana, día y agenda. Cada persona ve lo mismo que en Eventos; quien colabora no ve borradores ni puede crear o mover. Los archivados no aparecen.
+- En el mes del móvil, cada día enseña la foto de su primera actividad con foto, sin contar las canceladas, y cuántas más hay. Sin foto, un punto de color por actividad.
 - Mover un evento pide siempre confirmación. Conserva la duración y las inscripciones, y las fechas de inscripción se mueven los mismos días. Lo terminado, lo cancelado y lo ya empezado no se mueve.
 - Si dos eventos del mismo centro coinciden en lugar y hora se avisa, pero se puede guardar.
 - La descarga `.ics` incluye las próximas actividades publicadas, con los filtros puestos, y no se actualiza sola.

@@ -3,6 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
+import { readdir, readFile } from 'node:fs/promises';
 import { saveOrganizer } from '../scripts/local-postgres.mjs';
 import { calendarOf } from '../lib/calendar.ts';
 import { daysBetween, hoursLabel, isDay, occupies, periodOf, placeInDay, shifted } from '../lib/calendar-view.ts';
@@ -276,6 +277,18 @@ step('en el móvil se toca un día y se ven sus eventos; la semana es una lista'
   await page.locator('.cal-list').getByText('Yoga de prueba').waitFor();
   await page.getByRole('link', { name: 'Crear evento el 15' }).waitFor();
   await app.shot('calendario-movil-mes');
+  // Un día con foto la enseña detrás del número; si hay más actividades, dice cuántas. Lo cancelado no pone foto.
+  const mini = (n) => page.locator('.cal-mini a').nth(n - 1);
+  assert.equal(await page.locator('.cal-mini img').count(), 0);
+  const file = (await readdir('app/images')).find((f) => /\.(jpe?g|png|webp)$/.test(f));
+  const cookie = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ');
+  const photo = await (await fetch(`${BASE}/panel/fotos`, { method: 'POST', body: await readFile(`app/images/${file}`), headers: { cookie, origin: BASE } })).json();
+  await query("update public.events set photo_id = $1, photo_alt = 'Una pista' where id = any($2)", [photo.id, [ids.padel, ids.volley, ids.gone]]);
+  await page.reload();
+  await page.waitForFunction(() => [...document.querySelectorAll('.cal-mini img')].filter((i) => i.naturalWidth > 0).length === 2);
+  assert.deepEqual([await mini(15).innerText(), await mini(22).innerText()].map((t) => t.replace(/\s+/g, ' ')), ['15 +2', '22']);
+  assert.deepEqual([await mini(28).locator('img').count(), await mini(28).locator('i').count(), await mini(24).locator('i').count()], [0, 1, 1]);
+  await app.shot('calendario-movil-foto');
   await page.getByRole('button', { name: 'Filtros' }).click();
   await page.getByLabel('Categoría').selectOption('bienestar');
   await page.getByRole('button', { name: 'Filtrar', exact: true }).click();

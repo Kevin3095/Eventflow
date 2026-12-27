@@ -61,9 +61,11 @@ export const listCalendar = (userId: string, from: string, to: string | null): P
             ${local('registration_opens_at')} as "registrationOpensAt", ${local('registration_deadline')} as "registrationDeadline",
             e.starts_at as start, e.ends_at as "end", e.ends_at < now() as past, e.starts_at <= now() as started, e.created_by as "createdBy",
             private.active_registrations(e.id) as registrations, ${WAITING} as waiting,
+            case when p.id is not null then json_build_object('id', p.id, 'width', p.width, 'height', p.height,
+              'alt', e.photo_alt, 'x', e.photo_x, 'y', e.photo_y) end as photo,
             case when e.status = 'cancelled' or e.ends_at < now() then '[]'::json else (
               select coalesce(json_agg(x), '[]') from public.find_clashes(e.center_id, e.location, e.starts_at, e.ends_at, e.id) x) end as clashes
-     from public.events e join public.centers c on c.id = e.center_id
+     from public.events e join public.centers c on c.id = e.center_id left join public.photos p on p.id = e.photo_id
      where e.archived_at is null and e.ends_at > $1::date::timestamp at time zone 'Europe/Madrid'
        and ($2::date is null or e.starts_at < $2::date::timestamp at time zone 'Europe/Madrid')
      order by e.starts_at, e.name`, [from, to])).rows.map(({ start, end, clashes, ...e }) => ({
