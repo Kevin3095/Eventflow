@@ -1,4 +1,5 @@
 import pg from 'pg';
+import { connection } from './database-url.mjs';
 
 // Se guarda en globalThis para no abrir conexiones nuevas en cada recarga en desarrollo.
 const store = globalThis as unknown as { eventflowPool?: pg.Pool };
@@ -6,7 +7,9 @@ const store = globalThis as unknown as { eventflowPool?: pg.Pool };
 export function getPool(): pg.Pool {
   if (!store.eventflowPool) {
     if (!process.env.DATABASE_URL) throw new Error('Falta DATABASE_URL. Arranca la aplicación con "npm run dev".');
-    store.eventflowPool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 10 });
+    store.eventflowPool = new pg.Pool({
+      ...connection(process.env.DATABASE_URL, process.env.DATABASE_CA), max: Number(process.env.DATABASE_POOL ?? 10),
+    });
     store.eventflowPool.on('error', (error) => console.error('Conexión con la base de datos perdida:', error.message));
   }
   return store.eventflowPool;

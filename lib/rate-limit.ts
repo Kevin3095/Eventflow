@@ -25,5 +25,7 @@ export const clearAttempts = (key: string) => getPool().query('delete from accou
 export async function clientAddress() {
   const chain = (await headers()).get('x-forwarded-for') ?? 'desconocida';
   const hops = Number(process.env.PROXY_HOPS ?? 0);
+  // Para saber qué valor poner al publicar. Solo la cantidad: ninguna dirección.
+  if (!hops && process.env.NODE_ENV === 'production') console.warn(`Falta PROXY_HOPS. Direcciones recibidas: ${chain.split(',').length}`);
   return hops > 0 ? chain.split(',').at(-hops)?.trim() ?? chain : chain;
 }

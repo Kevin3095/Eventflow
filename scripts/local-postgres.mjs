@@ -53,8 +53,9 @@ export async function startLocalPostgres(dir, port) {
   };
 }
 
-async function withClient(url, fn) {
-  const client = new pg.Client({ connectionString: url });
+// `ssl` solo hace falta fuera de este ordenador (scripts/publish-db.mjs).
+export async function withClient({ adminUrl, ssl }, fn) {
+  const client = new pg.Client({ connectionString: adminUrl, ssl });
   await client.connect();
   try {
     return await fn(client);
@@ -63,33 +64,38 @@ async function withClient(url, fn) {
   }
 }
 
+/** Aplica lo que falte de supabase/, cada archivo entero o nada. */
+export async function applyMigrations(client, names) {
+  const migrations = (await readdir(join(root, 'supabase/migrations'))).filter((f) => f.endsWith('.sql')).sort();
+  for (const name of [...migrations.map((f) => `migrations/${f}`), 'seed.sql'].filter((n) => !names || names.includes(n))) {
+    const done = await client.query('select 1 from local_auth.applied_files where name = $1', [name]);
+    if (done.rowCount) continue;
+    try {
+      await client.query('begin');
+      if (!names || name !== 'seed.sql') await client.query(await readFile(join(root, 'supabase', name), 'utf8'));
+      await client.query('insert into local_auth.applied_files (name) values ($1)', [name]);
+      await client.query('commit');
+    } catch (error) {
+      await client.query('rollback');
+      throw new Error(`Error al aplicar ${name}: ${error.message}`, { cause: error });
+    }
+  }
+}
+
 /**
  * Aplica las migraciones pendientes y, la primera vez, los datos ficticios.
  * Con `names`, solo esas migraciones, dando por puestos los datos: es para recuperar una copia.
  */
 export async function prepareDatabase(db, names) {
-  await withClient(db.adminUrl, async (client) => {
+  await withClient(db, async (client) => {
     await client.query(await readFile(join(root, 'scripts/local-setup.sql'), 'utf8'));
-    const migrations = (await readdir(join(root, 'supabase/migrations'))).filter((f) => f.endsWith('.sql')).sort();
-    for (const name of [...migrations.map((f) => `migrations/${f}`), 'seed.sql'].filter((n) => !names || names.includes(n))) {
-      const done = await client.query('select 1 from local_auth.applied_files where name = $1', [name]);
-      if (done.rowCount) continue;
-      try {
-        await client.query('begin');
-        if (!names || name !== 'seed.sql') await client.query(await readFile(join(root, 'supabase', name), 'utf8'));
-        await client.query('insert into local_auth.applied_files (name) values ($1)', [name]);
-        await client.query('commit');
-      } catch (error) {
-        await client.query('rollback');
-        throw new Error(`Error al aplicar ${name}: ${error.message}`, { cause: error });
-      }
-    }
+    await applyMigrations(client, names);
     await client.query(`alter role eventflow_app password ${client.escapeLiteral(db.password)}`);
   });
 }
 
 /** Anota lo que ocupan las fotos que se subieron antes de que se guardara ese dato. */
-export const measurePhotos = (db, photosDir) => withClient(db.adminUrl, async (client) => {
+export const measurePhotos = (db, photosDir) => withClient(db, async (client) => {
   for (const { id } of (await client.query('select id from public.photos where bytes = 0')).rows) {
     const folder = join(photosDir, id);
     const sizes = await Promise.all((await readdir(folder).catch(() => [])).map(async (name) => (await stat(join(folder, name))).size));
@@ -97,7 +103,7 @@ export const measurePhotos = (db, photosDir) => withClient(db.adminUrl, async (c
   }
 });
 
-export const hasOrganizers = (db) => withClient(db.adminUrl, async (client) =>
+export const hasOrganizers = (db) => withClient(db, async (client) =>
   (await client.query('select 1 from public.organizers limit 1')).rowCount > 0);
 
 /**
@@ -108,7 +114,7 @@ export const hasOrganizers = (db) => withClient(db.adminUrl, async (client) =>
 export async function saveOrganizer(db, email, fullName, changeEmail = false) {
   const password = randomBytes(9).toString('base64url');
   const hash = await hashPassword(password);
-  await withClient(db.adminUrl, async (client) => {
+  await withClient(db, async (client) => {
     await client.query('begin');
     const find = async (sql, params) => (await client.query(sql, params)).rows[0]?.id;
     const adminId = await find(`select id from public.organizers where role = 'admin'`);

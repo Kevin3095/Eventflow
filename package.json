@@ -5,11 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "build": "next build",
+    "start": "next start -H 0.0.0.0",
+    "publish:db": "node scripts/publish-db.mjs",
     "organizer": "node scripts/organizer.mjs",
     "backup": "node scripts/backup.mjs",
     "restore": "node scripts/restore.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/database.test.mjs tests/app.test.mjs tests/public.test.mjs tests/access.test.mjs tests/stats.test.mjs tests/events.test.mjs tests/site.test.mjs tests/waitlist.test.mjs tests/backup.test.mjs tests/publication.test.mjs"
+    "test": "node --test tests/database.test.mjs tests/app.test.mjs tests/public.test.mjs tests/access.test.mjs tests/stats.test.mjs tests/events.test.mjs tests/site.test.mjs tests/waitlist.test.mjs tests/backup.test.mjs tests/publish-db.test.mjs tests/publication.test.mjs"
   },
   "dependencies": {
     "next": "^16.5.3",

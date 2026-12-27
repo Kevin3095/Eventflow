@@ -6,6 +6,7 @@ import { getPool } from './db';
 import { isEmail } from './event-options';
 import { renderMail, type MailData } from './mail-templates';
 import { ownUrl } from './own-registration';
+import { publishedUrl } from './site';
 import { digest, newToken } from './token';
 
 /** Correos al día que admite el plan gratuito de Brevo. */
@@ -42,7 +43,7 @@ async function deliver(m: Message, file: string) {
 }
 
 async function send(m: Pending) {
-  const site = (process.env.SITE_URL ?? `http://localhost:${process.env.PORT ?? 3000}`).replace(/\/+$/, '');
+  const site = publishedUrl() ?? `http://localhost:${process.env.PORT ?? 3000}`;
   // El enlace se crea ahora: en la cola no hay nada que sirva para entrar.
   const token = newToken();
   let link = '';

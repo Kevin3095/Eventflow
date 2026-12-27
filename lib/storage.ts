@@ -26,8 +26,10 @@ const disk: Storage = {
 
 function supabase(base: string, key: string): Storage {
   const bucket = process.env.SUPABASE_BUCKET ?? 'fotos';
+  // Las claves nuevas (sb_secret_…) solo van en «apikey»; las antiguas, también como autorización.
+  const auth: Record<string, string> = key.startsWith('sb_') ? { apikey: key } : { apikey: key, authorization: `Bearer ${key}` };
   const call = (path: string, init: RequestInit = {}) => fetch(`${base.replace(/\/+$/, '')}/storage/v1/object${path}`, {
-    ...init, signal: AbortSignal.timeout(30_000), headers: { authorization: `Bearer ${key}`, apikey: key, ...init.headers },
+    ...init, signal: AbortSignal.timeout(30_000), headers: { ...auth, ...init.headers },
   });
   const json = (body: unknown) => ({ body: JSON.stringify(body), headers: { 'content-type': 'application/json' } });
   const check = async (response: Response) => {

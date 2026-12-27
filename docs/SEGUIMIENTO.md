@@ -1,6 +1,6 @@
 # EventFlow · Seguimiento del desarrollo
 
-Actualizado: 25/12/2026. Se actualiza al terminar cada bloque.
+Actualizado: 27/12/2026. Se actualiza al terminar cada bloque.
 
 **Estados:** PENDIENTE · EN PLANIFICACIÓN · EN DESARROLLO · IMPLEMENTADO · PROBADO · COMPLETADO · BLOQUEADO.
 Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su aspecto en móvil, tableta y escritorio con el diseño definitivo.
@@ -21,7 +21,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 5 | Eventos completos: deporte, nivel, imagen con encuadre y copias WebP por tamaño, material, normas, apertura de inscripción, duplicar, archivar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 6 | Web pública completa: portada con destacada, buscador, filtros, compartir, añadir al calendario y cómo llegar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (25/12/2026) |
-| 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md) y [propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobados. Pasos 8.1 y 8.2 hechos y probados en este equipo (25/12/2026); faltan las cuentas externas, la prueba publicada y la apertura (8.3 a 8.7) | MVP | Alta | EN DESARROLLO |
+| 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md) y [propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobados. Pasos 8.1 y 8.2 hechos y probados en este equipo (25/12/2026); cuentas externas creadas el 27/12/2026 y código listo para publicar; faltan las claves, la prueba publicada y la apertura ([guía](GUIA-PUBLICAR.md)) | MVP | Alta | EN DESARROLLO |
 | 9 | Calendario del panel | Segunda fase | Alta | PENDIENTE |
 | 10 | Notificaciones, plantillas y recordatorios | Segunda fase | Media | PENDIENTE |
 | 11 | QR de asistencia, valoraciones e informes PDF/Excel | Segunda fase | Media | PENDIENTE |
@@ -69,7 +69,7 @@ Resultado: 12 de 13 probados de principio a fin.
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago; las fotos se procesan aquí con `sharp` (gratuito, ya venía con Next.js). Se conserva.
 - **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `activity_log`, y la vista `event_stats`. Aparte, sin acceso desde los roles de la web: `accounts` (cuentas, contraseñas, sesiones, enlaces de acceso e intentos) y `private` (`emails`, `registration_links`, `backups`).
 - **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`, `get_privacy`, `erase_person`, `correct_person`, `count_expired_people`, `save_privacy`, `save_retention`, `get_data_settings`, `retry_email`. Internas de la aplicación: `claim_emails`, `add_email_link`, `finish_email`, `request_password_reset`, `purge_old_data`, `photo_bytes`.
-- **Pruebas:** 148 (43 de base de datos, 5 de cálculos, 5 de copias, 95 con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
+- **Pruebas:** 152 (43 de base de datos, 4 de preparación de Supabase, 5 de cálculos, 5 de copias, 95 con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
@@ -83,7 +83,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | Correos | `lib/mail.ts`, `mail-templates.ts`, `maintenance.ts`, `instrumentation.ts`, `app/recuperar/` |
 | Privacidad y copias | `app/(public)/privacidad/`, `app/panel/privacidad/`, `components/data-settings.tsx`, `person-data.tsx`, `lib/privacy.ts`, `storage.ts`, `scripts/backup.mjs`, `restore.mjs`, `Hacer copia.cmd` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs`, `backup.test.mjs`, `publication.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs`, `backup.test.mjs`, `publication.test.mjs`, `publish-db.test.mjs` |
 
 ### Errores y riesgos pendientes
 
@@ -106,6 +106,8 @@ Resultado: 12 de 13 probados de principio a fin.
 17. El correo no se verifica: se puede apuntar a otra persona con su dirección. Con el envío real, esa persona recibirá un correo desde el que puede liberar la plaza.
 18. Si se recupera una copia antigua, vuelven los datos de quien se borró después de hacerla: hay que borrarlos otra vez. Las copias desaparecen al hacer ocho más nuevas.
 19. El borrado conserva el centro de trabajo de la inscripción, sin nombre ni correo, para que no cambien las cifras. En un centro muy pequeño podría dar pistas.
+
+20. La copia de seguridad solo guarda la base de datos de este ordenador. Falta poder copiar la publicada, porque Supabase gratuito no hace copias. (Paso 8.5, antes de usar datos reales)
 
 ### Resueltos
 

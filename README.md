@@ -56,11 +56,15 @@ npm.cmd run restore -- "C:\ruta\EventFlow 2026-01-31 10.00.00.copia"
 
 En este equipo no se envía ninguno: se guardan en `.local/correos` y se abren con el navegador. Se enviarán con Brevo cuando existan `BREVO_API_KEY` y `MAIL_FROM`. Si uno falla, se intenta tres veces y después aparece en «Privacidad y copias» para reintentarlo.
 
+Los pasos para publicar están en la [guía](docs/GUIA-PUBLICAR.md).
+
 | Variable, solo al publicar | Para qué |
 |---|---|
-| `SITE_URL` | Dirección de la web en correos y enlaces |
+| `DATABASE_URL`, `DATABASE_CA`, `DATABASE_POOL` | Base de datos, su certificado y número de conexiones |
+| `SITE_URL` | Dirección de la web en correos y enlaces; en Render se detecta sola |
 | `BREVO_API_KEY`, `MAIL_FROM`, `MAIL_DAILY_LIMIT` | Envío de correos y tope diario (300) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SUPABASE_BUCKET`, `PHOTOS_LIMIT_MB` | Almacén de fotos y su límite |
+| `SEARCHABLE` | Con `1`, los buscadores pueden mostrar la web |
 | `PROXY_HOPS` | Servidores intermedios de confianza delante de la web |
 
 Son claves privadas: nunca se guardan en Git.

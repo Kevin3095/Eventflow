@@ -4,4 +4,14 @@ export default {
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   turbopack: { root: import.meta.dirname },
   devIndicators: false,
+  poweredByHeader: false,
+  headers: async () => [{
+    source: '/:path*',
+    headers: [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      // Los buscadores no deben mostrarla hasta la apertura.
+      ...(process.env.SEARCHABLE === '1' ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
+    ],
+  }],
 };
