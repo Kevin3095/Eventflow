@@ -1,3 +1,5 @@
+import type { Category } from '@/lib/event-options';
+
 const PATHS = {
   list: <><path d="M7 5h10M7 10h10M7 15h10" /><path d="M3 5h.01M3 10h.01M3 15h.01" strokeLinecap="round" strokeWidth="3" /></>,
   plus: <path d="M10 4v12M4 10h12" />,
@@ -27,8 +29,17 @@ const PATHS = {
   mail: <><rect x="2.5" y="4" width="15" height="12" rx="2" /><path d="M3 5.5l7 5.5 7-5.5" /></>,
   shield: <><path d="M10 2l7 2.5V9c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V4.5z" strokeLinejoin="round" /><path d="M7 10l2 2 4-4" /></>,
   search: <><circle cx="8.5" cy="8.5" r="5.5" /><path d="M12.5 12.5L18 18" /></>,
+  previous: <path d="M12.5 4l-6 6 6 6" />,
+  next: <path d="M7.5 4l6 6-6 6" />,
+  heart: <path d="M10 17S3 12.5 3 7.5a3.8 3.8 0 017-2 3.8 3.8 0 017 2C17 12.5 10 17 10 17z" strokeLinejoin="round" />,
+  book: <path d="M10 5C8 3.5 5.5 3.2 2.5 3.5v12c3-.3 5.5 0 7.5 1.5 2-1.5 4.5-1.8 7.5-1.5v-12c-3-.3-5.5 0-7.5 1.5zM10 5v12" strokeLinejoin="round" />,
+  cup: <path d="M4 6h10v6a4 4 0 01-4 4H8a4 4 0 01-4-4zM14 8h1.5a2 2 0 010 4H14M7 2v2M11 2v2" />,
+  alert: <path d="M10 3l8 14H2zM10 8.5v4M10 14.5v.500" strokeLinejoin="round" />,
   pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
 };
+
+/** Icono de cada categoría, para no depender solo del color. */
+export const CATEGORY_ICONS = { deporte: 'ball', bienestar: 'heart', formacion: 'book', social: 'cup', otro: 'box' } as const satisfies Record<Category, keyof typeof PATHS>;
 
 export function Icon({ name }: { name: keyof typeof PATHS }) {
   return (

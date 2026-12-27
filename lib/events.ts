@@ -1,5 +1,7 @@
 import { asUser } from './db';
 import type { Attendance, Category, Center, EventStatus, EventValues, LocalDates, RegistrationStatus, Sport } from './event-options';
+import type { CalendarItem } from './calendar-view';
+import { formatWhen } from './event-options';
 import type { Photo } from './photo-options';
 
 export const isUuid = (value: unknown): value is string =>
@@ -47,6 +49,47 @@ export const listEvents = (userId: string, centerId?: string): Promise<EventRow[
      where $1::uuid is null or e.center_id = $1
      order by e.ends_at < now(), case when e.ends_at >= now() then e.starts_at end, e.starts_at desc`,
     [centerId ?? null])).rows);
+
+/**
+ * Eventos que ocupan algún día desde `from` hasta el anterior a `to`, sin los archivados. Sin `to`, todos los siguientes.
+ * Quien colabora no ve borradores ni coincidencias: lo decide la base de datos.
+ */
+export const listCalendar = (userId: string, from: string, to: string | null): Promise<CalendarItem[]> => asUser(userId, async (c) =>
+  (await c.query(
+    `select e.id, e.name, e.category, e.sport_id as "sportId", e.center_id as "centerId", c.name as "centerName", e.location, e.status, e.capacity,
+            ${local('starts_at')} as "startsAt", ${local('ends_at')} as "endsAt",
+            ${local('registration_opens_at')} as "registrationOpensAt", ${local('registration_deadline')} as "registrationDeadline",
+            e.starts_at as start, e.ends_at as "end", e.ends_at < now() as past, e.starts_at <= now() as started, e.created_by as "createdBy",
+            private.active_registrations(e.id) as registrations, ${WAITING} as waiting,
+            case when e.status = 'cancelled' or e.ends_at < now() then '[]'::json else (
+              select coalesce(json_agg(x), '[]') from public.find_clashes(e.center_id, e.location, e.starts_at, e.ends_at, e.id) x) end as clashes
+     from public.events e join public.centers c on c.id = e.center_id
+     where e.archived_at is null and e.ends_at > $1::date::timestamp at time zone 'Europe/Madrid'
+       and ($2::date is null or e.starts_at < $2::date::timestamp at time zone 'Europe/Madrid')
+     order by e.starts_at, e.name`, [from, to])).rows.map(({ start, end, clashes, ...e }) => ({
+    ...e, when: formatWhen(start, end), clashes: clashes.map(asClash),
+  })));
+
+const asClash = (x: { id: string; name: string; status: EventStatus; starts_at: string; ends_at: string }) =>
+  ({ id: x.id, name: x.name, status: x.status, when: formatWhen(new Date(x.starts_at), new Date(x.ends_at)) });
+
+/** Eventos del mismo centro en ese lugar y a esas horas. */
+export const findClashes = (userId: string, centerId: string, location: string, startsAt: Date, endsAt: Date, except: string | null) =>
+  asUser(userId, async (c) => (await c.query('select * from public.find_clashes($1, $2, $3, $4, $5)', [centerId, location, startsAt, endsAt, except]))
+    .rows.map(asClash) as CalendarItem['clashes']);
+
+/** Actividades publicadas que no han terminado, para llevarlas a otro calendario. */
+export const listUpcomingDetails = (userId: string): Promise<(Pick<EventRow, 'id' | 'name' | 'category' | 'sportId'> & {
+  centerId: string; createdBy: string | null; description: string; location: string; contact: string; mapPlace: string; startsAt: Date; endsAt: Date;
+})[]> => asUser(userId, async (c) => (await c.query(
+  `select e.id, e.name, e.category, e.sport_id as "sportId", e.center_id as "centerId", e.created_by as "createdBy", e.description,
+          e.location, e.contact, e.map_place as "mapPlace", e.starts_at as "startsAt", e.ends_at as "endsAt"
+   from public.events e where e.status = 'published' and e.ends_at > now() and e.archived_at is null order by e.starts_at, e.name`)).rows);
+
+/** Quienes han creado eventos, para filtrar. Solo la administración general ve los nombres de los demás. */
+export const listCreators = (userId: string): Promise<{ id: string; name: string }[]> => asUser(userId, async (c) => (await c.query(
+  `select o.id, o.full_name as name from public.organizers o
+   where exists (select 1 from public.events e where e.created_by = o.id) order by o.full_name`)).rows);
 
 export type Registration = {
   id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;

@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react';
 import { saveEvent } from '@/app/panel/actions';
 import { EventActions } from '@/components/event-actions';
+import { ClashCheck } from '@/components/clash-check';
 import { EventCard } from '@/components/event-card';
 import { PlaceCheck } from '@/components/place-check';
 import { PhotoField } from '@/components/photo-field';
@@ -10,14 +11,19 @@ import { CATEGORIES, fromMadrid, LEVELS, type Category, type Center, type EventV
 import type { EventDetail } from '@/lib/events';
 import type { Photo } from '@/lib/photo-options';
 
-type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail; canFeature?: boolean; featured?: { id: string; name: string } | null };
+type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail; canFeature?: boolean; featured?: { id: string; name: string } | null;
+  /** Valores de partida de un evento nuevo. */
+  initial?: Partial<EventValues>;
+  /** Los correos se envían de verdad. */
+  mails?: boolean;
+};
 const OPTIONAL: (keyof EventValues)[] = ['description', 'sportId', 'level', 'whatToBring', 'rules', 'registrationOpensAt', 'mapPlace'];
 
-export function EventForm({ centers, sports, event, canFeature = false, featured = null }: Props) {
+export function EventForm({ centers, sports, event, canFeature = false, featured = null, initial, mails = false }: Props) {
   const [state, action, pending] = useActionState(saveEvent.bind(null, event?.id ?? null), {} as FormState);
   const onlyCenter = centers.length === 1 ? centers[0].id : '';
   /** Lo escrito hasta ahora, para la muestra de la tarjeta. */
-  const [live, setLive] = useState<Partial<EventValues>>(event ?? { centerId: onlyCenter });
+  const [live, setLive] = useState<Partial<EventValues>>(event ?? { centerId: onlyCenter, ...initial });
   const [photo, setPhoto] = useState<Photo | null>(event?.photoId ? {
     id: event.photoId, width: event.photoWidth!, height: event.photoHeight!, alt: event.photoAlt, x: Number(event.photoX), y: Number(event.photoY),
   } : null);
@@ -28,7 +34,7 @@ export function EventForm({ centers, sports, event, canFeature = false, featured
 
   // Atributos comunes: valor inicial y relación accesible con su error o ayuda.
   const bind = (name: keyof EventValues, hint = false) => ({
-    id: name, name, defaultValue: event?.[name] ?? '', required: !OPTIONAL.includes(name),
+    id: name, name, defaultValue: event?.[name] ?? initial?.[name] ?? '', required: !OPTIONAL.includes(name),
     'aria-invalid': errors[name] ? true : undefined,
     'aria-describedby': errors[name] ? `${name}-error` : hint ? `${name}-hint` : undefined,
   });
@@ -45,6 +51,8 @@ export function EventForm({ centers, sports, event, canFeature = false, featured
   const capacity = Math.max(Math.trunc(Number(live.capacity)) || 0, 0);
   const spots = Math.max(capacity - (event?.registrations ?? 0), 0);
   const opensAt = fromMadrid(live.registrationOpensAt ?? '');
+  const joined = event?.status === 'published' && !event.started ? event.registrations + event.waiting : 0;
+  const told = joined > 0 && (['startsAt', 'endsAt', 'location', 'centerId'] as const).some((f) => live[f] !== undefined && live[f]!.trim() !== event![f]);
 
   return (
     <div className="event-editor">
@@ -135,11 +143,15 @@ export function EventForm({ centers, sports, event, canFeature = false, featured
               {field('registrationDeadline', 'La inscripción se cierra', <input type="datetime-local" {...bind('registrationDeadline')} />)}
               {field('capacity', 'Capacidad', <input type="number" min={1} max={99999} inputMode="numeric" {...bind('capacity')} />)}
             </div>
+            {!locked && !event?.past && <ClashCheck centerId={live.centerId ?? ''} location={live.location ?? ''} startsAt={live.startsAt ?? ''} endsAt={live.endsAt ?? ''} except={event?.id} />}
           </section>
         </fieldset>
         <div aria-live="polite">
           {!pending && state.errors && <p className="notice error">Revisa los campos marcados.</p>}
           {!pending && state.message && <p className={`notice ${state.ok ? 'ok' : 'error'}`}>{state.message}</p>}
+        </div>
+        <div aria-live="polite">
+          {told && <p className={`notice ${mails ? '' : 'warning'}`}>{joined === 1 ? 'La persona apuntada no pierde su sitio.' : `Las ${joined} personas apuntadas o en espera no pierden su sitio.`} {mails ? 'Al guardar, avisaremos por correo del cambio.' : 'EventFlow aún no puede enviar correos: avisa tú del cambio.'}</p>}
         </div>
         {!locked && (
           <div className="row-actions">

@@ -4,8 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireOrganizer } from '@/lib/auth';
 import { asUser } from '@/lib/db';
-import { CATEGORIES, LEVELS, type EventValues, type FormState } from '@/lib/event-options';
-import { isUuid } from '@/lib/events';
+import { CATEGORIES, fromMadrid, LEVELS, type EventValues, type FormState } from '@/lib/event-options';
+import { findClashes, isUuid } from '@/lib/events';
 import { mailSoon } from '@/lib/mail';
 import { findTarget, readPlace } from '@/lib/maps';
 
@@ -197,6 +197,38 @@ export async function duplicateEvent(id: string, startsAt: string): Promise<Form
   }
   revalidatePath('/panel', 'layout');
   redirect(`/panel/eventos/${newId}?aviso=duplicado`);
+}
+
+/**
+ * Cambia el inicio y mueve lo mismo el fin y las fechas de inscripción, en hora de Madrid. Nadie pierde su plaza:
+ * la base de datos deja un correo por cada persona apuntada o en espera.
+ */
+export async function moveEvent(id: string, startsAt: string): Promise<FormState> {
+  const organizer = await requireOrganizer();
+  if (!isUuid(id)) return { message: 'El evento no existe.' };
+  const start = typeof startsAt === 'string' && DATE.test(startsAt) ? fromMadrid(startsAt) : null;
+  if (!start) return { message: 'Indica el día y la hora.' };
+  if (start.getTime() <= Date.now()) return { message: 'Elige un momento que no haya pasado.' };
+  const moved = (column: string) => `((${column} at time zone 'Europe/Madrid') + ($2::timestamp - (starts_at at time zone 'Europe/Madrid'))) at time zone 'Europe/Madrid'`;
+  try {
+    const { rowCount } = await asUser(organizer.id, (c) => c.query(
+      `update public.events set ${['starts_at', 'ends_at', 'registration_opens_at', 'registration_deadline'].map((column) => `${column} = ${moved(column)}`).join(', ')}
+       where id = $1 and archived_at is null and (status = 'draft' or (status = 'published' and starts_at > now()))`, [id, startsAt]));
+    if (!rowCount) return { message: 'Este evento ya no se puede mover. Recarga la página.' };
+  } catch (error) {
+    const { errors, message } = explain(error);
+    return { message: message ?? Object.values(errors ?? {})[0] };
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true };
+}
+
+/** Otros eventos del centro en el mismo lugar y a la vez. Solo sirve para avisar. */
+export async function checkClashes(centerId: string, location: string, startsAt: string, endsAt: string, except: string | null) {
+  const organizer = await requireOrganizer();
+  const [start, end] = [startsAt, endsAt].map((d) => (typeof d === 'string' && DATE.test(d) ? fromMadrid(d) : null));
+  if (!isUuid(centerId) || typeof location !== 'string' || !location.trim() || location.length > 200 || !start || !end || end <= start) return [];
+  return findClashes(organizer.id, centerId, location, start, end, isUuid(except) ? except : null);
 }
 
 export async function deleteDraft(id: string): Promise<FormState> {

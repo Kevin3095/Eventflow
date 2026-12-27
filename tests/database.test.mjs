@@ -895,3 +895,84 @@ test('al actualizar, la cuenta más antigua pasa a administrar y no se pierde na
     await old.end();
   }
 });
+
+const change = (id, set) => organizer(`update public.events set ${set} where id = $1`, [id]);
+
+test('al cambiar una actividad nadie pierde su sitio y se avisa a quien está apuntado o en espera', async () => {
+  const id = await createEvent({ capacity: 1 });
+  await joinEvent(id, 'cambio1', false);
+  await joinEvent(id, 'cambio2', true);
+  await joinEvent(id, 'cambio3', true);
+  await pool.query("delete from private.emails; update public.registrations set status = 'cancelled', cancelled_at = now() where email = 'cambio3@example.com'");
+  const people = async () => (await pool.query('select id, email, status, created_at, work_center_id from public.registrations where event_id = $1 order by email', [id])).rows;
+  const before = await people();
+  const claim = async () => (await pool.query('select * from private.claim_emails(300)')).rows;
+  const due = () => pool.query('update private.emails set next_attempt_at = now()');
+
+  // Lo que no afecta a quien va no avisa.
+  await change(id, "description = 'Otra', capacity = 2, contact = 'otro@example.com', location = location");
+  await pool.query("delete from private.emails where kind <> 'changed'"); // Con más plazas, la segunda persona entra.
+  assert.deepEqual(await mails(id), []);
+  await change(id, "starts_at = starts_at + interval '1 day', ends_at = ends_at + interval '1 day'");
+  assert.deepEqual(await mails(id), ['changed cambio1', 'changed cambio2']);
+  assert.equal((await claim()).length, 0, 'espera cinco minutos');
+  await change(id, "location = 'Otra sala'");
+  assert.equal((await mails(id)).length, 2, 'dos cambios seguidos son un solo correo');
+  await due();
+  const sent = await claim();
+  assert.deepEqual(sent.map((m) => [m.kind, m.before.location, m.now_facts.location]), [['changed', 'Sala', 'Otra sala'], ['changed', 'Sala', 'Otra sala']]);
+  assert.equal(new Date(sent[0].now_facts.startsAt) - new Date(sent[0].before.startsAt), 864e5);
+
+  // Si cambia mientras un correo está saliendo, habrá otro con el dato nuevo.
+  await change(id, "location = 'Tercera sala'");
+  assert.equal((await mails(id)).length, 4);
+  for (const m of sent) await pool.query('select private.finish_email($1, true)', [m.id]);
+  // Volver a como estaba anula el aviso.
+  await change(id, "location = 'Otra sala'");
+  assert.equal((await mails(id)).length, 2);
+  assert.equal((await people()).map((p) => p.id).join(), before.map((p) => p.id).join());
+  assert.deepEqual((await people()).map((p) => p.status), ['active', 'active', 'cancelled']);
+});
+
+test('no se avisa del cambio de un borrador, de lo ya empezado ni de lo cancelado después', async () => {
+  const id = await createEvent();
+  await joinEvent(id, 'cambio4', false);
+  await pool.query('delete from private.emails');
+  await change(id, "location = 'Otra'");
+  await change(id, "status = 'cancelled'");
+  await pool.query('select * from private.claim_emails(300)');
+  assert.deepEqual(await mails(id), []);
+  const started = await createEvent();
+  await joinEvent(started, 'cambio5', false);
+  await pool.query('delete from private.emails');
+  await startEvent(started);
+  assert.deepEqual(await mails(started), []);
+});
+
+test('coincidencias: mismo centro, mismo lugar y a la vez, sin descubrir borradores ajenos', async () => {
+  const place = `Pista ${randomUUID()}`;
+  const add = async (location, status = 'published', start = '20 days', center = CENTER) => (await organizer(
+    `insert into public.events (center_id, name, category, location, contact, starts_at, ends_at, registration_deadline, capacity, status)
+     values ($1, $2, 'deporte', $3, 'eventos@example.com', date_trunc('hour', now()) + $4::interval, date_trunc('hour', now()) + $4::interval + interval '2 hours', now(), 5, $5) returning id`,
+    [center, `${location} ${status}`, location, start, status])).rows[0].id;
+  const mine = await add(place);
+  const draft = await add(`  ${place.toUpperCase().replace(' ', '   ')} `, 'draft', '20 days 1 hour');
+  await add(place, 'published', '20 days 2 hours'); // Empieza justo al acabar.
+  await add(place, 'published', '20 days', CENTER2);
+  await add('Otro lugar');
+  const sql = `select x.id from public.events e, public.find_clashes(e.center_id, e.location, e.starts_at, e.ends_at, e.id) x where e.id = $1`;
+  assert.deepEqual((await organizer(sql, [mine])).rows.map((r) => r.id), [draft]);
+
+  const other = randomUUID();
+  await pool.query(`insert into accounts.users (id) values ('${other}');
+    insert into public.organizers (id, organization_id, role, full_name, active) values ('${other}', '${ORG}', 'organizer', 'Otra Ficticia', true);
+    insert into public.organizer_centers values ('${other}', '${CENTER}')`);
+  const find = (user, center = CENTER) => as('authenticated', user, (c) => c.query(
+    `select status from public.find_clashes($1, $2, date_trunc('hour', now()) + interval '20 days', date_trunc('hour', now()) + interval '20 days 2 hours', null)`, [center, place]));
+  assert.deepEqual((await find(other)).rows, [{ status: 'published' }]);
+  assert.deepEqual((await find(other, CENTER2)).rows, []);
+  assert.deepEqual((await find(INACTIVE)).rows, []);
+  await pool.query('update public.organizers set role = $2 where id = $1', [other, 'collaborator']);
+  assert.deepEqual((await find(other)).rows, []);
+  await assert.rejects(anon('select * from public.find_clashes($1, $2, now(), now(), null)', [CENTER, place]), /permission denied/);
+});

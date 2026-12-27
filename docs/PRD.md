@@ -119,9 +119,23 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - Las actividades se ordenan por fecha, de doce en doce. En las completas se puede entrar en la lista de espera. Con tres plazas o menos se avisa de que quedan pocas.
 - La administración general puede destacar una actividad publicada que no haya empezado. Solo hay una. Si empieza, se cancela o no hay ninguna, el espacio no aparece. Al filtrar tampoco.
 - «Cómo llegar» abre Google Maps, Waze y, en dispositivos Apple, Apple Maps. EventFlow no pide la ubicación de nadie. Si el enlace no dice el punto exacto, solo se ofrece Google Maps y el panel avisa. Sin enlace ni dirección no hay botón.
-- «Añadir al calendario» da un archivo con aviso dos horas antes o abre Google Calendar. Si la actividad cambia después, el calendario de la persona no se actualiza.
+- «Añadir al calendario» da un archivo con aviso dos horas antes o abre Google Calendar. Si la actividad cambia después, el calendario de la persona no se actualiza: recibe un correo con el cambio.
 - «Compartir» usa WhatsApp, copiar el enlace o las opciones del móvil, solo con datos públicos.
 - Al final de cada actividad se proponen las tres próximas con plazas, primero las del mismo centro.
+
+**Calendario del panel:**
+
+- Vistas de mes, semana, día y agenda. Cada persona ve lo mismo que en Eventos; quien colabora no ve borradores ni puede crear o mover. Los archivados no aparecen.
+- Mover un evento pide siempre confirmación. Conserva la duración y las inscripciones, y las fechas de inscripción se mueven los mismos días. Lo terminado, lo cancelado y lo ya empezado no se mueve.
+- Si dos eventos del mismo centro coinciden en lugar y hora se avisa, pero se puede guardar.
+- La descarga `.ics` incluye las próximas actividades publicadas, con los filtros puestos, y no se actualiza sola.
+
+**Cambios en una actividad con personas apuntadas:**
+
+- Nadie pierde su plaza ni su puesto en la lista de espera.
+- Si cambia el día, la hora, el lugar o el centro, todas reciben un correo con lo nuevo y lo anterior tachado. No se envía por cambiar la descripción, la foto u otros datos.
+- El correo espera cinco minutos: varios cambios seguidos dan un solo aviso y, si se deshacen, ninguno.
+- Mientras no haya envío real de correos, el panel pide avisar a mano.
 
 ### C. Inscripciones
 

@@ -271,6 +271,21 @@ step('después del plazo la plaza no se da sola: decide quien organiza', async (
   for (const text of ['Dio plaza a una persona en espera', 'Quitó a una persona de la lista de espera', 'Creó un enlace privado nuevo para una persona']) await see(text);
 });
 
+step('si los correos no salen de verdad, el panel pide avisar a mano del cambio de fecha', async () => {
+  const [{ day }] = await query(`select to_char(starts_at at time zone 'Europe/Madrid', 'YYYY-MM-DD') as day from public.events where id = $1`, [id]);
+  await page.goto(`${BASE}/panel/calendario?vista=agenda&fecha=${day}`);
+  await page.getByRole('link', { name: 'Torneo por parejas', exact: true }).click();
+  await button('Cambiar fecha').click();
+  await page.getByLabel('Empieza a las').fill('00:05');
+  await see(/EventFlow aún no puede enviar correos: avísales tú/);
+  assert.equal(await page.getByText(/Les llegará/).count(), 0);
+  await button('Mover evento').waitFor();
+  await button('No mover').click();
+  await page.goto(`${BASE}/panel/eventos/${id}`);
+  await page.getByLabel('Ubicación').fill('Otro sitio');
+  await see(/no pierden* su sitio.*avisa tú del cambio/);
+});
+
 step('las pantallas nuevas caben en móvil, tableta y ordenador', async () => {
   await app.fits('ancho-mi-plaza', links.siete);
   await app.fits('ancho-mi-espera', links.seis);

@@ -66,7 +66,8 @@ async function work() {
   for (;;) {
     const { rows } = await getPool().query<Pending>(
       `select id, kind, recipient, full_name as "fullName", event_name as "eventName", starts_at as "startsAt", ends_at as "endsAt",
-              location, contact, place, user_id as "userId", role, centers from private.claim_emails($1)`, [MAIL_LIMIT]);
+              location, contact, place, user_id as "userId", role, centers,
+              before, now_facts as "nowFacts" from private.claim_emails($1)`, [MAIL_LIMIT]);
     if (!rows.length) return;
     for (const mail of rows) {
       let sent = true;

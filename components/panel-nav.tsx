@@ -8,9 +8,11 @@ import { Icon } from '@/components/icon';
 import { roleLabel, type Role } from '@/lib/event-options';
 
 const EVENTS = { href: '/panel/eventos', label: 'Eventos', icon: 'list' } as const;
+const CALENDAR = { href: '/panel/calendario', label: 'Calendario', icon: 'calendar' } as const;
 const MANAGE = [
   { href: '/panel', label: 'Inicio', icon: 'home' },
   EVENTS,
+  CALENDAR,
   { href: '/panel/eventos/nuevo', label: 'Crear evento', icon: 'plus' },
   { href: '/panel/participantes', label: 'Participantes', icon: 'people' },
   { href: '/panel/estadisticas', label: 'Estadísticas', icon: 'bars' },
@@ -28,7 +30,7 @@ export function PanelNav({ userName, role }: { userName: string; role: Role }) {
   // En pantallas pequeñas el menú se abre en una página y se cierra solo al cambiar a otra.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
-  const links = [...(role === 'collaborator' ? [EVENTS] : MANAGE), ...(role === 'admin' ? ADMIN : [])];
+  const links = [...(role === 'collaborator' ? [EVENTS, CALENDAR] : MANAGE), ...(role === 'admin' ? ADMIN : [])];
   const current = links.filter((l) => l.href === pathname || (l.href !== '/panel' && pathname.startsWith(`${l.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
