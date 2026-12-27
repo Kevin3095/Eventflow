@@ -22,7 +22,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 6 | Web pública completa: portada con destacada, buscador, filtros, compartir, añadir al calendario y cómo llegar. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Media | COMPLETADO (25/12/2026) |
 | 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (25/12/2026) |
 | 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md) y [propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobados. Pasos 8.1 y 8.2 hechos y probados en este equipo (25/12/2026); cuentas externas creadas el 27/12/2026 y código listo para publicar; faltan las claves, la prueba publicada y la apertura ([guía](GUIA-PUBLICAR.md)). **Aplazado al final del proyecto por decisión del 27/12/2026** | MVP | Alta | EN DESARROLLO, aplazado |
-| 9 | Calendario del panel | Segunda fase | Alta | PENDIENTE |
+| 9 | Calendario del panel: mes, semana, día y agenda, filtros, crear y mover eventos, avisos de coincidencia y descarga. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobar | Segunda fase | Alta | EN PLANIFICACIÓN |
 | 10 | Notificaciones, plantillas y recordatorios | Segunda fase | Media | PENDIENTE |
 | 11 | QR de asistencia, valoraciones e informes PDF/Excel | Segunda fase | Media | PENDIENTE |
 | 12 | Instalaciones, eventos recurrentes, cuenta de participante | Avanzada | Alta | PENDIENTE |
@@ -47,7 +47,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | 1 Dashboard | Inicio con cifras, próximos eventos, inscripciones por día, ocupación por centro y avisos | — | 4 | COMPLETADO |
 | 2 Eventos | Listado por estado, búsqueda, crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto, deporte, nivel, foto con encuadre, qué llevar, normas, apertura de inscripción, duplicar, archivar, volver a borrador, cómo llegar, destacar en la portada | QR; después recurrentes y sesiones | 11, 12 | EN DESARROLLO |
 | 3 Participantes | Listado por evento, búsqueda, filtros, ficha con otras actividades, alta manual, corregir, cancelar, CSV; listado general con búsqueda, filtro por centro y ficha | — | 4 | COMPLETADO |
-| 4 Calendario | — | Todo | 9 | PENDIENTE |
+| 4 Calendario | — | Todo. Propuesta visual hecha, sin programar | 9 | EN PLANIFICACIÓN |
 | 5 Asistencia | Marcar y corregir desde móvil y ordenador, resumen con porcentaje, exportar | QR y horas | 11 | EN DESARROLLO |
 | 6 Web pública | Portada con destacada, buscador, filtros por deporte, centro, fecha y plazas, página de evento, fotos, calendario, cómo llegar, compartir, otras actividades, móvil | — | 6 | COMPLETADO |
 | 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos, enlace privado para consultar o liberar la plaza, enlace nuevo desde la ficha, correo de confirmación | Campos propios, condiciones; envío real de correos | 8 | EN DESARROLLO |
