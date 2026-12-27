@@ -3,6 +3,8 @@ export default {
   // Las pruebas usan otra carpeta para poder ejecutarse con la aplicación abierta.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   turbopack: { root: import.meta.dirname },
+  // Solo con «npm run movil»: la dirección de este equipo en la wifi.
+  allowedDevOrigins: process.env.LAN_HOST ? [process.env.LAN_HOST] : [],
   devIndicators: false,
   poweredByHeader: false,
   headers: async () => [{

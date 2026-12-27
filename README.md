@@ -22,6 +22,8 @@ npm.cmd run dev
 
 Abre <http://localhost:3000> para ver la zona pública; el panel está en <http://localhost:3000/panel>. El primer arranque crea una cuenta de prueba y muestra su contraseña **una sola vez** en la terminal. Para detenerlo todo, pulsa Ctrl+C.
 
+Para verla en un móvil conectado a la misma wifi, arráncala con `npm.cmd run movil` y abre la dirección que aparece. La primera vez, Windows pregunta si permites el acceso: acepta solo en redes privadas. Mientras esté así, cualquiera de esa wifi puede abrirla.
+
 Se usa `npm.cmd` porque PowerShell puede bloquear `npm`.
 
 ### Tu cuenta y las de los demás

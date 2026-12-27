@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
+    "movil": "node scripts/dev.mjs --movil",
     "build": "next build",
     "start": "next start -H 0.0.0.0",
     "publish:db": "node scripts/publish-db.mjs",

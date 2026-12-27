@@ -13,7 +13,7 @@ import { prepareDatabase, removeLocalPostgres, startLocalPostgres } from '../scr
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-export async function startApp({ name, port, dbPort, env = {} }) {
+export async function startApp({ name, port, dbPort, env = {}, host = 'localhost' }) {
   const base = `http://localhost:${port}`;
   const browserErrors = [];
   let dir, db, admin, next, browser, output = '';
@@ -37,7 +37,7 @@ export async function startApp({ name, port, dbPort, env = {} }) {
     await prepareDatabase(db);
     await prepareDatabase(db); // Un segundo arranque no debe fallar.
     admin = new pg.Pool({ connectionString: db.adminUrl, max: 2 });
-    next = spawn(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'dev', '-H', 'localhost', '-p', String(port)], {
+    next = spawn(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'dev', '-H', host, '-p', String(port)], {
       cwd: root, env: { ...process.env, DATABASE_URL: db.appUrl, PHOTOS_DIR: join(dir, 'fotos'), NEXT_DIST_DIR: `.next-test/${name}`, NEXT_TELEMETRY_DISABLED: '1', ...env },
     });
     for (const stream of [next.stdout, next.stderr]) stream.on('data', (chunk) => { output += chunk; });
