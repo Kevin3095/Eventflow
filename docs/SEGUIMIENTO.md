@@ -23,7 +23,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (25/12/2026) |
 | 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md) y [propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobados. Pasos 8.1 y 8.2 hechos y probados en este equipo (25/12/2026); cuentas externas creadas el 27/12/2026 y código listo para publicar; faltan las claves, la prueba publicada y la apertura ([guía](GUIA-PUBLICAR.md)). **Aplazado al final del proyecto por decisión del 27/12/2026** | MVP | Alta | EN DESARROLLO, aplazado |
 | 9 | Calendario del panel: mes, semana, día y agenda, filtros, crear y mover eventos, avisos de coincidencia, correo a los apuntados si cambia la actividad y descarga. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | Segunda fase | Alta | COMPLETADO (27/12/2026) |
-| 10 | Avisos: recordatorios, correo al cancelar, mensajes a los apuntados, textos propios, historial y anuncio de actividades a quien pida avisos. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobar | Segunda fase | Media | EN PLANIFICACIÓN |
+| 10 | Avisos: recordatorios, correo al cancelar, mensajes a los apuntados, textos propios, historial y anuncio de actividades a quien pida avisos. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | Segunda fase | Media | COMPLETADO (28/12/2026) |
 | 11 | QR de asistencia, valoraciones e informes PDF/Excel | Segunda fase | Media | PENDIENTE |
 | 12 | Instalaciones, eventos recurrentes, cuenta de participante | Avanzada | Alta | PENDIENTE |
 | 13 | IA, pagos, API, webhooks, marca por organización, marketing | Premium | Alta | PENDIENTE |
@@ -52,7 +52,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | 6 Web pública | Portada con destacada, buscador, filtros por deporte, centro, fecha y plazas, página de evento, fotos, calendario, cómo llegar, compartir, otras actividades, móvil | — | 6 | COMPLETADO |
 | 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos, enlace privado para consultar o liberar la plaza, enlace nuevo desde la ficha, correo de confirmación | Campos propios, condiciones; envío real de correos | 8 | EN DESARROLLO |
 | 8 Lista de espera | Entrar, ver el puesto y salir; avance automático hasta el fin del plazo; después, «Dar plaza»; aviso por correo o, si falla, a quién hay que decírselo | Envío real de correos | 8 | COMPLETADO, sin envío real |
-| 9 Notificaciones | Siete correos: plaza confirmada, lista de espera, plaza conseguida, plaza liberada, cambio en la actividad, acceso y contraseña. Cola con tres intentos, tope diario y reintento desde el panel | Conectar Brevo; aviso al cancelar una actividad, recordatorios y plantillas propias | 8, 10 | EN DESARROLLO |
+| 9 Notificaciones | Correos de plaza confirmada, lista de espera, plaza conseguida, plaza liberada, cambio, recordatorio, cancelación con motivo, mensajes de quien organiza, anuncios a quien pide avisos, acceso y contraseña. Textos propios, historial, cola con prioridades, tope diario y reintento | Conectar Brevo | 8, 10 | EN DESARROLLO |
 | 10 Estadísticas | Pantalla con periodo, centro, comparación con el periodo anterior, asistencia por mes, origen, centros y actividades | Informes PDF y Excel | 11 | EN DESARROLLO |
 | 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; comparativa de centros; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una | Sin fecha | EN DESARROLLO |
 | 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos, invitación por correo, recuperar la contraseña sin ayuda | Envío real de correos | 8 | PROBADO |
@@ -63,7 +63,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; 360, 820 y 1024 px; etiquetas y errores accesibles; fotos adaptadas a cada pantalla | Estados de carga, modo oscuro | Sin fecha | EN DESARROLLO |
 | 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo, separación por centro y organización, registro de actividad, página de privacidad, corregir y borrar los datos de una persona, borrado automático por plazo, copias cifradas y recuperación | Responsable y plazo, que decide la organización; copia de la web publicada | 8 | EN DESARROLLO |
 | 19 Marketing | — | Todo | 13 | PENDIENTE |
-| 20 Configuración | Deportes, responsable de los datos y plazos | Otros datos de la organización, plantillas | 10 | EN DESARROLLO |
+| 20 Configuración | Deportes, responsable de los datos, plazos, recordatorios y textos de los correos | Otros datos de la organización | 13 | EN DESARROLLO |
 | 21 Integraciones | Esquema compatible con Supabase; archivo `.ics`, Google Calendar, Google Maps, Apple Maps, Waze y WhatsApp, por enlaces gratuitos; código preparado para Brevo y el almacén de Supabase | Conectar esos servicios; pagos, API | 8, 13 | EN DESARROLLO |
 
 ## 4. Auditoría técnica
@@ -71,7 +71,7 @@ Resultado: 12 de 13 probados de principio a fin.
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago; las fotos se procesan aquí con `sharp` (gratuito, ya venía con Next.js). Se conserva.
 - **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `activity_log`, y la vista `event_stats`. Aparte, sin acceso desde los roles de la web: `accounts` (cuentas, contraseñas, sesiones, enlaces de acceso e intentos) y `private` (`emails`, `registration_links`, `backups`).
 - **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`, `get_privacy`, `erase_person`, `correct_person`, `count_expired_people`, `save_privacy`, `save_retention`, `get_data_settings`, `retry_email`, `find_clashes`. Internas de la aplicación: `claim_emails`, `add_email_link`, `finish_email`, `request_password_reset`, `purge_old_data`, `photo_bytes`.
-- **Pruebas:** 171 (46 de base de datos, 4 de preparación de Supabase, 7 de cálculos, 5 de copias, 109 con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
+- **Pruebas:** 192 (52 de base de datos, 4 de preparación de Supabase, 8 de cálculos, 5 de copias, 123 con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
@@ -84,9 +84,10 @@ Resultado: 12 de 13 probados de principio a fin.
 | Inicio, estadísticas y participantes | `app/panel/page.tsx`, `estadisticas/`, `participantes/`, `components/charts.tsx`, `participant-list.tsx`, `lib/stats.ts`, `lib/period.ts` |
 | Calendario del panel | `app/panel/calendario/`, `components/calendar.tsx`, `calendar-dialogs.tsx`, `calendar-filters.tsx`, `clash-check.tsx`, `lib/calendar-view.ts`, `calendar-filter.ts` |
 | Correos | `lib/mail.ts`, `mail-templates.ts`, `maintenance.ts`, `instrumentation.ts`, `app/recuperar/` |
+| Avisos | `app/panel/avisos/`, `app/panel/eventos/[id]/escribir/`, `anunciar/`, `app/(public)/avisos/`, `components/notices.tsx`, `write-notice.tsx`, `mail-preview.tsx`, `mail-off.tsx`, `subscribe-form.tsx`, `lib/notices.ts`, `subscriptions.ts` |
 | Privacidad y copias | `app/(public)/privacidad/`, `app/panel/privacidad/`, `components/data-settings.tsx`, `person-data.tsx`, `lib/privacy.ts`, `storage.ts`, `scripts/backup.mjs`, `restore.mjs`, `Hacer copia.cmd` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs`, `backup.test.mjs`, `publication.test.mjs`, `publish-db.test.mjs`, `calendar.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs`, `backup.test.mjs`, `publication.test.mjs`, `publish-db.test.mjs`, `calendar.test.mjs`, `notices.test.mjs` |
 
 ### Errores y riesgos pendientes
 
@@ -111,13 +112,16 @@ Resultado: 12 de 13 probados de principio a fin.
 19. El borrado conserva el centro de trabajo de la inscripción, sin nombre ni correo, para que no cambien las cifras. En un centro muy pequeño podría dar pistas.
 
 20. La copia de seguridad solo guarda la base de datos de este ordenador. Falta poder copiar la publicada, porque Supabase gratuito no hace copias. (Paso 8.5, antes de usar datos reales)
-21. Hasta conectar Brevo, el correo de cambio no llega a nadie: el panel lo dice y pide avisar a mano. Al cancelar una actividad todavía no se envía ningún correo. (Bloques 8 y 10)
+21. Hasta conectar Brevo, ningún aviso llega a nadie: el panel lo dice en cada pantalla y pide avisar a mano. (Bloque 8)
 22. La coincidencia de lugar compara el texto de la ubicación, sin mayúsculas ni acentos: «Pista 1» y «Pista número 1» cuentan como sitios distintos. Se resolverá con las instalaciones. (Bloque 12)
+23. Los recordatorios salen mientras la aplicación esté en marcha. Si está apagada a esa hora, salen al volver a encenderla, siempre antes de que empiece la actividad. En Render gratuito la web se duerme sin visitas: habrá que despertarla. (Bloque 8)
+24. El límite gratuito es de 300 correos al día para todo. Los anuncios usan como mucho cuatro quintas partes; lo que no cabe sale al día siguiente.
 
 ### Resueltos
 
 | Fecha | Problema | Solución |
 |---|---|---|
+| 28/12/2026 | Al cancelar una actividad no se avisaba a nadie | Correo inmediato a quien tiene plaza o espera, con motivo opcional |
 | 25/12/2026 | No había copia de la base de datos ni de las fotos | Copia cifrada con contraseña y recuperación probada en otra carpeta |
 | 25/12/2026 | Quien olvidaba la contraseña dependía de la administración | Enlace por correo de una hora y un solo uso |
 | 23/12/2026 | Sin control de versiones | Repositorio Git local, rama `main` |

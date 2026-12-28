@@ -5,6 +5,7 @@ import { after } from 'next/server';
 import { getPool } from './db';
 import { isEmail } from './event-options';
 import { renderMail, type MailData } from './mail-templates';
+import { getNoticeStatus } from './notices';
 import { ownUrl } from './own-registration';
 import { publishedUrl } from './site';
 import { digest, newToken } from './token';
@@ -19,9 +20,11 @@ export const MAIL_LIMIT = Number(process.env.MAIL_DAILY_LIMIT ?? 300);
 export const mailMode = (): 'real' | 'folder' | 'off' =>
   (process.env.BREVO_API_KEY && process.env.MAIL_FROM ? 'real' : process.env.MAIL_DIR ? 'folder' : 'off');
 export const sendsMail = () => mailMode() === 'real';
+/** Se pueden preparar avisos, aunque de momento solo se guarden para verlos. */
+export const writesMail = () => mailMode() !== 'off';
 
 type Pending = MailData & { id: string; recipient: string; userId: string | null };
-type Message = { subject: string; html: string; text: string; to: string; name: string; replyTo?: string };
+type Message = { subject: string; html: string; text: string; to: string; name: string; replyTo?: string; unsubscribe?: string };
 
 async function deliver(m: Message, file: string) {
   if (mailMode() === 'folder') {
@@ -34,8 +37,9 @@ async function deliver(m: Message, file: string) {
     method: 'POST', signal: AbortSignal.timeout(15_000),
     headers: { 'api-key': process.env.BREVO_API_KEY!, 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify({
-      sender: { name: 'EventFlow', email: process.env.MAIL_FROM }, to: [{ email: m.to, name: m.name }],
-      ...(m.replyTo && { replyTo: { email: m.replyTo } }), subject: m.subject, htmlContent: m.html, textContent: m.text,
+      sender: { name: 'EventFlow', email: process.env.MAIL_FROM }, to: [{ email: m.to, ...(m.name && { name: m.name }) }],
+      ...(m.replyTo && { replyTo: { email: m.replyTo } }), ...(m.unsubscribe && { headers: { 'List-Unsubscribe': `<${m.unsubscribe}>` } }),
+      subject: m.subject, htmlContent: m.html, textContent: m.text,
     }),
   });
   // La respuesta puede repetir la dirección: solo interesa el código.
@@ -51,23 +55,25 @@ async function send(m: Pending) {
     await getPool().query(`insert into accounts.invitations (token_hash, user_id, expires_at, reset)
       values ($1, $2, now() + $3::interval, $4)`, [digest(token), m.userId, m.kind === 'reset' ? '1 hour' : '7 days', m.kind === 'reset']);
     link = `${site}/entrar/${token}`;
-  } else if (m.kind !== 'released') {
+  } else if (m.kind !== 'released' && m.kind !== 'cancelled') {
     await getPool().query('select private.add_email_link($1, $2)', [m.id, digest(token)]);
-    link = ownUrl(site, token);
+    link = m.kind === 'new' || m.kind === 'places' || m.kind === 'subscribe' ? `${site}/avisos/${token}` : ownUrl(site, token);
   }
   await deliver({
     ...renderMail(m, site, link), to: m.recipient, name: m.fullName, replyTo: m.contact && isEmail(m.contact) ? m.contact : undefined,
+    unsubscribe: m.kind === 'new' || m.kind === 'places' ? link : undefined,
   }, `${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}-${m.kind}-${m.id}.html`);
 }
 
 const store = globalThis as unknown as { eventflowMail?: Promise<void> };
 
 async function work() {
+  await getPool().query('select private.queue_reminders()');
   for (;;) {
     const { rows } = await getPool().query<Pending>(
-      `select id, kind, recipient, full_name as "fullName", event_name as "eventName", starts_at as "startsAt", ends_at as "endsAt",
-              location, contact, place, user_id as "userId", role, centers,
-              before, now_facts as "nowFacts" from private.claim_emails($1)`, [MAIL_LIMIT]);
+      `select id, kind, recipient, full_name as "fullName", event_id as "eventId", event_name as "eventName", starts_at as "startsAt", ends_at as "endsAt",
+              location, contact, center_name as "centerName", what_to_bring as "whatToBring", place, user_id as "userId", role, centers,
+              before, now_facts as "nowFacts", subject, body, spots, opens_at as "opensAt", today, custom from private.claim_emails($1)`, [MAIL_LIMIT]);
     if (!rows.length) return;
     for (const mail of rows) {
       let sent = true;
@@ -90,6 +96,10 @@ export async function sendPending(): Promise<void> {
   store.eventflowMail = current;
   await current;
 }
+
+/** Correos que quedan hoy, o nulo mientras no se envíen de verdad. */
+export const mailLeft = async (userId: string) =>
+  (sendsMail() ? Math.max(MAIL_LIMIT - (await getNoticeStatus(userId)).sentToday, 0) : null);
 
 /** Tras una acción que puede haber dejado correos: se envían después de responder. Lo que falle lo recoge `instrumentation.ts`. */
 export const mailSoon = () => after(sendPending);

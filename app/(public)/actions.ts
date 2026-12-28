@@ -3,10 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { isEmail, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
-import { mailSoon } from '@/lib/mail';
+import { mailSoon, writesMail } from '@/lib/mail';
 import { getOwnRegistration, isExpected, ownUrl, register, release } from '@/lib/own-registration';
 import { allowAttempt, clientAddress } from '@/lib/rate-limit';
 import { siteUrl } from '@/lib/site';
+import { requestSubscription } from '@/lib/subscriptions';
 
 const TOO_MANY = 'Demasiados intentos. Espera unos minutos y vuelve a probar.';
 
@@ -44,11 +45,14 @@ export async function registerForEvent(_: RegistrationState, formData: FormData)
 
   let state: RegistrationState;
   try {
+    const announcements = value('announcements') === '1' && writesMail();
     const token = await register({ eventId, fullName, email, workCenterId }, value('waitlist') === '1');
+    // Si esto falla, la inscripción ya está hecha y es lo que importa.
+    if (announcements) await requestSubscription(email, [workCenterId]).catch((error) => console.error('Error al pedir avisos:', error.message));
     mailSoon();
     // Puede haber entrado con plaza aunque pidiera la lista: lo dice la base de datos.
     const own = await getOwnRegistration(token);
-    state = { registered: { email, url: ownUrl(await siteUrl(), token), position: own?.status === 'waiting' ? own.ahead + 1 : undefined } };
+    state = { registered: { email, url: ownUrl(await siteUrl(), token), position: own?.status === 'waiting' ? own.ahead + 1 : undefined, announcements } };
   } catch (error) {
     const { message = '' } = error as { message?: string };
     if (!Object.hasOwn(ERRORS, message)) {

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { list } from '@/lib/event-options';
-import { sendsMail } from '@/lib/mail';
+import { sendsMail, writesMail } from '@/lib/mail';
 import { getPrivacy, isReady } from '@/lib/privacy';
 
 export const metadata: Metadata = { title: 'Cómo usamos tus datos' };
@@ -13,15 +13,16 @@ const Pending = ({ children }: { children: ReactNode }) => <mark className="to-d
 export default async function PrivacyPage() {
   const privacy = await getPrivacy();
   const mail = sendsMail();
+  const announcements = writesMail();
   // Solo los servicios que de verdad se están usando. Render define su propia variable.
   const services = [process.env.RENDER && 'Render (web)', process.env.SUPABASE_URL && 'Supabase (base de datos y fotos)', mail && 'Brevo (correos)']
     .filter((name): name is string => Boolean(name));
   const contact = privacy.email ? <a href={`mailto:${privacy.email}`}>{privacy.email}</a> : <Pending>correo pendiente de decidir</Pending>;
   const sections: [string, ReactNode][] = [
     ['Quién los guarda', <p key="p">{privacy.name ? <b>{privacy.name}</b> : <Pending>Organización pendiente de designar</Pending>}. Para cualquier duda o petición, escribe a {contact}.</p>],
-    ['Qué guardamos', <ul key="u"><li>Tu nombre, tu correo y tu centro de trabajo.</li><li>A qué actividades te apuntas y si asistes.</li></ul>],
-    ['Para qué', <ul key="u"><li>Gestionar tu plaza o tu puesto en la lista de espera.</li>{mail && <li>Escribirte sobre las actividades a las que te apuntas.</li>}<li>Llevar el control de asistencia.</li></ul>],
-    ['Cuánto tiempo', <p key="p">Hasta {privacy.months ? <b>{privacy.months} meses</b> : <Pending>un plazo pendiente de decidir</Pending>} después de la actividad. Luego borramos tu nombre y tu correo, y solo quedan cifras: cuánta gente se apuntó, de qué centros y cuánta vino.</p>],
+    ['Qué guardamos', <ul key="u"><li>Tu nombre, tu correo y tu centro de trabajo.</li><li>A qué actividades te apuntas y si asistes.</li>{announcements && <li>Si pides avisos: tu correo y los centros que elijas.</li>}</ul>],
+    ['Para qué', <ul key="u"><li>Gestionar tu plaza o tu puesto en la lista de espera.</li>{mail && <li>Escribirte sobre las actividades a las que te apuntas: confirmación, recordatorio, cambios y mensajes de quien organiza.</li>}{announcements && <li>Avisarte de actividades nuevas, solo si lo pides y lo confirmas desde tu correo.</li>}<li>Llevar el control de asistencia.</li></ul>],
+    ['Cuánto tiempo', <div key="d"><p>Hasta {privacy.months ? <b>{privacy.months} meses</b> : <Pending>un plazo pendiente de decidir</Pending>} después de la actividad. Luego borramos tu nombre y tu correo, y solo quedan cifras: cuánta gente se apuntó, de qué centros y cuánta vino.</p>{announcements && <p>Si pides avisos, guardamos tu correo en esa lista hasta que los dejes. Puedes hacerlo cuando quieras desde el enlace «No quiero más avisos» de cualquiera de ellos.</p>}</div>],
     ['Quién los ve', <div key="d"><p>Las personas que organizan las actividades de cada centro. Nunca aparecen en la web.</p><p>{services.length > 0 && `Para funcionar usamos ${list(services)}. `}No vendemos tus datos.</p></div>],
     ['Qué puedes pedir', <div key="d"><p>Ver tus datos, llevártelos, corregirlos, borrarlos, limitar su uso u oponerte. Escribe a {contact} y te contestaremos en un mes como máximo.</p><p>Si no quedas conforme, puedes reclamar ante la <a href="https://www.aepd.es">Agencia Española de Protección de Datos</a>.</p></div>],
     ['Cookies', <p key="p">Solo una, para que quien organiza mantenga su sesión abierta. Para apuntarte no usamos ninguna.</p>],

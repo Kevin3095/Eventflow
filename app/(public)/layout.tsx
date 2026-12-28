@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { PublicNav } from '@/components/public-nav';
+import { writesMail } from '@/lib/mail';
 
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
@@ -15,7 +16,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <footer className="footer">
         <div className="wrap">
           <span className="logo">EventFlow</span>
-          <nav aria-label="Pie"><Link href="/privacidad">Privacidad</Link><Link href="/panel">Acceso de organizadores</Link></nav>
+          <nav aria-label="Pie">{writesMail() && <Link href="/avisos">Recibir avisos</Link>}<Link href="/privacidad">Privacidad</Link><Link href="/panel">Acceso de organizadores</Link></nav>
         </div>
       </footer>
     </>

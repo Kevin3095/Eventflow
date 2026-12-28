@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { startTransition, useActionState, useState, type FormEvent, type ReactNode } from 'react';
 import { saveEvent } from '@/app/panel/actions';
 import { EventActions } from '@/components/event-actions';
@@ -7,8 +8,9 @@ import { ClashCheck } from '@/components/clash-check';
 import { EventCard } from '@/components/event-card';
 import { PlaceCheck } from '@/components/place-check';
 import { PhotoField } from '@/components/photo-field';
-import { CATEGORIES, fromMadrid, LEVELS, type Category, type Center, type EventValues, type FormState, type Sport } from '@/lib/event-options';
+import { CATEGORIES, formatMoment, fromMadrid, LEVELS, type Category, type Center, type EventValues, type FormState, type Sport } from '@/lib/event-options';
 import type { EventDetail } from '@/lib/events';
+import type { ReminderSettings } from '@/lib/notices';
 import type { Photo } from '@/lib/photo-options';
 
 type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail; canFeature?: boolean; featured?: { id: string; name: string } | null;
@@ -16,10 +18,11 @@ type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail; canFeatu
   initial?: Partial<EventValues>;
   /** Los correos se envían de verdad. */
   mails?: boolean;
+  reminders: ReminderSettings;
 };
 const OPTIONAL: (keyof EventValues)[] = ['description', 'sportId', 'level', 'whatToBring', 'rules', 'registrationOpensAt', 'mapPlace'];
 
-export function EventForm({ centers, sports, event, canFeature = false, featured = null, initial, mails = false }: Props) {
+export function EventForm({ centers, sports, event, canFeature = false, featured = null, initial, mails = false, reminders }: Props) {
   const [state, action, pending] = useActionState(saveEvent.bind(null, event?.id ?? null), {} as FormState);
   const onlyCenter = centers.length === 1 ? centers[0].id : '';
   /** Lo escrito hasta ahora, para la muestra de la tarjeta. */
@@ -51,6 +54,9 @@ export function EventForm({ centers, sports, event, canFeature = false, featured
   const capacity = Math.max(Math.trunc(Number(live.capacity)) || 0, 0);
   const spots = Math.max(capacity - (event?.registrations ?? 0), 0);
   const opensAt = fromMadrid(live.registrationOpensAt ?? '');
+  // La hora se calcula como texto, sin zona: el día antes de la fecha escrita.
+  const reminderDay = Date.parse(`${live.startsAt ?? ''}Z`) - 864e5;
+  const reminderAt = Number.isNaN(reminderDay) ? null : fromMadrid(`${new Date(reminderDay).toISOString().slice(0, 10)}T${reminders.time}`);
   const joined = event?.status === 'published' && !event.started ? event.registrations + event.waiting : 0;
   const told = joined > 0 && (['startsAt', 'endsAt', 'location', 'centerId'] as const).some((f) => live[f] !== undefined && live[f]!.trim() !== event![f]);
 
@@ -145,10 +151,18 @@ export function EventForm({ centers, sports, event, canFeature = false, featured
             </div>
             {!locked && !event?.past && <ClashCheck centerId={live.centerId ?? ''} location={live.location ?? ''} startsAt={live.startsAt ?? ''} endsAt={live.endsAt ?? ''} except={event?.id} />}
           </section>
+          <section className="card stack">
+            <h2>Avisos</h2>
+            <label className="check">
+              <input type="checkbox" name="sendReminder" value="1" defaultChecked={(event ?? initial)?.sendReminder !== ''} />
+              <span><b>Enviar recordatorio</b><small>{!reminders.enabled ? 'Ahora no sale ninguno: la administración general los ha quitado para todos los centros.'
+                : reminderAt ? `El ${formatMoment(reminderAt)}, a quienes tengan plaza.` : `El día antes a las ${reminders.time}, a quienes tengan plaza.`}</small></span>
+            </label>
+          </section>
         </fieldset>
         <div aria-live="polite">
           {!pending && state.errors && <p className="notice error">Revisa los campos marcados.</p>}
-          {!pending && state.message && <p className={`notice ${state.ok ? 'ok' : 'error'}`}>{state.message}</p>}
+          {!pending && state.message && <p className={`notice ${state.ok ? 'ok' : 'error'}`}><span>{state.message}</span>{state.published && event && <> <Link href={`/panel/eventos/${event.id}/anunciar`}>Anunciar la actividad</Link></>}</p>}
         </div>
         <div aria-live="polite">
           {told && <p className={`notice ${mails ? '' : 'warning'}`}>{joined === 1 ? 'La persona apuntada no pierde su sitio.' : `Las ${joined} personas apuntadas o en espera no pierden su sitio.`} {mails ? 'Al guardar, avisaremos por correo del cambio.' : 'EventFlow aún no puede enviar correos: avisa tú del cambio.'}</p>}
@@ -177,7 +191,7 @@ export function EventForm({ centers, sports, event, canFeature = false, featured
             </div>
           </div>
         )}
-        {event && <EventActions event={event} canFeature={canFeature} featured={featured} />}
+        {event && <EventActions event={event} mails={mails} canFeature={canFeature} featured={featured} />}
       </div>
     </div>
   );

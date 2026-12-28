@@ -1,21 +1,66 @@
 'use client';
 
+import Link from 'next/link';
 import { useState, useTransition } from 'react';
 import { cancelEvent, deleteDraft, featureEvent, unpublishEvent } from '@/app/panel/actions';
+import { Dialog } from '@/components/dialog';
 import { ArchiveButton, DuplicateButton, RestoreButton } from '@/components/event-dialogs';
 import { Icon } from '@/components/icon';
 import type { EventDetail } from '@/lib/events';
 
+const people = (n: number) => (n === 1 ? '1 persona' : `${n} personas`);
+
+function CancelButton({ event, mails }: { event: EventDetail; mails: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState<string>();
+  const [pending, startTransition] = useTransition();
+  // Si ya ha empezado no se escribe a nadie: las personas ya están allí.
+  const told = event.started ? 0 : event.registrations + event.waiting;
+  return (
+    <>
+      <button className="button destructive" type="button" onClick={() => { setError(undefined); setOpen(true); }}>Cancelar evento</button>
+      {open && (
+        <Dialog title={`¿Cancelar «${event.name}»?`} onClose={() => setOpen(false)}>
+          <form onSubmit={(e) => {
+            e.preventDefault();
+            startTransition(async () => {
+              const { ok, message } = await cancelEvent(event.id, reason);
+              setError(message);
+              if (ok) setOpen(false);
+            });
+          }}>
+            <ul className="points">
+              {told > 0 && (mails ? <li><b>{people(told)}</b> {told === 1 ? 'recibirá' : 'recibirán'} un correo{event.waiting > 0 && ', también en la lista de espera'}.</li>
+                : <li><b>Los correos aún no se envían.</b> Avisa tú a {told === 1 ? 'la persona apuntada' : `las ${told} personas apuntadas o en espera`}.</li>)}
+              <li>En la web seguirá saliendo, marcada como cancelada.</li>
+              <li><b>No se puede volver a activar.</b></li>
+            </ul>
+            {told > 0 && (
+              <div className="field">
+                <label htmlFor="reason">Motivo (opcional)</label>
+                <textarea id="reason" rows={3} maxLength={500} value={reason} aria-describedby="reason-hint" onChange={(e) => setReason(e.target.value)} />
+                <p className="hint" id="reason-hint">Saldrá en el correo tal como lo escribas.</p>
+              </div>
+            )}
+            {error && <p className="notice error" role="alert">{error}</p>}
+            <button className="button destructive solid" disabled={pending}>{told > 0 && mails ? 'Cancelar y avisar' : 'Sí, cancelar la actividad'}</button>
+            <button className="button secondary neutral" type="button" onClick={() => setOpen(false)}>No cancelar</button>
+          </form>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 /** Lo que se puede hacer con un evento además de editarlo. */
-export function EventActions({ event, canFeature, featured }: {
-  event: EventDetail; canFeature: boolean; featured: { id: string; name: string } | null;
+export function EventActions({ event, canFeature, featured, mails }: {
+  event: EventDetail; canFeature: boolean; mails: boolean; featured: { id: string; name: string } | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string>();
-  const { id, status, registrations, waiting, past, started, archived } = event;
-  const people = (registrations === 1 ? 'Hay 1 persona inscrita' : `Hay ${registrations} personas inscritas`)
-    + (waiting ? ` y ${waiting} en espera` : '');
-  const run = (question: string, action: typeof cancelEvent) => {
+  const { id, status, past, started, archived } = event;
+  const run = (question: string, action: typeof deleteDraft) => {
     if (!window.confirm(question)) return;
     startTransition(async () => setError((await action(id))?.message));
   };
@@ -24,6 +69,13 @@ export function EventActions({ event, canFeature, featured }: {
     <section className="card other-actions">
       <h2>Otras acciones</h2>
       {error && <p className="notice error" role="alert">{error}</p>}
+      {status === 'published' && !started && !archived && (
+        <div>
+          <h3>Anunciar</h3>
+          <p>Avisa por correo a quien ha pedido saber de actividades nuevas, o comparte el enlace.</p>
+          <Link className="button secondary" href={`/panel/eventos/${id}/anunciar`}><Icon name="mail" />Anunciar la actividad</Link>
+        </div>
+      )}
       {canFeature && status === 'published' && !started && !archived && (
         <div>
           <h3>Destacar en la portada</h3>
@@ -68,8 +120,7 @@ export function EventActions({ event, canFeature, featured }: {
         <div>
           <h3>Cancelar evento</h3>
           <p>Seguirá visible como cancelado y no se puede reactivar.</p>
-          <button className="button destructive" type="button" disabled={pending}
-            onClick={() => run(`¿Cancelar este evento? No se puede reactivar.${registrations ? ` ${people} y EventFlow no envía avisos.` : ''}`, cancelEvent)}>Cancelar evento</button>
+          <CancelButton event={event} mails={mails} />
         </div>
       )}
       {status === 'draft' && (

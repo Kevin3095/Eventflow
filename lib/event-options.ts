@@ -89,6 +89,8 @@ export type EventValues = {
   photoId: string; photoAlt: string; photoX: string; photoY: string;
   /** Enlace de Google Maps o dirección, y el destino que entienden todas las aplicaciones. */
   mapPlace: string; mapTarget: string;
+  /** «1» si se envía el recordatorio del día antes; vacío si no. */
+  sendReminder: string;
 };
 /** Fechas de un evento tal como las usa un campo de fecha: hora de Madrid, «2027-01-15T18:30». */
 export type LocalDates = { startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string };
@@ -96,7 +98,9 @@ export type RegistrationValues = { fullName: string; email: string; workCenterId
 export type RegistrationState = {
   errors?: Partial<Record<keyof RegistrationValues, string>>; message?: string;
   /** Terminó bien: con plaza o, si hay `position`, en la lista de espera. El enlace solo se conoce ahora. */
-  registered?: { email: string; url: string; position?: number };
+  registered?: { email: string; url: string; position?: number;
+    /** Ha pedido avisos: falta que los confirme desde su correo. */
+    announcements?: boolean };
 };
 export type RegistrationStatus = 'active' | 'waiting' | 'cancelled';
 /** Una inscripción, tal como la muestra el panel. */
@@ -116,7 +120,9 @@ export type Participant = {
   email: string; fullName: string; centerName: string;
   activities: { id: string; name: string; day: string; date: string; state: string; result: 'upcoming' | Attendance }[];
 };
-export type FormState = { errors?: Partial<Record<keyof EventValues, string>>; message?: string; ok?: boolean };
+export type FormState = { errors?: Partial<Record<keyof EventValues, string>>; message?: string; ok?: boolean;
+  /** Acaba de publicarse: se ofrece anunciarla. */
+  published?: boolean };
 export type AccessState = {
   errors?: Partial<Record<'fullName' | 'email' | 'role' | 'centers', string>>; message?: string; ok?: boolean;
   /** Código del enlace recién creado. Solo se muestra una vez: en la base de datos queda su huella. */

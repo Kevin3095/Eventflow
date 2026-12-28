@@ -137,6 +137,18 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - Si cambia el día, la hora, el lugar o el centro, todas reciben un correo con lo nuevo y lo anterior tachado. No se envía por cambiar la descripción, la foto u otros datos.
 - El correo espera cinco minutos: varios cambios seguidos dan un solo aviso y, si se deshacen, ninguno.
 - Mientras no haya envío real de correos, el panel pide avisar a mano.
+- Al cancelar, quienes tienen plaza o esperan reciben un correo enseguida, con el motivo si se escribe.
+
+### Avisos
+
+- **Recordatorio:** el día antes, a la hora que elija la administración general (10:00 al principio), a quien tenía plaza antes de esa hora. Se puede quitar en una actividad o en todas. Si la actividad se mueve, se mueve; si se cancela, no sale.
+- **Mensajes:** quien gestiona una actividad puede escribir a quienes tienen plaza o a quienes esperan, hasta que empiece. Cada persona recibe su propio correo y las respuestas llegan al contacto de la actividad.
+- **Anuncios:** «Nueva actividad» y «Quedan plazas», una vez cada uno por actividad, a quien ha pedido avisos de ese centro y nunca se ha apuntado a ella.
+- **Pedir avisos** no requiere cuenta ni apuntarse. Es siempre opcional, la casilla va sin marcar y nada se envía hasta confirmarlo con un botón desde el correo. Cada anuncio lleva un enlace para dejarlos, que borra la dirección de la lista sin tocar las plazas. Lo que no se confirma en 7 días se borra.
+- **Textos:** la administración general cambia el asunto, el título y el mensaje de los correos automáticos, con nombre, actividad y centro. La fecha, el lugar, el botón y la privacidad no se pueden quitar.
+- **Orden de envío:** primero confirmaciones, después cambios, cancelaciones y mensajes, luego recordatorios y al final anuncios, que dejan libre una quinta parte del límite diario.
+- **Historial:** cada persona ve los avisos de las actividades que gestiona, de los últimos 30 días. Las direcciones solo se muestran si un correo falla. Quien colabora no ve esta pantalla.
+- WhatsApp y SMS quedan fuera: tienen coste.
 
 ### C. Inscripciones
 
@@ -197,6 +209,8 @@ No cuentan los borradores, los eventos cancelados ni las inscripciones cancelada
 | `sports` | Deportes de cada organización |
 | `photos` | Medidas y autoría de cada foto. Los archivos se guardan aparte |
 | `registrations` | Inscripciones y asistencia; cada una pertenece a un evento y a un centro de trabajo |
+| `private.emails`, `messages`, `mail_texts`, `reminders` | Correos por enviar y enviados, mensajes de quien organiza, textos cambiados y recordatorios ya preparados |
+| `private.subscribers`, `subscriber_centers` | Quién ha pedido avisos y de qué centros |
 
 - Unicidad de evento y correo entre las inscripciones activas y en espera.
 - La inscripción se realiza en una función de PostgreSQL que bloquea el evento, valida e inserta, para no superar nunca la capacidad. La lista de espera avanza con el mismo bloqueo.
@@ -231,7 +245,7 @@ La definición exacta está en `supabase/migrations`.
 
 ## 9. Funcionalidades futuras
 
-Códigos QR, exportación a Excel, encuestas de satisfacción, recordatorios por correo, historial personal, comparativas entre centros y soporte para otras organizaciones.
+Códigos QR, exportación a Excel, encuestas de satisfacción, historial personal, comparativas entre centros y soporte para otras organizaciones.
 
 ## 10. Arquitectura técnica
 

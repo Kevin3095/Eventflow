@@ -8,6 +8,7 @@ import { Finder, OnlyFree } from '@/components/finder';
 import { Court, Icon } from '@/components/icon';
 import { formatLong } from '@/lib/event-options';
 import { finderUrl, isFiltered, matches, nothingFound, PAGE, readFilters, readShown, WHEN, type Filters, type Params } from '@/lib/finder';
+import { writesMail } from '@/lib/mail';
 import { listActiveCenters, listPublicEvents, type PublicEvent } from '@/lib/public-events';
 
 export const metadata: Metadata = { title: 'Próximas actividades' };
@@ -144,6 +145,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </>
             )}
           </section>
+          {writesMail() && centers.length > 0 && (
+            <section className="wrap section join-notices">
+              <div>
+                <h2>Que no se te pase ninguna</h2>
+                <p>Te escribimos cuando haya una actividad nueva en tu centro. No hace falta que te apuntes a nada.</p>
+                <Link className="button" href="/avisos"><Icon name="mail" />Quiero avisos</Link>
+              </div>
+            </section>
+          )}
           <section className="steps" id="como-funciona">
             <div className="wrap section">
               <h2>Cómo funciona</h2>

@@ -22,6 +22,7 @@ const COLUMNS: Record<keyof EventValues, [column: string, sql: (n: number) => st
   sportId: ['sport_id', optional('uuid')], level: ['level', optional('text')], whatToBring: ['what_to_bring', text], rules: ['rules', text],
   photoId: ['photo_id', optional('uuid')], photoAlt: ['photo_alt', optional('text')], photoX: ['photo_x', text], photoY: ['photo_y', text],
   mapPlace: ['map_place', text], mapTarget: ['map_target', optional('text')],
+  sendReminder: ['send_reminder', (n) => `$${n}::text = '1'`],
 };
 const FIELDS = Object.keys(COLUMNS) as (keyof EventValues)[];
 const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -137,16 +138,16 @@ export async function saveEvent(id: string | null, _: FormState, formData: FormD
     return explain(error);
   }
   revalidatePath('/panel', 'layout');
-  if (id === null) redirect(`/panel/eventos/${newId}?aviso=creado`);
-  return { ok: true, message: publish ? 'Evento publicado.' : 'Cambios guardados.' };
+  if (id === null) redirect(`/panel/eventos/${newId}?aviso=${publish ? 'publicado' : 'creado'}`);
+  return { ok: true, published: publish, message: publish ? 'Evento publicado.' : 'Cambios guardados.' };
 }
 
 /** Cambia el estado de un evento. La base de datos comprueba el permiso y si el cambio es posible. */
-async function change(id: string, set: string): Promise<FormState> {
+async function change(id: string, set: string, values: string[] = []): Promise<FormState> {
   const organizer = await requireOrganizer();
   if (!isUuid(id)) return { message: 'El evento no existe.' };
   try {
-    const { rowCount } = await asUser(organizer.id, (c) => c.query(`update public.events set ${set} where id = $1`, [id]));
+    const { rowCount } = await asUser(organizer.id, (c) => c.query(`update public.events set ${set} where id = $1`, [id, ...values]));
     if (!rowCount) return { message: 'El evento no existe.' };
   } catch (error) {
     return explain(error);
@@ -168,7 +169,14 @@ export async function featureEvent(id: string, featured: boolean): Promise<FormS
   return { ok: true };
 }
 
-export async function cancelEvent(id: string) { return change(id, `status = 'cancelled'`); }
+/** Cancela la actividad y avisa a quien tiene plaza o espera. El motivo sale en el correo tal como se escribe. */
+export async function cancelEvent(id: string, reason: string): Promise<FormState> {
+  const text = typeof reason === 'string' ? reason.replace(/\s+/g, ' ').trim() : '';
+  if (text.length > 500) return { message: 'Usa como máximo 500 letras en el motivo.' };
+  const state = await change(id, "status = 'cancelled', cancel_reason = $2", [text]);
+  if (state.ok) mailSoon();
+  return state;
+}
 export async function unpublishEvent(id: string) { return change(id, `status = 'draft'`); }
 export async function archiveEvent(id: string) { return change(id, 'archived_at = now()'); }
 export async function restoreEvent(id: string) { return change(id, 'archived_at = null'); }
@@ -184,9 +192,9 @@ export async function duplicateEvent(id: string, startsAt: string): Promise<Form
   try {
     const { rows } = await asUser(organizer.id, (c) => c.query(
       `insert into public.events (name, description, category, center_id, location, contact, capacity, level, what_to_bring, rules,
-         photo_id, photo_alt, photo_x, photo_y, map_place, map_target, sport_id, starts_at, ends_at, registration_opens_at, registration_deadline, status)
+         photo_id, photo_alt, photo_x, photo_y, map_place, map_target, send_reminder, sport_id, starts_at, ends_at, registration_opens_at, registration_deadline, status)
        select e.name, e.description, e.category, e.center_id, e.location, e.contact, e.capacity, e.level, e.what_to_bring, e.rules,
-         e.photo_id, e.photo_alt, e.photo_x, e.photo_y, e.map_place, e.map_target, (select s.id from public.sports s where s.id = e.sport_id and s.active),
+         e.photo_id, e.photo_alt, e.photo_x, e.photo_y, e.map_place, e.map_target, e.send_reminder, (select s.id from public.sports s where s.id = e.sport_id and s.active),
          ${moved('starts_at')}, ${moved('ends_at')}, ${moved('registration_opens_at')}, ${moved('registration_deadline')}, 'draft'
        from public.events e where e.id = $1 and private.can_manage_event(e.id) returning id`, [id, startsAt]));
     if (!rows[0]) return { message: 'El evento no existe.' };

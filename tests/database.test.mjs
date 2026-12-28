@@ -741,7 +741,7 @@ test('no se escribe por borradores, actividades pasadas ni canceladas', async ()
   await joinEvent(id, 'aviso', false);
   await organizer("update public.events set status = 'cancelled' where id = $1", [id]);
   await pool.query('select * from private.claim_emails(300)');
-  assert.deepEqual(await mails(id), []);
+  assert.deepEqual(await mails(id), ['cancelled aviso']);
 });
 
 test('recuperar la contraseña no revela cuentas ni acumula correos', async () => {
@@ -941,7 +941,7 @@ test('no se avisa del cambio de un borrador, de lo ya empezado ni de lo cancelad
   await change(id, "location = 'Otra'");
   await change(id, "status = 'cancelled'");
   await pool.query('select * from private.claim_emails(300)');
-  assert.deepEqual(await mails(id), []);
+  assert.deepEqual(await mails(id), ['cancelled cambio4']);
   const started = await createEvent();
   await joinEvent(started, 'cambio5', false);
   await pool.query('delete from private.emails');
@@ -975,4 +975,152 @@ test('coincidencias: mismo centro, mismo lugar y a la vez, sin descubrir borrado
   await pool.query('update public.organizers set role = $2 where id = $1', [other, 'collaborator']);
   assert.deepEqual((await find(other)).rows, []);
   await assert.rejects(anon('select * from public.find_clashes($1, $2, now(), now(), null)', [CENTER, place]), /permission denied/);
+});
+
+// Avisos: recordatorio, cancelación, mensajes, anuncios y textos.
+const claimAll = async (limit = 300) => (await pool.query('select * from private.claim_emails($1)', [limit])).rows;
+/** Actividad que empieza mañana a las 18:00 de Madrid, con el recordatorio a la hora `at`. */
+async function tomorrow(at) {
+  const id = await createEvent();
+  await organizer(`update public.events set starts_at = x.d, ends_at = x.d + interval '1 hour', registration_deadline = x.d
+    from (select ((now() at time zone 'Europe/Madrid')::date + 1 + time '18:00') at time zone 'Europe/Madrid' as d) x where id = $1`, [id]);
+  await organizer('select public.save_reminder_settings(true, $1::time)', [at]);
+  return id;
+}
+const queueReminders = () => pool.query('select private.queue_reminders()');
+const signedUpEarlier = (id) => pool.query("update public.registrations set created_at = now() - interval '2 days' where event_id = $1", [id]);
+
+test('el recordatorio sale una vez, solo a quien tenía plaza antes de la hora', async () => {
+  const id = await tomorrow('00:00');
+  await organizer('update public.events set capacity = 2 where id = $1', [id]);
+  await joinEvent(id, 'rec1', false);
+  await joinEvent(id, 'rec2', false);
+  await joinEvent(id, 'rec3', true);
+  await signedUpEarlier(id);
+  await pool.query("update public.registrations set created_at = now() where email = 'rec2@example.com'");
+  await pool.query('delete from private.emails');
+  await organizer("select public.save_reminder_settings(false, '00:00')");
+  await queueReminders();
+  assert.deepEqual(await mails(id), []);
+  await organizer("select public.save_reminder_settings(true, '00:00')");
+  await organizer('update public.events set send_reminder = false where id = $1', [id]);
+  await queueReminders();
+  assert.deepEqual(await mails(id), []);
+  await organizer('update public.events set send_reminder = true where id = $1', [id]);
+  await Promise.all([queueReminders(), queueReminders()]);
+  await queueReminders();
+  assert.deepEqual(await mails(id), ['reminder rec1']);
+  const [mail] = await claimAll();
+  assert.equal(mail.today, false);
+});
+
+test('si la actividad se mueve, el recordatorio también; si se cancela, no sale', async () => {
+  const id = await tomorrow('00:00');
+  await joinEvent(id, 'rec4', false);
+  await signedUpEarlier(id);
+  await pool.query('delete from private.emails');
+  await queueReminders();
+  assert.deepEqual(await mails(id), ['reminder rec4']);
+  await organizer(`update public.events set starts_at = starts_at + interval '7 days', ends_at = ends_at + interval '7 days', registration_deadline = registration_deadline + interval '7 days' where id = $1`, [id]);
+  await claimAll();
+  assert.deepEqual(await mails(id), ['changed rec4']); // El de mañana ya no vale.
+  await queueReminders();
+  assert.deepEqual(await mails(id), ['changed rec4']);
+  await pool.query('delete from private.emails');
+  await organizer(`update public.events set starts_at = starts_at - interval '6 days 12 hours', ends_at = ends_at - interval '6 days 12 hours', registration_deadline = registration_deadline - interval '6 days 12 hours' where id = $1`, [id]);
+  await queueReminders();
+  assert.deepEqual((await mails(id)).filter((m) => m.startsWith('reminder')), []); // Acaba de saber la nueva fecha.
+  const other = await tomorrow('00:00');
+  await joinEvent(other, 'rec5', false);
+  await signedUpEarlier(other);
+  await queueReminders();
+  await organizer("update public.events set status = 'cancelled', cancel_reason = 'Llueve' where id = $1", [other]);
+  const claimed = (await claimAll()).filter((m) => m.event_id === other);
+  assert.deepEqual(claimed.map((m) => [m.kind, m.body]), [['cancelled', 'Llueve']]);
+  await assert.rejects(organizer("update public.events set cancel_reason = 'x' where id = $1", [id]), /events_reason_when_cancelled/);
+});
+
+test('primero las confirmaciones, después los recordatorios y al final los anuncios', async () => {
+  await pool.query('delete from private.emails; delete from private.subscribers');
+  const id = await tomorrow('00:00');
+  await joinEvent(id, 'orden1', false);
+  await signedUpEarlier(id);
+  await asService('select public.request_subscription($1, $2)', ['orden2@example.com', [CENTER]]);
+  await pool.query('update private.subscriber_centers set confirmed_at = now(); delete from private.emails');
+  await organizer("select public.announce_event($1, 'new', '', 1)", [id]);
+  await queueReminders();
+  await joinEvent(id, 'orden3', false);
+  assert.deepEqual((await claimAll()).map((m) => m.kind), ['confirmed', 'reminder', 'new']);
+  // Con cuatro quintos del límite gastados, los anuncios esperan a mañana.
+  await pool.query('update private.emails set attempts = 0, next_attempt_at = now()');
+  await pool.query(`insert into private.emails (kind, registration_id, sent_at) select 'confirmed', r.id, now() from public.registrations r, generate_series(1, 8) where r.email = 'orden1@example.com'`);
+  assert.deepEqual((await claimAll(10)).map((m) => m.kind), ['confirmed', 'reminder']);
+});
+
+test('nadie recibe anuncios sin confirmarlo, y puede dejarlos sin perder su plaza', async () => {
+  await pool.query('delete from private.emails; delete from private.subscribers');
+  const hash = randomUUID().replaceAll('-', '').repeat(2);
+  const subscription = async () => (await asService('select * from public.get_subscription($1)', [hash])).rows[0];
+  await asService('select public.request_subscription($1, $2)', [' Aviso1@Example.com ', [CENTER]]);
+  await asService('select public.request_subscription($1, $2)', ['aviso1@example.com', [CENTER2]]);
+  const queued = await claimAll();
+  assert.deepEqual(queued.map((m) => [m.kind, m.recipient, m.centers.length]), [['subscribe', 'aviso1@example.com', 2]]); // Un solo correo.
+  await pool.query('select private.add_email_link($1, $2)', [queued[0].id, hash]);
+  const id = await createEvent();
+  const audience = async (event = id) => (await organizer('select subscribers from public.get_audience($1)', [event])).rows[0].subscribers;
+  assert.equal(await audience(), 0);
+  assert.deepEqual((await subscription()).centers.filter((c) => c.state === 'pending').length, 2);
+  await asService('select public.confirm_subscription($1)', [hash]);
+  assert.equal(await audience(), 1);
+  await assert.rejects(organizer("select public.announce_event($1, 'new', '', 5)", [id]), /AUDIENCE_CHANGED/);
+  await organizer("select public.announce_event($1, 'new', 'Ven', 1)", [id]);
+  await assert.rejects(organizer("select public.announce_event($1, 'new', 'Ven', 1)", [id]), /ALREADY_ANNOUNCED/);
+  // Quien ya se apuntó, o canceló, no lo recibe.
+  await joinEvent(id, 'aviso1', false);
+  assert.equal(await audience(), 0);
+  assert.deepEqual((await claimAll()).filter((m) => m.kind === 'new'), []);
+  await asService('select public.save_subscription($1, $2)', [hash, [CENTER2]]);
+  assert.equal(await audience(await createEvent()), 0);
+  await assert.rejects(asService('select public.save_subscription($1, $2)', [hash, []]), /INVALID_CENTER/);
+  await asService('select public.delete_subscription($1)', [hash]);
+  assert.equal(await subscription(), undefined);
+  assert.equal((await pool.query("select status from public.registrations where event_id = $1 and email = 'aviso1@example.com'", [id])).rows[0].status, 'active');
+  await assert.rejects(asService('select public.delete_subscription($1)', [hash]), /SUBSCRIPTION_NOT_FOUND/);
+});
+
+test('quien no confirma en una semana se borra, y borrar a una persona la quita de los avisos', async () => {
+  await asService('select public.request_subscription($1, $2)', ['caduca@example.com', [CENTER]]);
+  await asService('select public.request_subscription($1, $2)', ['sigue@example.com', [CENTER]]);
+  await pool.query("update private.subscriber_centers set requested_at = now() - interval '8 days'");
+  await pool.query("update private.subscriber_centers set confirmed_at = now() where subscriber_id = (select id from private.subscribers where email = 'sigue@example.com')");
+  await pool.query('select private.purge_old_data()');
+  const left = async () => (await pool.query("select email from private.subscribers where email in ('caduca@example.com', 'sigue@example.com')")).rows.map((r) => r.email);
+  assert.deepEqual(await left(), ['sigue@example.com']);
+  await joinEvent(await createEvent(), 'sigue', false);
+  await organizer("select public.erase_person('sigue@example.com')");
+  assert.deepEqual(await left(), []);
+});
+
+test('se escribe a quien tiene plaza o a quien espera, y solo quien gestiona la actividad', async () => {
+  const id = await createEvent({ capacity: 1 });
+  await joinEvent(id, 'msg1', false);
+  await joinEvent(id, 'msg2', true);
+  await pool.query('delete from private.emails');
+  const write = (who, to, expected, by = organizer) => by('select public.send_event_message($1, $2, $3, $4, $5)', [id, to, 'Asunto', who, expected]);
+  await assert.rejects(write('x', 'active', 2), /AUDIENCE_CHANGED/);
+  assert.deepEqual(await mails(id), []);
+  await write('Hola', 'waiting', 1);
+  assert.deepEqual((await claimAll()).map((m) => [m.recipient, m.subject, m.body]), [['msg2@example.com', 'Asunto', 'Hola']]);
+  await assert.rejects(anon('select public.get_audience($1)', [id]), /permission denied/);
+  for (const user of [INACTIVE, randomUUID()]) {
+    const by = (sql, params) => as('authenticated', user, (c) => c.query(sql, params));
+    await assert.rejects(write('x', 'active', 1, by), /NOT_AUTHORIZED/);
+    await assert.rejects(by('select * from public.get_audience($1)', [id]), /NOT_AUTHORIZED/);
+    await assert.rejects(by('select * from public.list_notices(null, null)'), /NOT_AUTHORIZED/);
+    await assert.rejects(by("select public.save_mail_text('confirmed', 'a', 'b', 'c')"), /NOT_AUTHORIZED/);
+  }
+  for (const table of ['subscribers', 'subscriber_links', 'messages', 'mail_texts', 'reminders']) {
+    await assert.rejects(organizer(`select * from private.${table}`), /permission denied/);
+    await assert.rejects(pool.query(`set role eventflow_app; select * from private.${table}`).finally(() => pool.query('reset role')), /permission denied/);
+  }
 });

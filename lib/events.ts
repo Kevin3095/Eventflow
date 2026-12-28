@@ -149,6 +149,7 @@ export type EventDetail = EventValues & {
   /** Alguien se ha apuntado alguna vez, aunque después se cancelara su plaza. */
   everRegistered: boolean;
   photoWidth: number | null; photoHeight: number | null;
+  cancelReason: string;
 };
 
 /** Actividad que ocupa ahora la portada. Solo para la administración general. */
@@ -168,5 +169,6 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
             e.what_to_bring as "whatToBring", e.rules, coalesce(e.photo_id::text, '') as "photoId",
             coalesce(e.photo_alt, '') as "photoAlt", e.photo_x::text as "photoX", e.photo_y::text as "photoY",
             e.map_place as "mapPlace", coalesce(e.map_target, '') as "mapTarget",
+            case when e.send_reminder then '1' else '' end as "sendReminder", e.cancel_reason as "cancelReason",
             p.width as "photoWidth", p.height as "photoHeight"
      from public.events e left join public.photos p on p.id = e.photo_id where e.id = $1`, [id])).rows[0] ?? null);

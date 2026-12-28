@@ -1,24 +1,52 @@
 // Texto de cada correo. Sin imágenes, tipografías ni seguimiento: nada se pide a otro servidor al abrirlos.
-import { formatWhen, list, roleLabel, type Role } from './event-options';
+// También se usa en el navegador, para la vista previa.
+import { formatMoment, formatWhen, isEmail, lines, list, roleLabel, type Role } from './event-options';
 
-export type MailKind = 'confirmed' | 'waiting' | 'promoted' | 'released' | 'changed' | 'access' | 'reset';
+export type MailKind = EditableKind | 'message' | 'new' | 'places' | 'subscribe' | 'access' | 'reset';
 export const MAIL_KINDS: Record<MailKind, string> = {
-  confirmed: 'Inscripción confirmada', waiting: 'Entrada en la lista de espera', promoted: 'Plaza conseguida',
-  released: 'Plaza liberada', changed: 'Cambio en la actividad', access: 'Acceso al panel', reset: 'Contraseña nueva',
+  confirmed: 'Inscripción confirmada', waiting: 'Lista de espera', promoted: 'Plaza conseguida', released: 'Plaza liberada',
+  changed: 'Cambio en la actividad', reminder: 'Recordatorio', cancelled: 'Actividad cancelada', message: 'Mensaje',
+  new: 'Nueva actividad', places: 'Quedan plazas', subscribe: 'Confirmar los avisos', access: 'Acceso al panel', reset: 'Contraseña nueva',
 };
+
+export type MailText = { subject: string; title: string; body: string };
+export type EditableKind = 'confirmed' | 'waiting' | 'promoted' | 'released' | 'changed' | 'reminder' | 'cancelled';
+/** Textos que puede cambiar la administración. Admiten {nombre}, {actividad} y {centro}. */
+export const ORIGINAL: Record<EditableKind, MailText> = {
+  confirmed: { subject: 'Tienes plaza en {actividad}', title: 'Estás dentro', body: 'Tu plaza está confirmada.' },
+  waiting: { subject: 'Estás en la lista de espera de {actividad}', title: 'Aún no tienes plaza', body: 'Si se libera una plaza y te toca, será tuya y te escribiremos.' },
+  promoted: { subject: 'Ya tienes plaza en {actividad}', title: 'Ya tienes plaza', body: 'Se ha liberado una plaza y te tocaba a ti. No tienes que hacer nada más.' },
+  released: { subject: 'Has liberado tu plaza en {actividad}', title: 'Plaza liberada', body: 'Ya no estás en esta actividad. Gracias por avisar.' },
+  // El asunto y el título dicen qué ha cambiado: no se pueden escribir de antemano.
+  changed: { subject: '', title: '', body: 'Si guardaste la actividad en tu calendario, cámbiala allí también.' },
+  reminder: { subject: 'Mañana: {actividad}', title: 'Mañana tienes plan', body: 'Te esperamos mañana.' },
+  cancelled: { subject: 'Cancelada: {actividad}', title: 'Actividad cancelada', body: 'Esta actividad no se va a celebrar. No tienes que hacer nada.' },
+};
+/** Si el correo sale con retraso el mismo día, decir «mañana» sería un error. */
+const TODAY: MailText = { subject: 'Hoy: {actividad}', title: 'Hoy tienes plan', body: 'Te esperamos hoy.' };
+export const INSERTS = { nombre: 'Nombre', actividad: 'Actividad', centro: 'Centro' } as const;
 
 /** Un correo que ha llegado su turno, con los datos de este momento. */
 export type MailData = {
-  kind: MailKind; fullName: string; eventName: string; startsAt: Date; endsAt: Date; location: string; contact: string;
-  place: number | null; role: Role; centers: string[];
+  kind: MailKind; fullName: string; eventId?: string | null; eventName: string; startsAt: Date; endsAt: Date; location: string; contact: string;
+  centerName: string; whatToBring: string; place: number | null; role: Role; centers: string[];
   /** Solo si ha cambiado la actividad: lo que la persona sabía y lo que vale ahora. */
   before?: Facts | null; nowFacts?: Facts | null;
+  /** Lo que ha escrito quien organiza: el asunto y el mensaje, o el motivo si se cancela. */
+  subject: string; body: string;
+  /** Solo en los anuncios. */
+  spots: number | null; opensAt: Date | null;
+  /** La actividad es hoy. */
+  today: boolean;
+  /** Texto cambiado por la administración. */
+  custom: MailText | null;
 };
 /** Fechas en formato ISO. */
 type Facts = { startsAt: string; endsAt: string; location: string; centerId: string; centerName: string };
+type Paragraph = string | [label: string, text: string];
 type Text = {
-  subject: string; title: string; lead: string; event?: boolean; button: [label: string, url: string];
-  after: string[]; foot: string; privacy?: boolean;
+  subject: string; title: string; lead: string[]; event?: boolean; button: [label: string, url: string];
+  after: Paragraph[]; foot: string; privacy?: boolean; unsubscribe?: string;
 };
 
 const whenOf = (f: Facts) => formatWhen(new Date(f.startsAt), new Date(f.endsAt));
@@ -40,63 +68,113 @@ function changes({ before: b, nowFacts: n }: MailData) {
 const HOURS = { access: 'durante 7 días', reset: 'durante 1 hora' };
 const notMe = (what: string) => `Alguien se apuntó con esta dirección. Si no fuiste tú, pulsa el botón y ${what}.`;
 
+const spotsLeft = (n: number) => (n === 1 ? 'Queda 1 plaza' : `Quedan ${n} plazas`);
+
 function write(m: MailData, site: string, link: string): Text {
-  const hello = `Hola, ${m.fullName}.`;
+  const hello = m.fullName ? `Hola, ${m.fullName}.` : 'Hola.';
+  const fill = (text: string) => text.replace(/\{(nombre|actividad|centro)\}/g, (_, key: keyof typeof INSERTS) =>
+    ({ nombre: m.fullName, actividad: m.eventName, centro: m.centerName })[key]);
+  const own = (kind: EditableKind) => {
+    const { subject, title, body } = kind === 'reminder' && m.today ? TODAY : m.custom ?? ORIGINAL[kind];
+    return { subject: fill(subject), title: fill(title), body: lines(fill(body)) };
+  };
+  /** El saludo y el mensaje, en el mismo párrafo. */
+  const greet = ([first, ...rest]: string[]) => [`${hello} ${first}`, ...rest];
+  const mine: [string, string] = ['Ver mi inscripción', link];
+  const others: [string, string] = ['Ver otras actividades', `${site}/#actividades`];
   switch (m.kind) {
-    case 'confirmed': return {
-      subject: `Tienes plaza en ${m.eventName}`, title: 'Estás dentro', lead: `${hello} Tu plaza está confirmada.`, event: true,
-      button: ['Ver mi inscripción', link], privacy: true, foot: notMe('libera la plaza'),
+    case 'confirmed': { const t = own('confirmed'); return {
+      ...t, lead: greet(t.body), event: true, button: mine, privacy: true, foot: notMe('libera la plaza'),
       after: ['Desde ahí puedes añadirla al calendario, ver cómo llegar o liberar tu plaza si no puedes venir.',
         'El botón es personal. No reenvíes este correo: quien lo tenga puede liberar tu plaza.'],
-    };
-    case 'waiting': return {
-      subject: `Estás en la lista de espera de ${m.eventName}`, title: 'Aún no tienes plaza',
-      lead: `${hello} Eres la ${m.place}.ª persona de la lista de espera.`, event: true,
-      button: ['Ver mi puesto', link], privacy: true, foot: notMe('sal de la lista'),
-      after: ['Si se libera una plaza y te toca, será tuya y te escribiremos.'],
-    };
-    case 'promoted': return {
-      subject: `Ya tienes plaza en ${m.eventName}`, title: 'Ya tienes plaza',
-      lead: `${hello} Se ha liberado una plaza y te tocaba a ti. No tienes que hacer nada más.`, event: true,
-      button: ['Ver mi inscripción', link], privacy: true, foot: notMe('libera la plaza'),
+    }; }
+    case 'waiting': { const t = own('waiting'); return {
+      ...t, lead: [`${hello} Eres la ${m.place}.ª persona de la lista de espera.`], event: true,
+      button: ['Ver mi puesto', link], privacy: true, foot: notMe('sal de la lista'), after: t.body,
+    }; }
+    case 'promoted': { const t = own('promoted'); return {
+      ...t, lead: greet(t.body), event: true, button: mine, privacy: true, foot: notMe('libera la plaza'),
       after: ['¿Ya no puedes venir? Libérala desde el botón para que venga la siguiente persona.'],
-    };
-    case 'released': return {
-      subject: `Has liberado tu plaza en ${m.eventName}`, title: 'Plaza liberada',
-      lead: `${hello} Ya no estás en esta actividad. Gracias por avisar.`, event: true,
-      button: ['Ver otras actividades', `${site}/#actividades`], privacy: true, after: [],
+    }; }
+    case 'released': { const t = own('released'); return {
+      ...t, lead: greet(t.body), event: true, button: others, privacy: true, after: [],
       foot: `Si no la liberaste tú, contacta con la organización: ${m.contact}.`,
-    };
+    }; }
     case 'changed': {
       const { what, title } = changes(m);
       return {
-        subject: `${what}: ${m.eventName}`, title, event: true, button: ['Ver mi inscripción', link], privacy: true,
-        lead: `${hello} ${m.place ? `Sigues en la lista de espera, en el puesto ${m.place}.` : 'Conservas tu plaza: no tienes que apuntarte otra vez.'}`,
+        subject: `${what}: ${m.eventName}`, title, event: true, button: mine, privacy: true,
+        lead: [`${hello} ${m.place ? `Sigues en la lista de espera, en el puesto ${m.place}.` : 'Conservas tu plaza: no tienes que apuntarte otra vez.'}`],
         after: [m.place ? '¿Ya no te interesa? Sal de la lista desde el botón.' : '¿No puedes venir? Libera tu plaza desde el botón para que venga otra persona.',
-          'Si guardaste la actividad en tu calendario, cámbiala allí también.'],
+          ...own('changed').body],
         foot: notMe(m.place ? 'sal de la lista' : 'libera la plaza'),
       };
     }
+    case 'reminder': { const t = own('reminder'); const bring = lines(m.whatToBring); return {
+      ...t, lead: greet(t.body), event: true, button: mine, privacy: true, foot: notMe('libera la plaza'),
+      after: [...(bring.length ? [['Qué llevar:', bring.join(', ')] as Paragraph] : []),
+        ['¿No puedes venir?', 'Libera tu plaza desde el botón para que venga otra persona.']],
+    }; }
+    case 'cancelled': { const t = own('cancelled'); return {
+      ...t, lead: greet(t.body), event: true, button: others, privacy: true, foot: 'Te escribimos porque te apuntaste a esta actividad.',
+      after: [...(m.body ? [['Motivo:', m.body] as Paragraph] : []), 'Si la guardaste en tu calendario, bórrala también allí.'],
+    }; }
+    case 'message': return {
+      subject: m.subject, title: 'Mensaje de la organización', lead: [hello, ...lines(m.body)], event: true, button: mine, privacy: true,
+      foot: 'Te escribimos porque te apuntaste a esta actividad.',
+      after: isEmail(m.contact) ? ['Puedes responder a este correo: le llegará a quien organiza.'] : [],
+    };
+    case 'new':
+    case 'places': {
+      const isNew = m.kind === 'new';
+      return {
+        subject: `${MAIL_KINDS[m.kind]}: ${m.eventName}`, title: MAIL_KINDS[m.kind], event: true, privacy: true, unsubscribe: link, after: [],
+        lead: [`${hello} ${isNew ? `Hay una actividad nueva en ${m.centerName}.` : 'Aún puedes apuntarte.'} ${spotsLeft(m.spots ?? 0)}.`,
+          ...(m.opensAt ? [`La inscripción se abre el ${formatMoment(m.opensAt)}.`] : []), ...lines(m.body)],
+        button: [m.opensAt ? 'Ver la actividad' : 'Ver y apuntarme', `${site}/eventos/${m.eventId}`],
+        foot: 'Recibes este correo porque pediste avisos de actividades nuevas.',
+      };
+    }
+    case 'subscribe': return m.centers.length ? {
+      subject: 'Confirma que quieres recibir avisos', title: 'Un último paso', privacy: true,
+      lead: [`${hello} Has pedido que te avisemos de las actividades nuevas de ${list(m.centers)}.`],
+      button: ['Sí, quiero avisos', link], after: ['Hasta que lo confirmes no te enviaremos ninguno.'],
+      foot: 'Si no lo has pedido tú, no hagas nada: no te enviaremos avisos.',
+    } : {
+      subject: 'Ya recibes avisos', title: 'Ya recibes avisos', privacy: true,
+      lead: [`${hello} Has vuelto a pedir avisos de actividades nuevas y ya los tenías.`],
+      button: ['Ver mis avisos', link], after: ['Desde ahí puedes cambiar los centros o dejar de recibirlos.'],
+      foot: 'Si no lo has pedido tú, no hagas nada: no cambia nada.',
+    };
     case 'access': return {
       subject: 'Te han dado acceso a EventFlow', title: 'Elige tu contraseña',
-      lead: `${hello} Ya puedes entrar en el panel como ${roleLabel(m.role)}${m.centers.length ? ` de ${list(m.centers)}` : ''}.`,
+      lead: [`${hello} Ya puedes entrar en el panel como ${roleLabel(m.role)}${m.centers.length ? ` de ${list(m.centers)}` : ''}.`],
       button: ['Elegir contraseña', link], after: [`El botón funciona una sola vez, ${HOURS.access}. Si caduca, pide otro a la administración.`],
       foot: 'Si no esperabas este correo, no hagas nada: sin contraseña nadie puede entrar.',
     };
     case 'reset': return {
-      subject: 'Cambia tu contraseña de EventFlow', title: 'Cambia tu contraseña', lead: 'Has pedido una contraseña nueva para entrar en el panel.',
+      subject: 'Cambia tu contraseña de EventFlow', title: 'Cambia tu contraseña', lead: ['Has pedido una contraseña nueva para entrar en el panel.'],
       button: ['Elegir contraseña nueva', link], after: [`El botón funciona una sola vez, ${HOURS.reset}. Al cambiarla se cierran las sesiones abiertas.`],
       foot: 'Si no lo has pedido tú, no hagas nada: tu contraseña sigue siendo la misma.',
     };
   }
 }
 
+/** Datos inventados para ver un correo antes de que exista. */
+export const SAMPLE: MailData = {
+  kind: 'confirmed', fullName: 'Persona Ficticia Uno', eventName: 'Baloncesto al aire libre', startsAt: new Date('2027-01-15T17:30:00Z'),
+  endsAt: new Date('2027-01-15T19:30:00Z'), location: 'Pista exterior municipal', contact: 'eventos@example.com', centerName: 'Centro de ejemplo',
+  whatToBring: 'agua\nropa de abrigo', place: null, role: 'organizer', centers: [], subject: '', body: '', spots: null, opensAt: null, today: false, custom: null,
+};
+
 // Los nombres los escribe cualquiera: sin esto podrían meter su propio contenido en el correo.
 const esc = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-const p = (text: string) => `<p style="margin:0 0 16px">${esc(text)}</p>`;
+const p = (text: Paragraph) => `<p style="margin:0 0 16px">${typeof text === 'string' ? esc(text) : `<b>${esc(text[0])}</b> ${esc(text[1])}`}</p>`;
+const flat = (text: Paragraph) => (typeof text === 'string' ? text : text.join(' '));
 
 export function renderMail(m: MailData, site: string, link: string): { subject: string; html: string; text: string } {
-  const t = write(m, site, link);
+  const written = write(m, site, link);
+  const t = { ...written, subject: written.subject.replace(/\s+/g, ' ').trim() };
   const [label, url] = t.button;
   const when = t.event ? formatWhen(m.startsAt, m.endsAt) : '';
   const contact = t.event && m.kind !== 'released' ? `Contacto: ${m.contact}` : '';
@@ -112,14 +190,15 @@ export function renderMail(m: MailData, site: string, link: string): { subject: 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#0e2a47;text-align:left">
 <tr><td style="background:#0e2a47;color:#ffffff;padding:16px 24px;font-size:20px;font-weight:bold">EventFlow</td></tr>
 <tr><td style="background:#22c9bf;padding:24px"><h1 style="margin:0;font-size:32px;line-height:1.1">${esc(t.title)}</h1></td></tr>
-<tr><td style="padding:24px 24px 12px">${p(t.lead)}${t.event ? `
+<tr><td style="padding:24px 24px 12px">${t.lead.map(p).join('\n')}${t.event ? `
 <div style="border-left:5px solid #22c9bf;padding-left:16px;margin:0 0 20px"><b style="font-size:20px">${esc(m.eventName)}</b><br>${esc(when)}${was(old?.when)}<br>${esc(m.location)}${was(old?.place)}${center ? `<br>Centro: ${esc(center)}${was(oldCenter)}` : ''}${contact && `<br><span style="color:#4d6073">${esc(contact)}</span>`}</div>` : ''}
 <p style="margin:0 0 20px"><a href="${esc(url)}" style="display:inline-block;background:#0b6f6a;color:#ffffff;font-size:17px;font-weight:bold;text-decoration:none;padding:15px 24px;border-radius:8px">${esc(label)}</a></p>
 ${t.after.map(p).join('\n')}</td></tr>
-<tr><td style="border-top:1px solid #d5dfe5;padding:18px 24px;font-size:14px;color:#4d6073">${esc(t.foot)}${privacy && `<br><a href="${esc(privacy)}" style="color:#0b6f6a">Cómo usamos tus datos</a>`}</td></tr>
+<tr><td style="border-top:1px solid #d5dfe5;padding:18px 24px;font-size:14px;color:#4d6073">${esc(t.foot)}${privacy && `<br><a href="${esc(privacy)}" style="color:#0b6f6a">Cómo usamos tus datos</a>`}${t.unsubscribe ? `<br><a href="${esc(t.unsubscribe)}" style="color:#0b6f6a;font-weight:bold">No quiero más avisos</a>` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [t.title, t.lead, t.event && [m.eventName, when, old?.when && `Antes: ${old.when}`, m.location, old?.place && `Antes: ${old.place}`,
+  const text = [t.title, ...t.lead, t.event && [m.eventName, when, old?.when && `Antes: ${old.when}`, m.location, old?.place && `Antes: ${old.place}`,
     center && `Centro: ${center}. Antes: ${oldCenter}`, contact].filter(Boolean).join('\n'),
-    `${label}: ${url}`, ...t.after, t.foot, privacy && `Cómo usamos tus datos: ${privacy}`].filter(Boolean).join('\n\n');
+    `${label}: ${url}`, ...t.after.map(flat), t.foot, privacy && `Cómo usamos tus datos: ${privacy}`,
+    t.unsubscribe && `No quiero más avisos: ${t.unsubscribe}`].filter(Boolean).join('\n\n');
   return { subject: t.subject, html, text };
 }

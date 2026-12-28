@@ -18,6 +18,8 @@ type Props = {
   photo: Photo | null;
   /** Se envían correos de verdad. */
   mail: boolean;
+  /** Se puede pedir que avisen de actividades nuevas. */
+  announcements: boolean;
   privacy: Privacy;
   /** Calendario, cómo llegar y compartir: se ofrecen al confirmar. */
   links: ReactNode;
@@ -43,7 +45,7 @@ export const Waiting = ({ ahead, until, mail }: { ahead: number; until?: string;
   </>
 );
 
-export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, waitlist, photo, links, mail, privacy }: Props) {
+export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, waitlist, photo, links, mail, announcements, privacy }: Props) {
   const [state, action, pending] = useActionState(registerForEvent, {} as RegistrationState);
   const errors = state.errors ?? {};
   const confirmation = useRef<HTMLElement>(null);
@@ -54,6 +56,7 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
 
   // Va antes que `unavailable`: quien ocupa la última plaza también debe ver su confirmación.
   if (done) {
+    const confirmAnnouncements = done.announcements && <p><b>Falta un paso para los avisos.</b> {mail ? 'Te hemos enviado otro correo: confirma en él que los quieres.' : 'Se confirman desde otro correo, pero aún no se envía ninguno.'}</p>;
     return (
       <section className={`joined ${done.position ? 'queued' : ''}`} ref={confirmation} tabIndex={-1} aria-labelledby="confirmacion">
         {done.position ? <Place number={done.position}><h2 id="confirmacion">Tu puesto en la lista<span className="sr-only">: {done.position}</span></h2></Place> : (
@@ -71,11 +74,13 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
             <Waiting ahead={done.position - 1} until={waitlist?.until} mail={mail} />
             <PrivateLink url={done.url} title={mail ? `Te hemos escrito a ${done.email}` : 'Guarda tu enlace privado'}
               text={mail ? `En el correo tienes tu enlace privado para ver tu puesto o salir de la lista. ${spam}` : 'Entra de vez en cuando para ver si ya tienes plaza, o para salir de la lista. No se envían correos.'} />
+            {confirmAnnouncements}
           </>
         ) : (
           <>
             <PrivateLink url={done.url} title={mail ? `Te hemos escrito a ${done.email}` : 'Guarda tu enlace privado'}
               text={mail ? `En el correo tienes tu enlace privado para ver o liberar tu plaza. ${spam}` : 'Con él puedes ver tu plaza o liberarla. No se envían correos.'} />
+            {confirmAnnouncements}
             {links}
           </>
         )}
@@ -121,6 +126,10 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
           {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       ))}
+      {announcements && (
+        <label className="check soft"><input type="checkbox" name="announcements" value="1" />
+          <span><b>Avisadme de las actividades nuevas</b><small>Opcional. Sin marcarlo te apuntas igual.</small></span></label>
+      )}
       {!(privacy.name && privacy.email && privacy.months) && <p className="hint"><strong>Prototipo en pruebas: usa solo datos ficticios.</strong></p>}
       <details className="privacy">
         <summary>Cómo usamos tus datos</summary>

@@ -5,7 +5,7 @@ import { RegistrationManager } from '@/components/registration-manager';
 import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
 import { ATTENDANCE, formatBrief, formatDate, formatMoment, formatRecent, formatWhen, type Person } from '@/lib/event-options';
-import { sendsMail } from '@/lib/mail';
+import { sendsMail, writesMail } from '@/lib/mail';
 import { getEvent, isUuid, listAttendance, listCenters, listPromoted, listRegistrations, type Registration } from '@/lib/events';
 
 export const metadata: Metadata = { title: 'Inscritos' };
@@ -45,7 +45,7 @@ export default async function RegistrationsPage({ params }: { params: Promise<{ 
         limited={limited} started={event.started} editable={event.status === 'published'}
         badge={<StatusBadge status={event.status} past={event.past} full={event.registrations >= Number(event.capacity)} />}
         centers={centers.filter((c) => c.active)}
-        people={people} sendsMail={sendsMail()} closed={event.closed} past={event.past} deadline={formatMoment(event.deadline)}
+        people={people} sendsMail={sendsMail()} canWrite={!limited && writesMail()} closed={event.closed} past={event.past} deadline={formatMoment(event.deadline)}
         promoted={promoted.map((p) => ({
           id: p.id, fullName: p.fullName, email: p.email,
           reason: `${formatRecent(p.promotedAt)}: ${!p.fromName ? 'quedó una plaza libre' : p.fromSelf ? `${p.fromName} liberó la suya` : `se canceló la plaza de ${p.fromName}`}.`,

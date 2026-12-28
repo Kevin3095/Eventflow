@@ -13,6 +13,7 @@ const MANAGE = [
   { href: '/panel', label: 'Inicio', icon: 'home' },
   EVENTS,
   CALENDAR,
+  { href: '/panel/avisos', label: 'Avisos', icon: 'mail' },
   { href: '/panel/eventos/nuevo', label: 'Crear evento', icon: 'plus' },
   { href: '/panel/participantes', label: 'Participantes', icon: 'people' },
   { href: '/panel/estadisticas', label: 'Estadísticas', icon: 'bars' },

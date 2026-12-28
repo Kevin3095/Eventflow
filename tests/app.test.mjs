@@ -306,6 +306,7 @@ test('las pantallas caben en móvil, tableta y portátil', async () => {
 test('cancelar es definitivo y eliminar solo afecta a borradores', async () => {
   await page.goto(eventUrl);
   await button('Cancelar evento').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'cancelar', exact: false }).first().click();
   await see('Este evento está cancelado y ya no se puede modificar.');
   assert.ok(await page.getByLabel('Nombre').isDisabled());
   assert.equal(await button('Guardar cambios').count(), 0);

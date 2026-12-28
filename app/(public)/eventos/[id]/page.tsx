@@ -12,7 +12,7 @@ import { eventLinks, eventUrl } from '@/lib/event-links';
 import { CATEGORIES, formatLong, formatMoment, formatWhen, LEVELS, lines } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
 import { placeAddress } from '@/lib/maps';
-import { sendsMail } from '@/lib/mail';
+import { sendsMail, writesMail } from '@/lib/mail';
 import { SHARE_SIZE } from '@/lib/photos';
 import { getPrivacy } from '@/lib/privacy';
 import { canWait, getPublicEvent, listActiveCenters, listPublicEvents } from '@/lib/public-events';
@@ -135,7 +135,7 @@ export default async function PublicEventPage({ params }: Props) {
           <RegistrationForm key={event.id} eventId={event.id} eventName={event.name} when={when} location={event.location}
             contact={event.contact} centers={centers} unavailable={waitlist ? undefined : UNAVAILABLE[event.availability]}
             waitlist={waitlist ? { waiting: event.waiting, until: formatMoment(event.registrationDeadline) } : undefined}
-            photo={event.photo} links={links} mail={mail} privacy={privacy} />
+            photo={event.photo} links={links} mail={mail} announcements={writesMail()} privacy={privacy} />
           </>}
         </div>
       </div>

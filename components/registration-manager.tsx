@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
   addRegistration, cancelRegistration, givePlace, markNotified, removeFromWaitlist, renewLink, setAttendance, updateRegistration,
@@ -28,6 +29,8 @@ type Props = {
   promoted: { id: string; fullName: string; email: string; reason: string; mail: string }[];
   /** Se envían correos de verdad. */
   sendsMail: boolean;
+  /** Puede escribir un correo a los apuntados. */
+  canWrite: boolean;
 };
 type View = 'all' | 'waiting' | Attendance | 'cancelled';
 type Side = { kind: 'add' } | { kind: 'person' | 'edit'; id: string } | null;
@@ -69,7 +72,7 @@ function PersonLink({ person }: { person: Person }) {
 }
 
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
-export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people, closed, past, deadline, promoted, sendsMail }: Props) {
+export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people, closed, past, deadline, promoted, sendsMail, canWrite }: Props) {
   const [shown, showAttendance] = useOptimistic(people, (list, change: { id: string; attendance: Attendance }) =>
     list.map((p) => (p.id === change.id ? { ...p, attendance: change.attendance } : p)));
   const [pending, startTransition] = useTransition();
@@ -164,6 +167,9 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
         <div className="row-actions">
           {!limited && people.length > 0 && (
             <a className="button secondary" href={`/panel/eventos/${eventId}/inscritos/csv`} download><Icon name="download" />Descargar lista<span className="wide-only"> (CSV)</span></a>
+          )}
+          {canWrite && editable && !started && active.length + waiting.length > 0 && (
+            <Link className="button secondary" href={`/panel/eventos/${eventId}/escribir`}><Icon name="mail" />Escribir<span className="wide-only"> a los apuntados</span></Link>
           )}
           {!limited && editable && spots > 0 && (
             <button className="button" type="button" onClick={(e) => open({ kind: 'add' }, e.currentTarget)}><Icon name="plus" />Añadir persona</button>
