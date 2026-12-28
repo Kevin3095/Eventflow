@@ -1,6 +1,6 @@
 # EventFlow · Seguimiento del desarrollo
 
-Actualizado: 27/12/2026. Se actualiza al terminar cada bloque.
+Actualizado: 28/12/2026. Se actualiza al terminar cada bloque.
 
 **Estados:** PENDIENTE · EN PLANIFICACIÓN · EN DESARROLLO · IMPLEMENTADO · PROBADO · COMPLETADO · BLOQUEADO.
 Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su aspecto en móvil, tableta y escritorio con el diseño definitivo.
@@ -23,7 +23,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 7 | Mi inscripción con enlace privado, liberar la propia plaza y lista de espera. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | MVP | Alta | COMPLETADO (25/12/2026) |
 | 8 | Publicación: Supabase, alojamiento, correo, privacidad y copias. [Plan](PLAN-BLOQUE-8.md) y [propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobados. Pasos 8.1 y 8.2 hechos y probados en este equipo (25/12/2026); cuentas externas creadas el 27/12/2026 y código listo para publicar; faltan las claves, la prueba publicada y la apertura ([guía](GUIA-PUBLICAR.md)). **Aplazado al final del proyecto por decisión del 27/12/2026** | MVP | Alta | EN DESARROLLO, aplazado |
 | 9 | Calendario del panel: mes, semana, día y agenda, filtros, crear y mover eventos, avisos de coincidencia, correo a los apuntados si cambia la actividad y descarga. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | Segunda fase | Alta | COMPLETADO (27/12/2026) |
-| 10 | Notificaciones, plantillas y recordatorios | Segunda fase | Media | PENDIENTE |
+| 10 | Avisos: recordatorios, correo al cancelar, mensajes a los apuntados, textos propios e historial. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobar | Segunda fase | Media | EN PLANIFICACIÓN |
 | 11 | QR de asistencia, valoraciones e informes PDF/Excel | Segunda fase | Media | PENDIENTE |
 | 12 | Instalaciones, eventos recurrentes, cuenta de participante | Avanzada | Alta | PENDIENTE |
 | 13 | IA, pagos, API, webhooks, marca por organización, marketing | Premium | Alta | PENDIENTE |
