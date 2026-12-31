@@ -82,7 +82,7 @@ export default defineConfig({
   root: demo,
   base: process.env.DEMO_BASE ?? '/Eventflow/',
   plugins: [eventflow(), staticRoutes()],
-  resolve: { dedupe: ['react', 'react-dom', 'buffer'] },
+  resolve: { dedupe: ['react', 'react-dom', 'buffer', 'lucide-react'] },
   define: { 'process.env.NODE_ENV': '"production"', 'process.env': 'globalThis.demoEnv', __VERSION__: JSON.stringify(version) },
   optimizeDeps: { exclude: ['@electric-sql/pglite'] },
   build: {

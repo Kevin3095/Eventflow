@@ -1,7 +1,9 @@
+import { ArrowUpRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import pista from '@/app/images/pista.jpg';
+import { ButtonWithIcon } from '@/components/button-with-icon';
 import { EventCard } from '@/components/event-card';
 import { EventPhoto } from '@/components/event-photo';
 import { Finder, OnlyFree } from '@/components/finder';
@@ -150,7 +152,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <div>
                 <h2>Que no se te pase ninguna</h2>
                 <p>Te escribimos cuando haya una actividad nueva en tu centro. No hace falta que te apuntes a nada.</p>
-                <Link className="button" href="/avisos"><Icon name="mail" />Quiero avisos</Link>
+                <ButtonWithIcon text="Quiero avisos" icon={ArrowUpRight} href="/avisos" />
               </div>
             </section>
           )}

@@ -950,3 +950,46 @@ legend { padding: 0 0 .5rem; font-weight: 600; }
   .mail-texts > .field { display: none; }
   .mail-texts { grid-template-columns: 14rem repeat(2, minmax(0, 1fr)); }
 }
+
+/* ButtonWithIcon: el círculo cruza de un lado a otro y el texto le deja sitio, sin que cambie el ancho. */
+.icon-button {
+  --fill: var(--teal); --ink: #fff; --knob: #fff; --knob-ink: var(--teal); --edge: var(--fill);
+  --size: 2.5rem; --gap: .25rem; --near: 1.5rem; --far: 3.5rem;
+  position: relative; display: inline-flex; align-items: center; justify-content: center; max-width: 100%;
+  min-height: calc(var(--size) + 2 * var(--gap)); padding: .375rem var(--far) .375rem var(--near); border: 0; border-radius: 999px;
+  background: var(--fill); color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge);
+  font: inherit; font-weight: 700; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: padding .5s cubic-bezier(.4, 0, .2, 1), background-color .25s, box-shadow .3s, scale .15s;
+}
+.icon-button.sm { --size: 2.25rem; --near: 1.125rem; --far: 3.125rem; font-size: .9375rem; }
+.icon-button.lg { --size: 3rem; --gap: .3125rem; --near: 1.875rem; --far: 4.25rem; font-size: 1.1875rem; }
+.icon-button.secondary { --fill: #fff; --ink: var(--teal); --knob: var(--teal); --knob-ink: #fff; --edge: var(--teal); }
+.icon-button.dark { --fill: var(--navy); --knob: var(--turquoise); --knob-ink: var(--navy); }
+.icon-button.bright { --fill: var(--turquoise); --ink: var(--navy); --knob: var(--navy); --knob-ink: #fff; }
+.icon-button-knob {
+  position: absolute; top: 50%; left: calc(100% - var(--size) - var(--gap)); translate: 0 -50%;
+  display: grid; place-items: center; width: var(--size); height: var(--size); border-radius: 50%; background: var(--knob); color: var(--knob-ink);
+  transition: left .5s cubic-bezier(.4, 0, .2, 1), rotate .5s cubic-bezier(.4, 0, .2, 1);
+}
+.icon-button-knob svg { width: 1.125rem; height: 1.125rem; stroke-width: 2.25; }
+.icon-button.lg .icon-button-knob svg { width: 1.375rem; height: 1.375rem; }
+.icon-button.left { padding-inline: var(--far) var(--near); }
+.icon-button.left .icon-button-knob { left: var(--gap); }
+
+.icon-button:is([aria-pressed='true'], [aria-current='true']) { --fill: var(--teal-dark); --ink: #fff; --knob: var(--turquoise); --knob-ink: var(--navy); --edge: var(--turquoise); }
+.icon-button:is(:disabled, [aria-disabled='true']) { opacity: .6; cursor: not-allowed; }
+.icon-button.loading { cursor: progress; }
+.icon-button.loading svg { animation: icon-button-spin 1s linear infinite; }
+@keyframes icon-button-spin { to { rotate: 360deg; } }
+
+.icon-button:not(:disabled, [aria-disabled='true']):is(:hover, :focus-visible) { color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--edge), 0 10px 24px rgb(14 42 71 / .22); }
+.icon-button:not(:disabled, [aria-disabled='true']):active { scale: .97; box-shadow: inset 0 0 0 1.5px var(--edge), 0 2px 6px rgb(14 42 71 / .2); }
+@media (prefers-reduced-motion: no-preference) {
+  /* En pantallas táctiles no hay cursor: el círculo se quedaría cruzado después de tocar. */
+  @media (hover: hover) {
+    .icon-button.right:not(:disabled, [aria-disabled='true']):hover { padding-inline: var(--far) var(--near); }
+    .icon-button.right:not(:disabled, [aria-disabled='true']):hover .icon-button-knob { left: var(--gap); rotate: var(--turn); }
+    .icon-button.left:not(:disabled, [aria-disabled='true']):hover { padding-inline: var(--near) var(--far); }
+    .icon-button.left:not(:disabled, [aria-disabled='true']):hover .icon-button-knob { left: calc(100% - var(--size) - var(--gap)); rotate: var(--turn); }
+  }
+}

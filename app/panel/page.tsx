@@ -1,6 +1,8 @@
+import { Plus } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ButtonWithIcon } from '@/components/button-with-icon';
 import { Columns, Ratio } from '@/components/charts';
 import { DateTile } from '@/components/date-tile';
 import { Icon } from '@/components/icon';
@@ -35,7 +37,7 @@ export default async function HomePage() {
           <h1>Inicio</h1>
           <p className="subtitle today">{formatToday.format(new Date())}</p>
         </div>
-        <Link className="button" href="/panel/eventos/nuevo"><Icon name="plus" />Crear evento</Link>
+        <ButtonWithIcon text="Crear evento" icon={Plus} turn={90} href="/panel/eventos/nuevo" />
       </div>
       <dl className="kpis">
         <div><dt>Próximos eventos</dt><dd>{upcoming.length}</dd></div>
