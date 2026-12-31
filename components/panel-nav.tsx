@@ -2,8 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { logoutAction } from '@/app/login/actions';
+import { FluidToggle } from '@/components/fluid-toggle';
 import { Icon } from '@/components/icon';
 import { roleLabel, type Role } from '@/lib/event-options';
 
@@ -26,33 +27,41 @@ const ADMIN = [
   { href: '/panel/privacidad', label: 'Privacidad y copias', icon: 'shield' },
 ] as const;
 
+/** Puesto de cada opción en la cadena que cae desde el botón (solo en pantallas pequeñas). */
+const place = (i: number) => ({ '--i': i }) as CSSProperties;
+
 export function PanelNav({ userName, role }: { userName: string; role: Role }) {
   const pathname = usePathname();
   // En pantallas pequeñas el menú se abre en una página y se cierra solo al cambiar a otra.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
+  const toggle = useRef<HTMLButtonElement>(null);
   const links = [...(role === 'collaborator' ? [EVENTS, CALENDAR] : MANAGE), ...(role === 'admin' ? ADMIN : [])];
   const current = links.filter((l) => l.href === pathname || (l.href !== '/panel' && pathname.startsWith(`${l.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" onKeyDown={(e) => {
+      if (e.key !== 'Escape' || !open) return;
+      setOpenAt(null);
+      toggle.current?.focus();
+    }}>
+      <div className={`fluid-backdrop ${open ? 'open' : ''}`} onClick={() => setOpenAt(null)} />
       <div className="sidebar-top">
         <Link href="/panel" className="logo">EventFlow <span>Panel</span></Link>
-        <button className="menu-button" type="button" aria-expanded={open} aria-controls="menu-panel"
-          onClick={() => setOpenAt(open ? null : pathname)}><Icon name="menu" />Menú</button>
+        <FluidToggle ref={toggle} open={open} controls="menu-panel" onToggle={() => setOpenAt(open ? null : pathname)} />
       </div>
       <div className={`sidebar-body ${open ? 'open' : ''}`} id="menu-panel">
         <nav aria-label="Panel">
-          {links.map((l) => (
-            <Link key={l.href} href={l.href} aria-current={l.href === current ? 'page' : undefined} onClick={() => setOpenAt(null)}>
+          {links.map((l, i) => (
+            <Link key={l.href} href={l.href} style={place(i)} aria-current={l.href === current ? 'page' : undefined} onClick={() => setOpenAt(null)}>
               <Icon name={l.icon} />{l.label}
             </Link>
           ))}
         </nav>
         <div className="sidebar-foot">
-          <Link href="/"><Icon name="out" />Ver web pública</Link>
-          <form action={logoutAction}><button><Icon name="exit" />Cerrar sesión</button></form>
+          <Link href="/" style={place(links.length)}><Icon name="out" />Ver web pública</Link>
+          <form action={logoutAction}><button style={place(links.length + 1)}><Icon name="exit" />Cerrar sesión</button></form>
           <p>{userName}<span>{roleLabel(role)}</span></p>
         </div>
       </div>

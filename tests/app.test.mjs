@@ -133,10 +133,13 @@ test('en el móvil el menú del panel se abre y se cierra al navegar', async () 
   await button('Menú').click();
   await link.waitFor();
   await shot('ancho-menu-360');
+  await page.keyboard.press('Escape');
+  await link.waitFor({ state: 'hidden' });
+  await button('Menú').click();
   await link.click();
   await page.waitForURL(/nuevo/);
   await page.getByRole('heading', { name: 'Crear evento' }).waitFor();
-  assert.ok(!(await link.isVisible()));
+  await link.waitFor({ state: 'hidden' }); // El menú se recoge con una animación.
   await page.setViewportSize({ width: 1280, height: 900 });
   assert.ok(await link.isVisible());
   await shot('nuevo');
