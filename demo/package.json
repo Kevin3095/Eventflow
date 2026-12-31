@@ -1,0 +1,23 @@
+{
+  "name": "eventflow-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo estática de EventFlow para GitHub Pages. Usa el código de la aplicación sin modificarlo.",
+  "scripts": {
+    "start": "vite build && node tests/serve.mjs",
+    "build": "vite build",
+    "test": "node --test tests/demo.test.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@noble/hashes": "2.5.1",
+    "buffer": "6.0.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "vite": "8.4.6"
+  }
+}

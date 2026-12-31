@@ -1,0 +1,28 @@
+/* Las fuentes que en la aplicación prepara next/font. */
+@font-face { font-family: Barlow; font-weight: 400; font-display: swap; src: url('../../app/fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; font-display: swap; src: url('../../app/fonts/barlow-600.woff2') format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 700; font-display: swap; src: url('../../app/fonts/barlow-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; font-display: swap; src: url('../../app/fonts/barlow-condensed-700.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; font-display: swap; src: url('../../app/fonts/barlow-condensed-800.woff2') format('woff2'); }
+:root { --font-text: Barlow; --font-title: 'Barlow Condensed'; }
+
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .375rem 1.25rem; background: #fff3cd; color: #3d2f00; font-size: .9375rem; }
+.demo-bar p { margin: 0; }
+.demo-bar p b { margin-right: .375rem; }
+.demo-bar div { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; }
+.demo-bar :is(a, button) { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.demo-bar .demo-accounts { width: 100%; gap: .5rem; padding-bottom: .375rem; }
+.demo-bar .demo-accounts button { padding: 0 .875rem; border: 1px solid #3d2f00; border-radius: .5rem; background: #fff; text-decoration: none; }
+.demo-bar button:disabled { opacity: .6; cursor: default; }
+
+#demo-loading { min-height: 100vh; display: grid; place-content: center; padding: 1.5rem; background: var(--navy); color: #fff; text-align: center; }
+#demo-loading strong { font: 800 2.5rem/1 var(--title); }
+
+.demo-mails { display: block; padding-top: 2rem; }
+.demo-mails > :is(h1, p) { margin: 0 0 1rem; }
+.demo-mailbox { display: grid; gap: 1.25rem; align-items: start; }
+.demo-mailbox ul { display: grid; gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.demo-mailbox li button { display: grid; width: 100%; padding: .75rem 1rem; border: 1px solid var(--line, #d5dde5); border-radius: .625rem; background: #fff; color: inherit; font: inherit; text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.demo-mailbox li button[aria-pressed='true'] { outline: 2px solid var(--navy); }
+.demo-mailbox iframe { width: 100%; height: 44rem; border: 1px solid var(--line, #d5dde5); border-radius: .625rem; background: #fff; }
+@media (min-width: 56rem) { .demo-mailbox { grid-template-columns: 22rem 1fr; } }

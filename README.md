@@ -6,6 +6,8 @@ Aplicación web para crear, publicar y analizar actividades. La definición func
 
 Todo se ejecuta en este equipo: no necesita Docker, Supabase ni ninguna cuenta externa.
 
+**Demo:** <https://kevin3095.github.io/Eventflow/>, con datos inventados. Está en [demo/](demo/README.md) y no necesita servidor.
+
 ## Usar la aplicación
 
 Requiere Node.js. La primera vez, instala las dependencias:

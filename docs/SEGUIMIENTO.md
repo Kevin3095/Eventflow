@@ -1,6 +1,6 @@
 # EventFlow · Seguimiento del desarrollo
 
-Actualizado: 28/12/2026. Se actualiza al terminar cada bloque.
+Actualizado: 31/12/2026. Se actualiza al terminar cada bloque.
 
 **Estados:** PENDIENTE · EN PLANIFICACIÓN · EN DESARROLLO · IMPLEMENTADO · PROBADO · COMPLETADO · BLOQUEADO.
 Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su aspecto en móvil, tableta y escritorio con el diseño definitivo.
@@ -72,6 +72,7 @@ Resultado: 12 de 13 probados de principio a fin.
 - **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `activity_log`, y la vista `event_stats`. Aparte, sin acceso desde los roles de la web: `accounts` (cuentas, contraseñas, sesiones, enlaces de acceso e intentos) y `private` (`emails`, `registration_links`, `backups`).
 - **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`, `get_privacy`, `erase_person`, `correct_person`, `count_expired_people`, `save_privacy`, `save_retention`, `get_data_settings`, `retry_email`, `find_clashes`. Internas de la aplicación: `claim_emails`, `add_email_link`, `finish_email`, `request_password_reset`, `purge_old_data`, `photo_bytes`.
 - **Pruebas:** 192 (52 de base de datos, 4 de preparación de Supabase, 8 de cálculos, 5 de copias, 123 con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
+- **Demo:** <https://kevin3095.github.io/Eventflow/>. Usa el código de la aplicación en el navegador, con datos inventados (`demo/`, con 11 pruebas propias). No sustituye a la publicación del bloque 8.
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros.
 
 | Área | Archivos |
