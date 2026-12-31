@@ -55,13 +55,13 @@ export function PanelNav({ userName, role }: { userName: string; role: Role }) {
         <nav aria-label="Panel">
           {links.map((l, i) => (
             <Link key={l.href} href={l.href} style={place(i)} aria-current={l.href === current ? 'page' : undefined} onClick={() => setOpenAt(null)}>
-              <Icon name={l.icon} />{l.label}
+              <Icon name={l.icon} /><span>{l.label}</span>
             </Link>
           ))}
         </nav>
         <div className="sidebar-foot">
-          <Link href="/" style={place(links.length)}><Icon name="out" />Ver web pública</Link>
-          <form action={logoutAction}><button style={place(links.length + 1)}><Icon name="exit" />Cerrar sesión</button></form>
+          <Link href="/" style={place(links.length)}><Icon name="out" /><span>Ver web pública</span></Link>
+          <form action={logoutAction}><button style={place(links.length + 1)}><Icon name="exit" /><span>Cerrar sesión</span></button></form>
           <p>{userName}<span>{roleLabel(role)}</span></p>
         </div>
       </div>

@@ -1007,11 +1007,11 @@ legend { padding: 0 0 .5rem; font-weight: 600; }
   .fluid-toggle[aria-expanded='true'] svg:first-child { rotate: 180deg; }
   .fluid-toggle[aria-expanded='true'] svg:last-child { opacity: 1; scale: 1; rotate: 0deg; }
 
-  .fluid-backdrop { position: fixed; inset: 0; background: rgb(14 42 71 / .95); opacity: 0; transition: opacity .3s, display .3s allow-discrete; }
+  .fluid-backdrop { position: fixed; inset: 0; background: rgb(14 42 71 / .72); opacity: 0; transition: opacity .3s, display .3s allow-discrete; }
   .fluid-backdrop.open { display: block; opacity: 1; }
 
   /* «allow-discrete» deja ver el cierre; donde no exista, el menú se cierra de golpe. */
-  .sidebar-body { position: absolute; z-index: 1; top: 100%; right: 1.25rem; display: none; justify-items: end; padding: .5rem 0 1.5rem; transition: display .35s allow-discrete; }
+  .sidebar-body { position: absolute; z-index: 1; top: 100%; right: 1.125rem; display: none; justify-items: end; padding: .5rem 0 1.5rem; transition: display .35s allow-discrete; }
   .sidebar-body.open { display: grid; }
   .sidebar nav { justify-items: end; gap: 0; }
   .sidebar-foot { display: grid; justify-items: end; padding: 0; border: 0; }
@@ -1020,16 +1020,18 @@ legend { padding: 0 0 .5rem; font-weight: 600; }
     opacity: 0; transform: translateY(calc((var(--i) + 1) * -2.875rem)); transition: transform .3s cubic-bezier(.4, 0, .2, 1), opacity .35s;
   }
   .sidebar .open :is(nav a, .sidebar-foot a, .sidebar-foot button) { opacity: 1; transform: none; }
-  .sidebar :is(nav a, .sidebar-foot a, .sidebar-foot button) .icon { box-sizing: border-box; width: var(--size); height: var(--size); padding: 1rem; border-radius: 50%; background: color-mix(in srgb, var(--navy-soft) 84%, #fff); transition: background-color .2s, color .2s, stroke-width .2s; }
+  .sidebar :is(nav a, .sidebar-foot a, .sidebar-foot button) .icon { box-sizing: border-box; width: var(--size); height: var(--size); padding: 1rem; border-radius: 50%; background: var(--navy-soft); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .25); transition: background-color .2s, color .2s, stroke-width .2s; }
   .sidebar :is(nav a, .sidebar-foot a, .sidebar-foot button):not([aria-current]):hover { background: none; }
   .sidebar :is(nav a, .sidebar-foot a, .sidebar-foot button):is(:hover, :focus-visible) .icon { background: var(--teal); stroke-width: 2.5; }
-  .sidebar nav a[aria-current] { background: none; color: var(--turquoise); }
+  .sidebar nav a[aria-current] { background: none; }
+  /* Solo se ven los iconos. El nombre lo leen los lectores de pantalla y sale al señalar con el ratón o el teclado. */
+  .sidebar :is(nav a, .sidebar-foot a, .sidebar-foot button) span { position: absolute; right: calc(100% + .625rem); padding: .375rem .75rem; border-radius: .5rem; background: var(--navy); color: #fff; font-size: .9375rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .sidebar :is(nav a, .sidebar-foot a, .sidebar-foot button):focus-visible span { opacity: 1; }
+  @media (hover: hover) { .sidebar :is(nav a, .sidebar-foot a, .sidebar-foot button):hover span { opacity: 1; } }
   .sidebar nav a[aria-current] .icon { background: var(--turquoise); color: var(--navy); }
-  .sidebar-foot p { margin: 1rem 0 0; text-align: right; opacity: 0; transition: opacity .35s; }
-  .open .sidebar-foot p { opacity: 1; }
+  .sidebar-foot p { display: none; }
   @starting-style {
     .fluid-backdrop.open { opacity: 0; }
     .sidebar .open :is(nav a, .sidebar-foot a, .sidebar-foot button) { opacity: 0; transform: translateY(calc((var(--i) + 1) * -2.875rem)); }
-    .open .sidebar-foot p { opacity: 0; }
   }
 }
