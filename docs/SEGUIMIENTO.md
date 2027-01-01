@@ -30,6 +30,8 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 
 Orden acordado el 27/12/2026: 9, 10, 11, 12 y 13; al final, lo que queda del 8.
 
+**Nueva etapa, pedida el 01/01/2027:** experiencia inmersiva con un mapa fotográfico. [Diagnóstico y plan](PLAN-INMERSIVO.md). EN PLANIFICACIÓN: faltan la aprobación del plan y la escena maestra. Iría antes de los bloques 13 y 8.
+
 ## 2. Criterios de aceptación del PRD
 
 | Criterio | Estado |
