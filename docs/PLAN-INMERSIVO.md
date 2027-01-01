@@ -125,7 +125,8 @@ Recibidas las versiones de atardecer, noche y día con pádel, fútbol 7 y vóle
 - Elegir un deporte lleva la cámara a su pista hasta que llena el espacio libre. Cada instalación guarda su encuadre: centro, ancho y alto.
 - La ficha va a la izquierda en ordenador, porque las pistas están en el centro y a la derecha.
 - La luz cambia poco a poco, y del día a la noche se pasa siempre por el atardecer.
-- Las imágenes se alinean por zonas y se sirven a 3164 × 1976. **Falta ganar detalle real:** esa ampliación suaviza y enfoca, pero no añade detalle.
+- Las imágenes se alinean por zonas y se sirven a 3164 × 1976. Cada pista tiene además su versión de cerca, de 2152 a 2800 píxeles de ancho, que se descarga solo al visitarla.
+- Ampliación con Real-ESRGAN v0.2.5.0, autorizada por el usuario y ejecutada en su ordenador. Se mezcla con la foto original para que los árboles no parezcan pintados. No forma parte de la aplicación.
 
 ### Orden de trabajo
 
