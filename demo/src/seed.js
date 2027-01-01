@@ -16,7 +16,10 @@ const CENTERS = [['00000000-0000-4000-8000-000000000001', 'San Sebastián de los
 const PEOPLE = ['Adri', 'Álex', 'Andrea', 'Ariel', 'Cris', 'Dani', 'Eli', 'Fran', 'Gael', 'Izan', 'Jana', 'Leo', 'Lola', 'Luz', 'Marta', 'Nico', 'Olga', 'Pau', 'Rafa', 'Sam', 'Teo', 'Vera']
   .map((name) => [`${name} Ejemplo`, `${name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()}@example.com`]);
 
-// Días desde hoy, hora y duración. `people`: cuántas personas; `skip`: por quién se empieza a contar.
+// Empieza poco después de abrir la demo: así se puede pasar lista y probar el QR.
+const soon = new Date(Math.ceil((Date.now() + 20 * 60_000) / 900_000) * 900_000).toISOString();
+
+// Días desde hoy, hora y duración. `soon`: empieza en `at`, sin contar días. `people`: cuántas personas; `skip`: por quién se empieza a contar.
 const EVENTS = [
   { id: 101, name: 'Baloncesto 3x3', sport: 'Baloncesto', center: 0, day: 6, at: '18:30', hours: 2, capacity: 16, people: 9, level: 'todos', photo: true, featured: true, place: 'Pista exterior',
     text: 'Partidos cortos y equipos que cambian en cada ronda. Ven aunque no conozcas a nadie.', bring: 'Zapatillas deportivas\nBotella de agua', rules: 'Llega 10 minutos antes\nLos equipos se hacen en la pista' },
@@ -28,6 +31,7 @@ const EVENTS = [
   { id: 106, name: 'Fútbol 7', sport: 'Fútbol', center: 1, day: 9, at: '20:00', hours: 1.5, capacity: 14, people: 12, level: 'todos', place: 'Campo municipal', text: 'Partido entre centros. Quedan muy pocas plazas.' },
   { id: 107, name: 'Taller de primeros auxilios', category: 'formacion', center: 0, day: 21, at: '10:00', hours: 2, capacity: 20, people: 4, place: 'Aula 2', text: 'Qué hacer, y qué no, en los primeros minutos.' },
   { id: 108, name: 'Voleibol mixto', sport: 'Voleibol', center: 0, day: 26, at: '19:00', hours: 2, capacity: 18, people: 0, level: 'todos', place: 'Polideportivo', text: 'Borrador de ejemplo: aún no se ve en la web.', status: 'draft' },
+  { id: 109, name: 'Tenis de mesa', category: 'deporte', center: 0, day: 0, at: soon, soon: true, hours: 2, capacity: 12, people: 7, place: 'Sala de juegos', text: 'Partidas rápidas al salir. Hay palas y pelotas.' },
   { id: 201, name: 'Cena de bienvenida', category: 'social', center: 0, day: -9, at: '20:30', hours: 3, capacity: 30, people: 18, absent: 2, place: 'Comedor' },
   { id: 202, name: 'Pádel por parejas', sport: 'Pádel', center: 1, day: -16, at: '19:00', hours: 2, capacity: 16, people: 14, absent: 3, place: 'Pistas 1 y 2' },
   { id: 203, name: 'Carrera por el parque', category: 'deporte', center: 0, day: -34, at: '10:00', hours: 2, capacity: 40, people: 21, absent: 4, place: 'Entrada principal' },
@@ -38,7 +42,15 @@ const EVENTS = [
   { id: 208, name: 'Senderismo de otoño', sport: 'Senderismo', center: 1, day: -205, at: '09:30', hours: 4, capacity: 25, people: 15, absent: 3, place: 'Aparcamiento del parque' },
 ];
 const eventId = (n) => `00000000-0000-4000-8000-000000000${n}`;
-const START = `((now() at time zone 'Europe/Madrid')::date + $6::int + $7::time) at time zone 'Europe/Madrid'`;
+const START = (e) => (e.soon ? '$7::timestamptz + $6::int * interval \'1 day\'' : "((now() at time zone 'Europe/Madrid')::date + $6::int + $7::time) at time zone 'Europe/Madrid'");
+// Opiniones de ejemplo de quienes vinieron. Con menos de tres no se enseñan.
+const REVIEWS = {
+  201: [[5, 'Muy buen ambiente. Repetiría.'], [4, ''], [5, 'La cena, de diez.'], [4, 'Faltó algo de sitio en las mesas.'], [3, '']],
+  202: [[4, ''], [5, 'Parejas muy igualadas.'], [4, ''], [2, 'Empezamos media hora tarde.']],
+  203: [[5, ''], [5, 'Recorrido precioso.'], [4, ''], [4, '']],
+  205: [[4, ''], [3, 'Hacen falta más balones.'], [5, '']],
+  208: [[5, 'La ruta, perfecta.'], [5, '']],
+};
 
 export async function seed() {
   const hash = await hashPassword(PASSWORD);
@@ -60,10 +72,11 @@ export async function seed() {
 
   await asOwner(async (c) => {
     for (const [n, e] of EVENTS.entries()) {
+      const start = START(e);
       await c.query("select set_config('request.jwt.claim.sub', $1, false)", [ids[n % 3 === 0 ? 2 : 0]]);
       await c.query(`insert into public.events (id, center_id, name, description, category, starts_at, ends_at, registration_deadline,
           location, contact, capacity, status, sport_id, level, what_to_bring, rules, photo_id, photo_alt, photo_x, photo_y)
-        values ($1, $2, $3, $4, $5, ${START}, ${START} + $8::float * interval '1 hour', ${START} - interval '2 hours',
+        values ($1, $2, $3, $4, $5, ${start}, ${start} + $8::float * interval '1 hour', ${start} - interval '${e.soon ? 0 : 2} hours',
           $9, 'eventos@example.com', $10, $11, (select id from public.sports where name = $12), $13, $14, $15, $16, $17, 50, 50)`,
       [eventId(e.id), CENTERS[e.center][0], e.name, e.text ?? '', e.category ?? 'deporte', e.day, e.at, e.hours, e.place, e.capacity, e.status ?? 'published',
         e.sport ?? null, e.level ?? null, e.bring ?? '', e.rules ?? '', e.photo ? photo.id : null, e.photo ? 'Pista de baloncesto al aire libre' : null]);
@@ -77,6 +90,13 @@ export async function seed() {
         [eventId(e.id), CENTERS[(i + n) % 3 === 0 ? 1 - e.center : e.center][0], name, email, waits ? 'waiting' : 'active', waits,
           e.day >= 0 ? 'pending' : i < e.absent ? 'absent' : 'attended', (total - i) * 0.6]);
       }
+    }
+    for (const [id, reviews] of Object.entries(REVIEWS)) {
+      await c.query(`insert into private.reviews (registration_id, rating, comment, created_at)
+        select r.id, (v.item->>0)::smallint, v.item->>1, r.ends_at + interval '1 day'
+        from (select g.id, e.ends_at, row_number() over (order by g.created_at, g.id) as n from public.registrations g join public.events e on e.id = g.event_id
+          where e.id = $1 and g.attendance = 'attended') r
+        join jsonb_array_elements($2::text::jsonb) with ordinality v (item, n) on v.n = r.n`, [eventId(id), JSON.stringify(reviews)]);
     }
     await c.query('update public.organizations set featured_event_id = $1', [eventId(EVENTS.find((e) => e.featured).id)]);
     for (const [, email] of PEOPLE.slice(0, 3)) {

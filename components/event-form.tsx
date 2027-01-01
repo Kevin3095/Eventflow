@@ -18,11 +18,11 @@ type Props = { centers: Center[]; sports: Sport[]; event?: EventDetail; canFeatu
   initial?: Partial<EventValues>;
   /** Los correos se envían de verdad. */
   mails?: boolean;
-  reminders: ReminderSettings;
+  reminders: ReminderSettings; reviews: ReminderSettings;
 };
 const OPTIONAL: (keyof EventValues)[] = ['description', 'sportId', 'level', 'whatToBring', 'rules', 'registrationOpensAt', 'mapPlace'];
 
-export function EventForm({ centers, sports, event, canFeature = false, featured = null, initial, mails = false, reminders }: Props) {
+export function EventForm({ centers, sports, event, canFeature = false, featured = null, initial, mails = false, reminders, reviews }: Props) {
   const [state, action, pending] = useActionState(saveEvent.bind(null, event?.id ?? null), {} as FormState);
   const onlyCenter = centers.length === 1 ? centers[0].id : '';
   /** Lo escrito hasta ahora, para la muestra de la tarjeta. */
@@ -157,6 +157,11 @@ export function EventForm({ centers, sports, event, canFeature = false, featured
               <input type="checkbox" name="sendReminder" value="1" defaultChecked={(event ?? initial)?.sendReminder !== ''} />
               <span><b>Enviar recordatorio</b><small>{!reminders.enabled ? 'Ahora no sale ninguno: la administración general los ha quitado para todos los centros.'
                 : reminderAt ? `El ${formatMoment(reminderAt)}, a quienes tengan plaza.` : `El día antes a las ${reminders.time}, a quienes tengan plaza.`}</small></span>
+            </label>
+            <label className="check">
+              <input type="checkbox" name="askReview" value="1" defaultChecked={(event ?? initial)?.askReview !== ''} />
+              <span><b>Pedir opinión</b><small>{!reviews.enabled ? 'Ahora no se pide: la administración general lo ha quitado para todos los centros.'
+                : `El día después a las ${reviews.time}, solo a quienes consten como que han venido.`}</small></span>
             </label>
           </section>
         </fieldset>

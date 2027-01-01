@@ -27,6 +27,7 @@ export const formatToday = madrid({ weekday: 'long', day: 'numeric', month: 'lon
 export const dateParts = (date: Date) => ({ day: day.format(date), month: month.format(date), when: when.format(date) });
 
 const time = madrid({ hour: 'numeric', minute: '2-digit' });
+export const formatTime = time;
 const longDay = madrid({ weekday: 'long', day: 'numeric', month: 'long' });
 const dayKey = madrid({ dateStyle: 'short' });
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -91,6 +92,8 @@ export type EventValues = {
   mapPlace: string; mapTarget: string;
   /** «1» si se envía el recordatorio del día antes; vacío si no. */
   sendReminder: string;
+  /** «1» si se pide opinión a quienes asistan; vacío si no. */
+  askReview: string;
 };
 /** Fechas de un evento tal como las usa un campo de fecha: hora de Madrid, «2027-01-15T18:30». */
 export type LocalDates = { startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string };
@@ -103,6 +106,7 @@ export type RegistrationState = {
     announcements?: boolean };
 };
 export type RegistrationStatus = 'active' | 'waiting' | 'cancelled';
+export const REGISTRATION_STATUS = { active: 'Activa', waiting: 'En espera', cancelled: 'Cancelada' } as const satisfies Record<RegistrationStatus, string>;
 /** Una inscripción, tal como la muestra el panel. */
 export type Person = {
   id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;
@@ -113,6 +117,8 @@ export type Person = {
   promotedAt: string | null;
   /** La dejó la propia persona. */
   selfCancelled: boolean;
+  /** Hora a la que se escaneó su QR, «18:24». */
+  arrivedAt: string | null;
   others: { id: string; name: string; state: string }[];
 };
 /** Una persona, reconocida por su correo, con sus actividades de la más reciente a la más antigua. */

@@ -1,11 +1,13 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { isEmail, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
 import { mailSoon, writesMail } from '@/lib/mail';
-import { getOwnRegistration, isExpected, ownUrl, register, release } from '@/lib/own-registration';
+import { getOwnRegistration, isExpected, ownUrl, register, release, reviewPath } from '@/lib/own-registration';
 import { allowAttempt, clientAddress } from '@/lib/rate-limit';
+import { MAX_COMMENT, saveOwnReview } from '@/lib/reviews';
 import { siteUrl } from '@/lib/site';
 import { requestSubscription } from '@/lib/subscriptions';
 
@@ -93,4 +95,29 @@ export async function releaseRegistration(_: { message?: string }, formData: For
   }
   revalidatePath('/(public)/mi-inscripcion/[token]', 'page');
   return state;
+}
+
+const REVIEW_ERRORS: Record<string, string> = {
+  REGISTRATION_NOT_FOUND: 'Este enlace ya no sirve. Recarga la página.',
+  INVALID_DATA: 'Elige de una a cinco estrellas.',
+  REVIEW_CLOSED: 'Ya no se puede dar la opinión de esta actividad.',
+};
+
+/** Guarda o cambia la opinión. La autorización es el propio enlace. */
+export async function saveReview(_: { message?: string }, formData: FormData): Promise<{ message?: string }> {
+  if (!await allowAttempt(`opinion:${await clientAddress()}`, 30)) return { message: TOO_MANY };
+  const token = String(formData.get('token') ?? '');
+  const rating = Number(formData.get('rating'));
+  const comment = String(formData.get('comment') ?? '').replace(/\r\n/g, '\n').trim();
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { message: REVIEW_ERRORS.INVALID_DATA };
+  if (comment.length > MAX_COMMENT) return { message: `Usa como máximo ${MAX_COMMENT} letras.` };
+  try {
+    await saveOwnReview(token, rating, comment);
+  } catch (error) {
+    const { message = '' } = error as { message?: string };
+    if (Object.hasOwn(REVIEW_ERRORS, message)) return { message: REVIEW_ERRORS[message] };
+    console.error('Error al guardar una opinión:', message);
+    return { message: 'No se ha podido guardar. Inténtalo de nuevo.' };
+  }
+  redirect(reviewPath(token));
 }

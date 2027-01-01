@@ -23,6 +23,7 @@ const COLUMNS: Record<keyof EventValues, [column: string, sql: (n: number) => st
   photoId: ['photo_id', optional('uuid')], photoAlt: ['photo_alt', optional('text')], photoX: ['photo_x', text], photoY: ['photo_y', text],
   mapPlace: ['map_place', text], mapTarget: ['map_target', optional('text')],
   sendReminder: ['send_reminder', (n) => `$${n}::text = '1'`],
+  askReview: ['ask_review', (n) => `$${n}::text = '1'`],
 };
 const FIELDS = Object.keys(COLUMNS) as (keyof EventValues)[];
 const DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -192,9 +193,9 @@ export async function duplicateEvent(id: string, startsAt: string): Promise<Form
   try {
     const { rows } = await asUser(organizer.id, (c) => c.query(
       `insert into public.events (name, description, category, center_id, location, contact, capacity, level, what_to_bring, rules,
-         photo_id, photo_alt, photo_x, photo_y, map_place, map_target, send_reminder, sport_id, starts_at, ends_at, registration_opens_at, registration_deadline, status)
+         photo_id, photo_alt, photo_x, photo_y, map_place, map_target, send_reminder, ask_review, sport_id, starts_at, ends_at, registration_opens_at, registration_deadline, status)
        select e.name, e.description, e.category, e.center_id, e.location, e.contact, e.capacity, e.level, e.what_to_bring, e.rules,
-         e.photo_id, e.photo_alt, e.photo_x, e.photo_y, e.map_place, e.map_target, e.send_reminder, (select s.id from public.sports s where s.id = e.sport_id and s.active),
+         e.photo_id, e.photo_alt, e.photo_x, e.photo_y, e.map_place, e.map_target, e.send_reminder, e.ask_review, (select s.id from public.sports s where s.id = e.sport_id and s.active),
          ${moved('starts_at')}, ${moved('ends_at')}, ${moved('registration_opens_at')}, ${moved('registration_deadline')}, 'draft'
        from public.events e where e.id = $1 and private.can_manage_event(e.id) returning id`, [id, startsAt]));
     if (!rows[0]) return { message: 'El evento no existe.' };

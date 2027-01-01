@@ -5,12 +5,12 @@ import { formatMoment, formatWhen, isEmail, lines, list, roleLabel, type Role } 
 export type MailKind = EditableKind | 'message' | 'new' | 'places' | 'subscribe' | 'access' | 'reset';
 export const MAIL_KINDS: Record<MailKind, string> = {
   confirmed: 'Inscripción confirmada', waiting: 'Lista de espera', promoted: 'Plaza conseguida', released: 'Plaza liberada',
-  changed: 'Cambio en la actividad', reminder: 'Recordatorio', cancelled: 'Actividad cancelada', message: 'Mensaje',
+  changed: 'Cambio en la actividad', reminder: 'Recordatorio', cancelled: 'Actividad cancelada', review: 'Opinión', message: 'Mensaje',
   new: 'Nueva actividad', places: 'Quedan plazas', subscribe: 'Confirmar los avisos', access: 'Acceso al panel', reset: 'Contraseña nueva',
 };
 
 export type MailText = { subject: string; title: string; body: string };
-export type EditableKind = 'confirmed' | 'waiting' | 'promoted' | 'released' | 'changed' | 'reminder' | 'cancelled';
+export type EditableKind = 'confirmed' | 'waiting' | 'promoted' | 'released' | 'changed' | 'reminder' | 'cancelled' | 'review';
 /** Textos que puede cambiar la administración. Admiten {nombre}, {actividad} y {centro}. */
 export const ORIGINAL: Record<EditableKind, MailText> = {
   confirmed: { subject: 'Tienes plaza en {actividad}', title: 'Estás dentro', body: 'Tu plaza está confirmada.' },
@@ -21,6 +21,7 @@ export const ORIGINAL: Record<EditableKind, MailText> = {
   changed: { subject: '', title: '', body: 'Si guardaste la actividad en tu calendario, cámbiala allí también.' },
   reminder: { subject: 'Mañana: {actividad}', title: 'Mañana tienes plan', body: 'Te esperamos mañana.' },
   cancelled: { subject: 'Cancelada: {actividad}', title: 'Actividad cancelada', body: 'Esta actividad no se va a celebrar. No tienes que hacer nada.' },
+  review: { subject: '¿Qué tal fue? {actividad}', title: '¿Qué te ha parecido?', body: 'Gracias por venir. ¿Nos cuentas qué tal fue? Es menos de un minuto.' },
 };
 /** Si el correo sale con retraso el mismo día, decir «mañana» sería un error. */
 const TODAY: MailText = { subject: 'Hoy: {actividad}', title: 'Hoy tienes plan', body: 'Te esperamos hoy.' };
@@ -68,6 +69,8 @@ function changes({ before: b, nowFacts: n }: MailData) {
 const HOURS = { access: 'durante 7 días', reset: 'durante 1 hora' };
 const notMe = (what: string) => `Alguien se apuntó con esta dirección. Si no fuiste tú, pulsa el botón y ${what}.`;
 
+const SHOW_QR = 'Al llegar, enseña el QR que verás con el botón.';
+
 const spotsLeft = (n: number) => (n === 1 ? 'Queda 1 plaza' : `Quedan ${n} plazas`);
 
 function write(m: MailData, site: string, link: string): Text {
@@ -85,7 +88,7 @@ function write(m: MailData, site: string, link: string): Text {
   switch (m.kind) {
     case 'confirmed': { const t = own('confirmed'); return {
       ...t, lead: greet(t.body), event: true, button: mine, privacy: true, foot: notMe('libera la plaza'),
-      after: ['Desde ahí puedes añadirla al calendario, ver cómo llegar o liberar tu plaza si no puedes venir.',
+      after: [SHOW_QR, 'Desde ahí puedes añadirla al calendario, ver cómo llegar o liberar tu plaza si no puedes venir.',
         'El botón es personal. No reenvíes este correo: quien lo tenga puede liberar tu plaza.'],
     }; }
     case 'waiting': { const t = own('waiting'); return {
@@ -94,7 +97,7 @@ function write(m: MailData, site: string, link: string): Text {
     }; }
     case 'promoted': { const t = own('promoted'); return {
       ...t, lead: greet(t.body), event: true, button: mine, privacy: true, foot: notMe('libera la plaza'),
-      after: ['¿Ya no puedes venir? Libérala desde el botón para que venga la siguiente persona.'],
+      after: [SHOW_QR, '¿Ya no puedes venir? Libérala desde el botón para que venga la siguiente persona.'],
     }; }
     case 'released': { const t = own('released'); return {
       ...t, lead: greet(t.body), event: true, button: others, privacy: true, after: [],
@@ -112,12 +115,16 @@ function write(m: MailData, site: string, link: string): Text {
     }
     case 'reminder': { const t = own('reminder'); const bring = lines(m.whatToBring); return {
       ...t, lead: greet(t.body), event: true, button: mine, privacy: true, foot: notMe('libera la plaza'),
-      after: [...(bring.length ? [['Qué llevar:', bring.join(', ')] as Paragraph] : []),
+      after: [...(bring.length ? [['Qué llevar:', bring.join(', ')] as Paragraph] : []), SHOW_QR,
         ['¿No puedes venir?', 'Libera tu plaza desde el botón para que venga otra persona.']],
     }; }
     case 'cancelled': { const t = own('cancelled'); return {
       ...t, lead: greet(t.body), event: true, button: others, privacy: true, foot: 'Te escribimos porque te apuntaste a esta actividad.',
       after: [...(m.body ? [['Motivo:', m.body] as Paragraph] : []), 'Si la guardaste en tu calendario, bórrala también allí.'],
+    }; }
+    case 'review': { const t = own('review'); return {
+      ...t, lead: greet(t.body), event: true, button: ['Dar mi opinión', link], privacy: true,
+      after: ['Quien organiza la verá sin tu nombre.'], foot: 'Te escribimos una sola vez porque viniste a esta actividad.',
     }; }
     case 'message': return {
       subject: m.subject, title: 'Mensaje de la organización', lead: [hello, ...lines(m.body)], event: true, button: mine, privacy: true,
@@ -177,7 +184,7 @@ export function renderMail(m: MailData, site: string, link: string): { subject: 
   const t = { ...written, subject: written.subject.replace(/\s+/g, ' ').trim() };
   const [label, url] = t.button;
   const when = t.event ? formatWhen(m.startsAt, m.endsAt) : '';
-  const contact = t.event && m.kind !== 'released' ? `Contacto: ${m.contact}` : '';
+  const contact = t.event && m.kind !== 'released' && m.kind !== 'review' ? `Contacto: ${m.contact}` : '';
   const old = m.kind === 'changed' ? changes(m) : null;
   const was = (text?: string) => (text ? `<br><span style="color:#4d6073">Antes: <s>${esc(text)}</s></span>` : '');
   const [center, oldCenter] = old?.center ?? [];

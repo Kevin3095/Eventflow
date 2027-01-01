@@ -6,6 +6,8 @@ import { digest, newToken } from './token';
 
 export const ownPath = (token: string) => `/mi-inscripcion/${token}`;
 export const ownUrl = (site: string, token: string) => `${site}${ownPath(token)}`;
+export const reviewPath = (token: string) => `${ownPath(token)}/opinion`;
+export const reviewUrl = (site: string, token: string) => `${site}${reviewPath(token)}`;
 
 export type OwnRegistration = {
   eventId: string; fullName: string; email: string; status: RegistrationStatus;
@@ -17,6 +19,12 @@ export type OwnRegistration = {
   selfCancelled: boolean;
   /** Personas delante, y total de la lista. */
   ahead: number; waiting: number;
+  /** Lo que lleva su QR. Solo con plaza y hasta que termina la actividad. */
+  entryCode: string | null;
+  /** Consta que vino y está a tiempo de opinar, hasta `reviewUntil` (ese instante ya no entra). */
+  canReview: boolean; reviewUntil: Date;
+  /** Su opinión, si la ha dado. */
+  rating: number | null; comment: string | null; commentRemoved: boolean;
 };
 
 /** Solo consulta: abrir el enlace, o que lo abra una vista previa, no cambia nada. */
@@ -24,8 +32,8 @@ export async function getOwnRegistration(token: string): Promise<OwnRegistration
   await connection();
   return asService(async (c) => (await c.query(
     `select event_id as "eventId", full_name as "fullName", email, status, was_waiting as "wasWaiting", promoted,
-            self_cancelled as "selfCancelled", ahead, waiting
-     from public.get_own_registration($1)`, [digest(token)])).rows[0] ?? null);
+            self_cancelled as "selfCancelled", ahead, waiting, v.*
+     from public.get_own_registration($1), public.get_own_visit($1) v`, [digest(token)])).rows[0] ?? null);
 }
 
 /** Inscribe a una persona y devuelve el código de su enlace privado, que no se puede volver a consultar. */

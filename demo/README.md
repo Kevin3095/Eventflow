@@ -12,7 +12,7 @@ No es una copia: usa las pantallas, las reglas y las migraciones de la aplicaci�
 | Sesión en una cookie | `localStorage` |
 | Correos enviados | No se envía ninguno: se ven en «Correos» |
 
-Diferencias: los enlaces privados solo funcionan en el navegador donde se crearon, los enlaces cortos de Google Maps no se resuelven y no hay copias de seguridad. No sirve para datos reales.
+Diferencias: los enlaces privados y los QR de las personas solo funcionan en el navegador donde se crearon, los enlaces cortos de Google Maps no se resuelven y no hay copias de seguridad. No sirve para datos reales.
 
 ## Usarla en este equipo
 

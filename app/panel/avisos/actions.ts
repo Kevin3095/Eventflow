@@ -43,9 +43,18 @@ export async function retryNotice(id: number): Promise<NoticeState> {
   return state;
 }
 
+const isTime = (time: unknown) => typeof time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
+
 export async function saveReminders(enabled: boolean, time: string): Promise<NoticeState> {
-  if (typeof enabled !== 'boolean' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { message: 'Elige una hora.' };
+  if (typeof enabled !== 'boolean' || !isTime(time)) return { message: 'Elige una hora.' };
   const state = await run('select public.save_reminder_settings($1, $2::time)', [enabled, time], enabled ? 'Recordatorios guardados.' : 'Recordatorios quitados.');
+  if (state.ok) mailSoon();
+  return state;
+}
+
+export async function saveReviews(enabled: boolean, time: string): Promise<NoticeState> {
+  if (typeof enabled !== 'boolean' || !isTime(time)) return { message: 'Elige una hora.' };
+  const state = await run('select public.save_review_settings($1, $2::time)', [enabled, time], enabled ? 'Petición de opinión guardada.' : 'Ya no se pide opinión.');
   if (state.ok) mailSoon();
   return state;
 }

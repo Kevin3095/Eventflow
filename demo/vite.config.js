@@ -15,7 +15,9 @@ const MODULES = {
   'next/headers': 'next-headers', 'next/cache': 'next-cache', 'next/server': 'next-server',
   'node:crypto': 'node-crypto', 'node:fs/promises': 'node-fs', 'node:path': 'node-path',
 };
-const FILES = { [`${project}/lib/password.mjs`]: shim('password'), [`${project}/lib/photo-options.ts`]: shim('photo-options') };
+const FILES = {
+  [`${project}/lib/password.mjs`]: shim('password'), [`${project}/lib/photo-options.ts`]: shim('photo-options'), [`${project}/lib/pdf-fonts.ts`]: shim('pdf-fonts'),
+};
 
 const isAction = (file) => /\/actions\.ts$/.test(file) && readFileSync(file, 'utf8').startsWith("'use server'");
 
@@ -82,7 +84,7 @@ export default defineConfig({
   root: demo,
   base: process.env.DEMO_BASE ?? '/Eventflow/',
   plugins: [eventflow(), staticRoutes()],
-  resolve: { dedupe: ['react', 'react-dom', 'buffer', 'lucide-react'] },
+  resolve: { dedupe: ['react', 'react-dom', 'buffer', 'lucide-react', 'uqr', 'jsqr', 'fflate', 'pdf-lib', '@pdf-lib/fontkit'] },
   define: { 'process.env.NODE_ENV': '"production"', 'process.env': 'globalThis.demoEnv', __VERSION__: JSON.stringify(version) },
   optimizeDeps: { exclude: ['@electric-sql/pglite'] },
   build: {

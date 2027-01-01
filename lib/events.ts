@@ -96,6 +96,8 @@ export const listCreators = (userId: string): Promise<{ id: string; name: string
 export type Registration = {
   id: string; fullName: string; email: string; centerId: string; centerName: string; attendance: Attendance;
   status: RegistrationStatus; createdAt: Date; cancelledAt: Date | null; promotedAt: Date | null; selfCancelled: boolean;
+  /** Hora a la que se escaneó su QR. */
+  arrivedAt: Date | null;
   /** Puesto en la lista de espera, si aún espera. */
   position?: number;
   /** Otras inscripciones activas con el mismo correo. */
@@ -109,7 +111,7 @@ export type Registration = {
 export const listRegistrations = (userId: string, eventId: string): Promise<Registration[]> => asUser(userId, async (c) =>
   (await c.query(
     `select r.id, r.full_name as "fullName", case when r.erased_at is null then r.email else '' end as email, c.id as "centerId", c.name as "centerName", r.attendance, r.status,
-            r.created_at as "createdAt", r.cancelled_at as "cancelledAt", r.promoted_at as "promotedAt", r.self_cancelled as "selfCancelled",
+            r.created_at as "createdAt", r.cancelled_at as "cancelledAt", r.promoted_at as "promotedAt", r.self_cancelled as "selfCancelled", r.arrived_at as "arrivedAt",
             case when r.status = 'waiting' then (row_number() over (partition by r.status order by r.created_at, r.id))::int end as position,
             (select coalesce(json_agg(json_build_object('id', o.id, 'name', e.name, 'status', e.status,
                       'upcoming', e.starts_at > now(), 'attendance', o.attendance) order by e.starts_at desc), '[]')
@@ -135,15 +137,23 @@ export const listPromoted = (userId: string, eventId?: string): Promise<Promoted
      and e.status = 'published' and e.ends_at > now() and ($1::uuid is null or e.id = $1)
    order by r.promoted_at, r.id`, [eventId ?? null])).rows);
 
-/** Lista para quien colabora: solo nombre, centro y asistencia. */
-export const listAttendance = (userId: string, eventId: string): Promise<Pick<Registration, 'id' | 'fullName' | 'centerId' | 'centerName' | 'attendance'>[]> =>
+/** Lista para quien colabora: solo nombre, centro, asistencia y llegada. */
+export const listAttendance = (userId: string, eventId: string): Promise<Pick<Registration, 'id' | 'fullName' | 'centerId' | 'centerName' | 'attendance' | 'arrivedAt'>[]> =>
   asUser(userId, async (c) => (await c.query(
-    `select id, full_name as "fullName", center_id as "centerId", center_name as "centerName", attendance
+    `select id, full_name as "fullName", center_id as "centerId", center_name as "centerName", attendance, arrived_at as "arrivedAt"
      from public.get_attendance_list($1)`, [eventId])).rows);
+
+/** La persona de un QR, o null si no es de una actividad en la que se pueda pasar lista. */
+export const getEntry = (userId: string, code: string): Promise<{
+  id: string; eventId: string; eventName: string; startsAt: Date; fullName: string; centerName: string; status: RegistrationStatus;
+  attendance: Attendance; arrivedAt: Date | null; open: boolean; eventStatus: EventStatus;
+} | null> => asUser(userId, async (c) => (await c.query('select * from public.get_entry($1)', [code])).rows[0] ?? null);
 
 export type EventDetail = EventValues & {
   id: string; status: EventStatus; past: boolean; started: boolean; registrations: number; pending: number; waiting: number; archived: boolean;
   start: Date; end: Date; deadline: Date;
+  /** Falta menos de una hora, o ya ha empezado: se puede pasar lista. */
+  attendanceOpen: boolean;
   /** El plazo de inscripción ha terminado. */
   closed: boolean;
   /** Alguien se ha apuntado alguna vez, aunque después se cancelara su plaza. */
@@ -161,7 +171,7 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
     `select e.id, e.name, e.description, e.category, e.center_id as "centerId", e.location, e.contact, e.status,
             ${local('starts_at')} as "startsAt", ${local('ends_at')} as "endsAt",
             ${local('registration_opens_at')} as "registrationOpensAt", ${local('registration_deadline')} as "registrationDeadline",
-            e.capacity::text, e.ends_at < now() as past, e.starts_at <= now() as started, e.archived_at is not null as archived,
+            e.capacity::text, e.ends_at < now() as past, e.starts_at <= now() as started, e.starts_at <= now() + interval '1 hour' as "attendanceOpen", e.archived_at is not null as archived,
             private.active_registrations(e.id) as registrations, ${PENDING} as pending, ${WAITING} as waiting,
             e.starts_at as start, e.ends_at as "end", e.registration_deadline as deadline, e.registration_deadline < now() as closed,
             exists (select 1 from public.registrations r where r.event_id = e.id) as "everRegistered",
@@ -169,6 +179,6 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
             e.what_to_bring as "whatToBring", e.rules, coalesce(e.photo_id::text, '') as "photoId",
             coalesce(e.photo_alt, '') as "photoAlt", e.photo_x::text as "photoX", e.photo_y::text as "photoY",
             e.map_place as "mapPlace", coalesce(e.map_target, '') as "mapTarget",
-            case when e.send_reminder then '1' else '' end as "sendReminder", e.cancel_reason as "cancelReason",
+            case when e.send_reminder then '1' else '' end as "sendReminder", case when e.ask_review then '1' else '' end as "askReview", e.cancel_reason as "cancelReason",
             p.width as "photoWidth", p.height as "photoHeight"
      from public.events e left join public.photos p on p.id = e.photo_id where e.id = $1`, [id])).rows[0] ?? null);

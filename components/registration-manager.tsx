@@ -3,19 +3,23 @@
 import Link from 'next/link';
 import { useEffect, useOptimistic, useRef, useState, useTransition, type ReactNode } from 'react';
 import {
-  addRegistration, cancelRegistration, givePlace, markNotified, removeFromWaitlist, renewLink, setAttendance, updateRegistration,
+  addRegistration, cancelRegistration, givePlace, markNotified, markRestAbsent, removeFromWaitlist, renewLink, setAttendance, updateRegistration,
 } from '@/app/panel/eventos/[id]/inscritos/actions';
 import { NewLink } from '@/components/access-link';
+import { Dialog } from '@/components/dialog';
+import { DownloadList } from '@/components/downloads';
+import { EventHeading } from '@/components/event-heading';
 import { Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
 import { PersonForm } from '@/components/person-form';
 import { ATTENDANCE, initials, plain, type Attendance, type Person } from '@/lib/event-options';
 
 type Props = {
-  eventId: string; eventName: string; capacity: number; badge: ReactNode;
+  eventId: string; eventName: string; when: string; capacity: number; badge: ReactNode; tabs: ReactNode;
   /** Solo pasar lista: sin correos, fechas, cambios ni descarga. */
   limited: boolean;
-  /** La actividad ha empezado: ya se puede marcar la asistencia. */
+  /** Ya se puede pasar lista: desde una hora antes de empezar. */
+  open: boolean;
   started: boolean;
   /** El evento admite cambios (está publicado). */
   editable: boolean;
@@ -72,18 +76,19 @@ function PersonLink({ person }: { person: Person }) {
 }
 
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
-export function RegistrationManager({ eventId, eventName, capacity, badge, limited, started, editable, centers, people, closed, past, deadline, promoted, sendsMail, canWrite }: Props) {
+export function RegistrationManager({ eventId, eventName, when, capacity, badge, tabs, limited, open, started, editable, centers, people, closed, past, deadline, promoted, sendsMail, canWrite }: Props) {
   const [shown, showAttendance] = useOptimistic(people, (list, change: { id: string; attendance: Attendance }) =>
     list.map((p) => (p.id === change.id ? { ...p, attendance: change.attendance } : p)));
   const [pending, startTransition] = useTransition();
   const waiting = people.filter((p) => p.status === 'waiting');
-  const [chosen, setView] = useState<View>(waiting.length && !started ? 'waiting' : 'all');
+  const [chosen, setView] = useState<View>(waiting.length && !open ? 'waiting' : 'all');
   const view = chosen === 'waiting' && !waiting.length ? 'all' : chosen; // La lista se puede vaciar.
   const [search, setSearch] = useState('');
   const [center, setCenter] = useState('');
   const [side, setSide] = useState<Side>(null);
   const [notice, setNotice] = useState<{ ok: boolean; text: string } | null>(null);
   const [cancelling, setCancelling] = useState<Person | null>(null);
+  const [closing, setClosing] = useState(false);
   const sideTitle = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const summary = useRef<HTMLParagraphElement>(null);
@@ -94,7 +99,9 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
   const [attended, absent, unmarked] = [count('attended'), count('absent'), count('pending')];
   const marked = attended + absent;
   const spots = Math.max(0, capacity - active.length);
-  const canMark = editable && started;
+  const canMark = editable && open;
+
+  const canScan = canMark && !past && active.length > 0;
 
   const first = waiting[0];
   const canGive = editable && !past && spots > 0;
@@ -102,7 +109,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
   const views: [View, string, number][] = [
     ...(waiting.length ? [['waiting', 'En espera', waiting.length]] as [View, string, number][] : []),
     ['all', 'Todas', active.length],
-    ...(started ? [['pending', 'Sin marcar', unmarked], ['attended', 'Asistieron', attended], ['absent', 'No asistieron', absent]] as [View, string, number][] : []),
+    ...(open ? [['pending', 'Sin marcar', unmarked], ['attended', 'Asistieron', attended], ['absent', 'No asistieron', absent]] as [View, string, number][] : []),
     ...(limited ? [] : [['cancelled', 'Canceladas', shown.length - active.length - waiting.length]] as [View, string, number][]),
   ];
   const inView = (p: Person) => (view === 'cancelled' || view === 'waiting' ? p.status === view
@@ -111,6 +118,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
   const found = shown.filter((p) => inView(p) && (!center || p.centerName === center)
     && (plain(p.fullName).includes(term) || plain(p.email).includes(term)));
   const centerNames = [...new Set(people.map((p) => p.centerName))].sort((a, b) => a.localeCompare(b, 'es'));
+  const arrivals = view !== 'cancelled' && view !== 'waiting' && active.some((p) => p.arrivedAt);
   const person = side && side.kind !== 'add' ? shown.find((p) => p.id === side.id) : undefined;
 
   // En el móvil se pasa lista a pie de pista: se empieza por quien falta por marcar.
@@ -132,7 +140,7 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
   }, [sideKey]);
   useEffect(() => { if (cancelling) dialog.current?.showModal(); }, [cancelling]);
 
-  function open(next: NonNullable<Side>, from: HTMLElement) {
+  function openSide(next: NonNullable<Side>, from: HTMLElement) {
     opener.current = from;
     setNotice(null);
     setSide(next);
@@ -162,22 +170,21 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
 
   return (
     <>
-      <div className="heading people-heading">
-        <h1>Inscritos en {eventName}</h1>
+      <EventHeading id={limited ? null : eventId} name={eventName} when={when}>
         <div className="row-actions">
-          {!limited && people.length > 0 && (
-            <a className="button secondary" href={`/panel/eventos/${eventId}/inscritos/csv`} download><Icon name="download" />Descargar lista<span className="wide-only"> (CSV)</span></a>
-          )}
+          {!limited && people.length > 0 && <DownloadList eventId={eventId} />}
           {canWrite && editable && !started && active.length + waiting.length > 0 && (
-            <Link className="button secondary" href={`/panel/eventos/${eventId}/escribir`}><Icon name="mail" />Escribir<span className="wide-only"> a los apuntados</span></Link>
+            <Link className="button secondary" href={`/panel/eventos/${eventId}/escribir`}><Icon name="mail" /><span>Escribir<span className="wide-only"> a los apuntados</span></span></Link>
           )}
           {!limited && editable && spots > 0 && (
-            <button className="button" type="button" onClick={(e) => open({ kind: 'add' }, e.currentTarget)}><Icon name="plus" />Añadir persona</button>
+            <button className={canScan ? 'button secondary' : 'button'} type="button" onClick={(e) => openSide({ kind: 'add' }, e.currentTarget)}><Icon name="plus" /><span>Añadir<span className={canScan ? 'wide-only' : undefined}> persona</span></span></button>
           )}
+          {canScan && <Link className="button scan" href={`/panel/eventos/${eventId}/inscritos/escanear`}><Icon name="qr" />Escanear QR</Link>}
         </div>
-      </div>
+      </EventHeading>
+      {tabs}
       {badge}
-      {started && active.length > 0 ? (
+      {open && active.length > 0 ? (
         <section className="attendance-summary" aria-label="Resumen de asistencia">
           <dl>
             <div className="attended"><dt>Asistieron</dt><dd>{attended}</dd></div>
@@ -190,11 +197,12 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
           </div>
         </section>
       ) : null}
-      <div className={`occupancy wide ${started ? 'wide-only' : ''}`}>
+      <div className={`occupancy wide ${open ? 'wide-only' : ''}`}>
         <p><b>{active.length} de {capacity} plazas ocupadas{waiting.length > 0 && ` · ${waiting.length} en espera`}</b></p>
         <Occupancy taken={active.length} capacity={capacity} />
         {!limited && editable && spots === 0 && <p className="hint">{waiting.length > 0 && !closed
           ? 'Completo. Si cancelas una plaza, pasa a la primera persona en espera.' : 'Completo. Para añadir a alguien, libera una plaza.'}</p>}
+        {editable && !open && active.length > 0 && <p className="hint">Una hora antes de empezar podrás pasar lista aquí y escanear los QR.</p>}
       </div>
       {promoted.map((p) => (
         <section className="call" key={p.id} aria-label={`Avisar a ${p.fullName}`}>
@@ -252,8 +260,8 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                   <thead>
                     <tr>
                       {view === 'waiting' && <th scope="col">Puesto</th>}
-                      <th scope="col">Persona</th><th scope="col">Centro de trabajo</th>
-                      <th scope="col">{view === 'cancelled' ? 'Cancelada' : view === 'waiting' ? 'En la lista desde' : started || limited ? 'Asistencia' : 'Fecha de inscripción'}</th>
+                      <th scope="col">Persona</th><th scope="col">Centro de trabajo</th>{arrivals && <th scope="col">Llegada</th>}
+                      <th scope="col">{view === 'cancelled' ? 'Cancelada' : view === 'waiting' ? 'En la lista desde' : open || limited ? 'Asistencia' : 'Fecha de inscripción'}</th>
                       <th scope="col"><span className="sr-only">{view === 'waiting' ? 'Acciones' : 'Ficha'}</span></th>
                     </tr>
                   </thead>
@@ -268,15 +276,16 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                           </div>
                         </td>
                         <td>{p.centerName}</td>
+                        {arrivals && <td className={p.arrivedAt ? 'arrival' : 'arrival none'}>{p.arrivedAt && <><Icon name="qr" /><span className="mobile-only">Llegó a las </span>{p.arrivedAt}</>}</td>}
                         <td>{p.position ? <><span className="mobile-only">En la lista desde el </span>{p.createdAt}</> : p.cancelledAt ? <><span className="mobile-only">Cancelada: </span>{p.cancelledAt}</>
                           : canMark ? <AttendanceButtons person={p} onMark={(value) => mark(p, value)} />
-                            : started ? ATTENDANCE[p.attendance]
+                            : open ? ATTENDANCE[p.attendance]
                               : limited ? 'Aún no ha empezado'
                               : <><span className="mobile-only">Inscripción: </span>{p.createdAt}</>}</td>
                         <td className={p.position ? 'waiting-actions' : undefined}>
                           {p.position && canGive && <button className={`button ${p.id === first?.id ? '' : 'secondary'}`} type="button" disabled={pending}
                             onClick={() => act(givePlace, p.id, `${p.fullName} ya tiene plaza. Díselo si aún no lo sabe.`)}>Dar plaza<span className="sr-only"> a {p.fullName}</span></button>}
-                          <button className="text-button" type="button" onClick={(e) => open({ kind: 'person', id: p.id }, e.currentTarget)}>
+                          <button className="text-button" type="button" onClick={(e) => openSide({ kind: 'person', id: p.id }, e.currentTarget)}>
                             Ficha<span className="sr-only"> de {p.fullName}</span></button>
                           {p.position && editable && <button className="text-button danger" type="button" disabled={pending}
                             onClick={() => { setNotice(null); setCancelling(p); }}>Quitar<span className="sr-only"> a {p.fullName}</span></button>}
@@ -285,6 +294,12 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                     ))}
                   </tbody>
                 </table>
+              )}
+              {canMark && started && unmarked > 0 && view !== 'cancelled' && view !== 'waiting' && (
+                <section className="card closing">
+                  <div><h2>¿Ya no va a llegar nadie más?</h2><p className="muted">Marca de una vez a {unmarked === 1 ? 'la persona que sigue' : `las ${unmarked} personas que siguen`} sin marcar.</p></div>
+                  <button className="button secondary" type="button" onClick={() => setClosing(true)}>Marcar que no {unmarked === 1 ? 'ha' : 'han'} venido</button>
+                </section>
               )}
               {view === 'waiting' && editable && !closed && (
                 <p className="hint">Las plazas que se liberen se dan solas, por orden, hasta el {deadline}. Después decides tú con «Dar plaza».</p>
@@ -328,17 +343,18 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
                 {editable && person.status === 'active' && (
                   <section>
                     <h3>Asistencia</h3>
-                    {started ? (
+                    {open ? (
                       <>
                         <AttendanceButtons person={person} onMark={(value) => mark(person, value)} />
                         {person.attendance !== 'pending' && (
                           <button className="text-button" type="button" onClick={() => mark(person, 'pending')}>Dejar sin marcar</button>
                         )}
                       </>
-                    ) : <p className="hint">Se marca cuando empiece la actividad.</p>}
+                    ) : <p className="hint">Se marca desde una hora antes de empezar.</p>}
                   </section>
                 )}
                 <dl>
+                  {person.arrivedAt && <div><dt>Llegada</dt><dd>{person.arrivedAt}, con su QR</dd></div>}
                   <div><dt>Centro de trabajo</dt><dd>{person.centerName}</dd></div>
                   {!limited && <><div><dt>{person.position ? 'En la lista desde' : 'Se inscribió'}</dt><dd>{person.createdAt}</dd></div>
                   {person.promotedAt && <div><dt>Consiguió la plaza</dt><dd>{person.promotedAt}</dd></div>}
@@ -365,6 +381,18 @@ export function RegistrationManager({ eventId, eventName, capacity, badge, limit
           </aside>
         )}
       </div>
+
+      {closing && (
+        <Dialog title={unmarked === 1 ? '¿Marcar que no ha venido?' : `¿Marcar que ${unmarked} personas no han venido?`} onClose={() => setClosing(false)}>
+          <p>{unmarked === 1 ? 'Constará' : 'Constarán'} como «No asistió» y no {unmarked === 1 ? 'recibirá' : 'recibirán'} la petición de opinión. Si alguien llega tarde, puedes cambiarlo.</p>
+          <button className="button" type="button" onClick={(e) => {
+            e.currentTarget.closest('dialog')?.close();
+            const expected = unmarked;
+            act(() => markRestAbsent(eventId, expected), '', expected === 1 ? '1 persona marcada como que no ha venido.' : `${expected} personas marcadas como que no han venido.`);
+          }}>Sí, marcar</button>
+          <button className="button secondary" type="button" onClick={(e) => e.currentTarget.closest('dialog')?.close()}>No, volver</button>
+        </Dialog>
+      )}
 
       <dialog ref={dialog} className="confirm" aria-labelledby="titulo-cancelar" onClose={() => setCancelling(null)}>
         {cancelling?.position && (

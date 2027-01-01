@@ -1,55 +1,33 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Columns, Ratio } from '@/components/charts';
+import { DownloadReport } from '@/components/downloads';
 import { Occupancy } from '@/components/occupancy';
-import { requireManager } from '@/lib/auth';
-import { dateParts, formatDay, formatShort } from '@/lib/event-options';
-import { isUuid, listCenters } from '@/lib/events';
-import { buckets, madridToday, periodRange, PERIODS, type Period, type Range } from '@/lib/period';
-import { listPastEvents, percent, showPercent, summarize, total } from '@/lib/stats';
+import { formatDay } from '@/lib/event-options';
+import { PERIODS } from '@/lib/period';
+import { loadStats, percent, showPercent, showRating, type StatsSearch } from '@/lib/report';
+import { formatRating } from '@/lib/reviews';
 
 export const metadata: Metadata = { title: 'Estadísticas' };
 
 const MAX_ROWS = 100;
-const noon = (day: string) => new Date(`${day}T12:00:00Z`);
-const bucketLabel = (key: string) => (key.length === 4 ? key : dateParts(noon(`${key}-15`)).month);
 
-export default async function StatsPage({ searchParams }: { searchParams: Promise<{ periodo?: string | string[]; centro?: string | string[] }> }) {
-  const organizer = await requireManager();
-  const { periodo, centro } = await searchParams;
-  const period: Period = typeof periodo === 'string' && Object.hasOwn(PERIODS, periodo) ? periodo as Period : '6m';
-  const centers = (await listCenters(organizer.id)).filter((c) => c.mine);
-  const centerId = centers.find((c) => isUuid(centro) && c.id === centro)?.id;
-  const all = await listPastEvents(organizer.id, centerId);
-
-  const { now, before } = periodRange(period, madridToday(), all.at(-1)?.day);
-  const inside = ({ from, to }: Range) => all.filter((e) => e.day >= from && e.day < to);
-  const events = inside(now);
-  const stats = summarize(events);
-  const previous = before && summarize(inside(before));
-  const byBucket = buckets(now).map((key) => ({ label: bucketLabel(key), value: total(events.filter((e) => e.day.startsWith(key)), (e) => e.attended) }));
-  const byYear = buckets(now)[0]?.length === 4;
-  const byCenter = centers.map((c) => ({ ...c, events: events.filter((e) => e.centerId === c.id) })).filter((c) => c.events.length);
-  const origins = new Map<string, number>();
-  for (const e of events) for (const [name, count] of Object.entries(e.origins)) origins.set(name, (origins.get(name) ?? 0) + count);
-  const lastDay = new Date(noon(now.to).getTime() - 864e5);
-
-  const kpis = [
-    ['Actividades', stats.events, previous?.events],
-    ['Inscripciones', stats.registrations, previous?.registrations],
-    ['Asistieron', stats.attended, previous?.attended],
-    ['Asistencia', showPercent(stats.attendance), previous && showPercent(previous.attendance)],
-    ['Ocupación', showPercent(stats.occupancy), previous && showPercent(previous.occupancy)],
-  ] as const;
+export default async function StatsPage({ searchParams }: { searchParams: Promise<StatsSearch> }) {
+  const s = await loadStats(await searchParams);
+  const { period, centers, center, events, stats, rated, kpis, byYear, byBucket, byCenter, origins } = s;
 
   return (
     <>
-      <div>
-        <h1>Estadísticas</h1>
-        <p className="subtitle">Actividades celebradas entre el {formatShort.format(noon(now.from))} y el {formatShort.format(lastDay)}.
-          {PERIODS[period].before && ` «Antes» son ${PERIODS[period].before}.`}</p>
+      <div className="heading">
+        <div>
+          <h1>Estadísticas</h1>
+          <p className="subtitle">Actividades celebradas entre el {s.from} y el {s.to}.
+            {PERIODS[period].before && ` «Antes» son ${PERIODS[period].before}.`}</p>
+        </div>
+        {events.length > 0 && <DownloadReport scope={`${PERIODS[period].label} · ${center?.name ?? (centers.length === 1 ? centers[0].name : 'Todos los centros')}`}
+          query={`periodo=${period}${center ? `&centro=${center.id}` : ''}`} />}
       </div>
-      <form className="filter" key={`${period}|${centerId}`}>
+      <form className="filter" key={`${period}|${center?.id}`}>
         <div className="field">
           <label htmlFor="periodo">Periodo</label>
           <select id="periodo" name="periodo" defaultValue={period}>
@@ -58,7 +36,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         </div>
         {centers.length > 1 && <div className="field">
           <label htmlFor="centro">Centro</label>
-          <select id="centro" name="centro" defaultValue={centerId ?? ''}>
+          <select id="centro" name="centro" defaultValue={center?.id ?? ''}>
             <option value="">Todos los centros</option>
             {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
@@ -67,7 +45,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
       </form>
       <dl className="kpis">
         {kpis.map(([label, value, old]) => (
-          <div key={label}><dt>{label}</dt><dd>{value}{old != null && <small>Antes: {old}</small>}</dd></div>
+          <div key={label}><dt>{label}</dt><dd>{value}{label === 'Valoración' && rated.count > 0 && <small>{rated.count} opiniones</small>}{old != null && <small>Antes: {old}</small>}</dd></div>
         ))}
       </dl>
       {events.length === 0 ? <p className="card">No se celebró ninguna actividad en este periodo.</p> : (
@@ -83,7 +61,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
               {stats.registrations === 0 ? <p className="muted">No hubo inscripciones.</p> : (
                 <>
                   <p className="muted">Centro de trabajo de las {stats.registrations} inscripciones</p>
-                  {[...origins].sort((a, b) => b[1] - a[1]).map(([name, count]) => <Ratio key={name} name={name} part={count} whole={stats.registrations} />)}
+                  {origins.map(([name, count]) => <Ratio key={name} name={name} part={count} whole={stats.registrations} />)}
                 </>
               )}
             </section>
@@ -94,21 +72,18 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
               <p className="muted">Según el centro que organiza la actividad</p>
               <table className="events">
                 <thead><tr><th scope="col">Centro</th><th scope="col" className="number">Actividades</th><th scope="col" className="number">Inscripciones</th>
-                  <th scope="col">Ocupación</th><th scope="col">Asistencia</th></tr></thead>
+                  <th scope="col">Ocupación</th><th scope="col">Asistencia</th><th scope="col" className="number">Valoración</th></tr></thead>
                 <tbody>
-                  {byCenter.map((c) => {
-                    const [regs, places] = [total(c.events, (e) => e.registrations), total(c.events, (e) => e.capacity)];
-                    const [yes, marked] = [total(c.events, (e) => e.attended), total(c.events, (e) => e.attended + e.absent)];
-                    return (
+                  {byCenter.map((c) => (
                       <tr key={c.id}>
                         <td>{c.name}</td>
-                        <td className="number"><span className="mobile-only">Actividades: </span>{c.events.length}</td>
-                        <td className="number"><span className="mobile-only">Inscripciones: </span>{regs}</td>
-                        <td><div className="bar-cell"><span className="mobile-only">Ocupación </span><b>{showPercent(percent(regs, places))}</b><Occupancy taken={regs} capacity={places} /></div></td>
-                        <td><div className="bar-cell plain"><span className="mobile-only">Asistencia </span><b>{showPercent(percent(yes, marked))}</b><Occupancy taken={yes} capacity={marked || 1} /></div></td>
+                        <td className="number"><span className="mobile-only">Actividades: </span>{c.events}</td>
+                        <td className="number"><span className="mobile-only">Inscripciones: </span>{c.registrations}</td>
+                        <td><div className="bar-cell"><span className="mobile-only">Ocupación </span><b>{showPercent(percent(c.registrations, c.capacity))}</b><Occupancy taken={c.registrations} capacity={c.capacity} /></div></td>
+                        <td><div className="bar-cell plain"><span className="mobile-only">Asistencia </span><b>{showPercent(percent(c.attended, c.marked))}</b><Occupancy taken={c.attended} capacity={c.marked || 1} /></div></td>
+                        <td className="number"><span className="mobile-only">Valoración: </span><b>{showRating(c.rated.value)}</b></td>
                       </tr>
-                    );
-                  })}
+                  ))}
                 </tbody>
               </table>
             </section>
@@ -118,7 +93,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
             <p className="legend"><span className="attended">Asistieron</span><span className="absent">Faltaron</span><span>Sin marcar</span></p>
             <table className="events">
               <thead><tr><th scope="col">Actividad</th><th scope="col">Fecha</th><th scope="col" className="number">Inscritos</th><th scope="col">Asistencia</th>
-                <th scope="col" className="number">Asistieron</th><th scope="col" className="number">%</th></tr></thead>
+                <th scope="col" className="number">Asistieron</th><th scope="col" className="number">%</th><th scope="col" className="number">Valoración</th></tr></thead>
               <tbody>
                 {events.slice(0, MAX_ROWS).map((e) => (
                   <tr key={e.id}>
@@ -132,6 +107,8 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
                     )}</td>
                     <td className="number"><span className="mobile-only">Asistieron: </span>{e.attended}</td>
                     <td className="number"><span className="mobile-only">Asistencia: </span><b>{showPercent(percent(e.attended, e.attended + e.absent))}</b></td>
+                    <td className="number"><span className="mobile-only">Valoración: </span>{e.points !== null ? <><b>{formatRating(e.points / e.reviews)}</b> ({e.reviews})</>
+                      : <span className="muted">{e.reviews ? 'Pocas opiniones' : '—'}</span>}</td>
                   </tr>
                 ))}
               </tbody>

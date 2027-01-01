@@ -3,12 +3,13 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Icon } from '@/components/icon';
 import { MailOff } from '@/components/mail-off';
-import { MailTextsManager, ReminderForm, RetryNotice } from '@/components/notices';
+import { AutomaticForm, MailTextsManager, RetryNotice } from '@/components/notices';
 import { requireManager, type Organizer } from '@/lib/auth';
 import { formatLong, formatRecent } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
 import { MAIL_LIMIT, mailMode } from '@/lib/mail';
 import { MAIL_KINDS, ORIGINAL, type EditableKind, type MailKind } from '@/lib/mail-templates';
+import { getReviewSettings } from '@/lib/reviews';
 import { getNoticeStatus, getReminderSettings, listMailTexts, listNoticeEvents, listNotices, listUpcomingReminders, type Notice } from '@/lib/notices';
 
 export const metadata: Metadata = { title: 'Avisos' };
@@ -103,16 +104,17 @@ async function Sent({ organizer, search }: { organizer: Organizer; search: Searc
 }
 
 async function Reminders({ organizer }: { organizer: Organizer }) {
-  const settings = await getReminderSettings(organizer.id);
+  const [settings, reviews] = await Promise.all([getReminderSettings(organizer.id), getReviewSettings(organizer.id)]);
+  const isAdmin = organizer.role === 'admin';
   return (
     <div className="data-settings">
       <section className="card stack">
         <div><h2>Recordatorio antes de la actividad</h2><p className="hint">Para todos los centros. Solo lo cambia la administración general.</p></div>
-        {organizer.role === 'admin' ? <ReminderForm {...settings} />
+        {isAdmin ? <AutomaticForm kind="reminder" {...settings} />
           : <p><b>{settings.enabled ? `Sale el día antes, a las ${settings.time}.` : 'Ahora están quitados.'}</b></p>}
       </section>
       <section className="card stack">
-        <h2>Cómo funciona</h2>
+        <h2>Cómo funciona el recordatorio</h2>
         <ul className="bullets">
           <li>Lo reciben quienes tienen plaza. La lista de espera, no.</li>
           <li>Lleva el día, la hora, el lugar, qué llevar y un botón para liberar la plaza.</li>
@@ -121,7 +123,24 @@ async function Reminders({ organizer }: { organizer: Organizer }) {
           <li>Si la cancelas, no sale.</li>
           <li>Si un correo no llega a salir antes de que empiece la actividad, ya no se envía.</li>
         </ul>
-        {organizer.role === 'admin' && <Link href="/panel/avisos?ver=textos&correo=reminder">Ver el correo</Link>}
+        {isAdmin && <Link href="/panel/avisos?ver=textos&correo=reminder">Ver el correo</Link>}
+      </section>
+      <section className="card stack">
+        <div><h2>Opinión después de la actividad</h2><p className="hint">Para todos los centros. Solo lo cambia la administración general.</p></div>
+        {isAdmin ? <AutomaticForm kind="review" {...reviews} />
+          : <p><b>{reviews.enabled ? `Se pide el día después, a las ${reviews.time}.` : 'Ahora no se pide.'}</b></p>}
+      </section>
+      <section className="card stack">
+        <h2>Cómo funciona la opinión</h2>
+        <ul className="bullets">
+          <li>La recibe solo quien está marcado como «Asistió». <b>Si no pasas lista, no se envía.</b></li>
+          <li>Un correo por persona y actividad. No se insiste.</li>
+          <li>Se puede responder durante dos semanas.</li>
+          <li>Si pasas lista más tarde también sale, mientras dure ese plazo.</li>
+          <li>La ves sin nombres, y solo cuando hay tres o más.</li>
+          <li>Cuenta para el límite gratuito de {MAIL_LIMIT} correos al día. Si se llena, sale al día siguiente.</li>
+        </ul>
+        {isAdmin && <Link href="/panel/avisos?ver=textos&correo=review">Ver el correo</Link>}
       </section>
     </div>
   );

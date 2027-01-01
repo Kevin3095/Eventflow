@@ -2,13 +2,18 @@
 // con DEMO_URL prueba la publicada. Capturas opcionales en SCREENSHOT_DIR.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import jsQR from 'jsqr';
 import { chromium } from 'playwright-core';
 import { serve } from './serve.mjs';
 
 const BASE = (process.env.DEMO_URL ?? 'http://localhost:4173/Eventflow').replace(/\/$/, '');
 const PADEL = '00000000-0000-4000-8000-000000000102';
 const YOGA = '00000000-0000-4000-8000-000000000103';
+const BASKET = '00000000-0000-4000-8000-000000000101';
+const SOON = '00000000-0000-4000-8000-000000000109';
+const DINNER = '00000000-0000-4000-8000-000000000201';
 let server, browser, page;
 const errors = [];
 
@@ -30,6 +35,18 @@ const enter = async (role, target = page) => {
   await target.getByRole('button', { name: role, exact: true }).click();
   await target.locator('.panel').waitFor();
 };
+
+/** Lee un QR de una captura con el mismo lector que usa la aplicación. */
+async function readQr(image) {
+  const { data, width, height } = await page.evaluate(async (base64) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${base64}`)).blob());
+    const canvas = Object.assign(document.createElement('canvas'), { width: bitmap.width, height: bitmap.height });
+    const context = canvas.getContext('2d');
+    context.drawImage(bitmap, 0, 0);
+    return { data: [...context.getImageData(0, 0, canvas.width, canvas.height).data], width: canvas.width, height: canvas.height };
+  }, image.toString('base64'));
+  return jsQR(Uint8ClampedArray.from(data), width, height);
+}
 
 before(async () => {
   if (!process.env.DEMO_URL) server = await serve(4173);
@@ -92,7 +109,8 @@ test('los correos se ven en la demo y sus enlaces abren', async () => {
 
 test('todas las pantallas del panel abren', async () => {
   const paths = ['', '/calendario', '/eventos', '/eventos/nuevo', '/participantes', '/estadisticas', '/avisos', '/avisos?ver=recordatorios', '/avisos?ver=textos',
-    '/centros', '/deportes', '/personas', '/actividad', '/privacidad', `/eventos/${YOGA}`, `/eventos/${YOGA}/inscritos`, `/eventos/${YOGA}/escribir`, `/eventos/${YOGA}/anunciar`];
+    '/centros', '/deportes', '/personas', '/actividad', '/privacidad', `/eventos/${YOGA}`, `/eventos/${YOGA}/inscritos`, `/eventos/${YOGA}/escribir`, `/eventos/${YOGA}/anunciar`,
+    `/eventos/${BASKET}/cartel`, `/eventos/${DINNER}/opiniones`, `/eventos/${SOON}/inscritos/escanear`];
   // Cada persona de prueba tiene su navegador y sus datos: se pueden mirar tres pantallas a la vez.
   await Promise.all([0, 1, 2].map(async (turn) => {
     const target = await open();
@@ -130,15 +148,51 @@ test('se crea y publica una actividad con foto, y sale en la web', async () => {
   await page.getByRole('heading', { level: 1, name: 'Partido de prueba' }).waitFor();
 });
 
-test('se pasa lista, se descarga la lista y el calendario', async () => {
+/** Descarga y comprueba que el archivo es lo que dice ser. */
+async function downloads(name, file, start) {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name }).click()]);
+  assert.match(download.suggestedFilename(), file);
+  const data = await readFile(await download.path());
+  assert.equal(data.subarray(0, start.length).toString('latin1'), start);
+  return data;
+}
+
+test('se descargan la lista, el informe, el cartel y el calendario', async () => {
   await page.goto(`${BASE}/panel/eventos/${YOGA}/inscritos`);
-  for (const [name, file] of [[/Descargar lista/, /\.csv$/]]) {
-    const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name }).click()]);
-    assert.match(download.suggestedFilename(), file);
+  for (const [name, file, start] of [[/^Excel/, /\.xlsx$/, 'PK'], [/^PDF/, /\.pdf$/, '%PDF-'], [/^CSV/, /\.csv$/, '\xef\xbb\xbf']]) {
+    await button('Descargar lista').click();
+    await downloads(name, file, start);
   }
+  await page.goto(`${BASE}/panel/estadisticas`);
+  await button('Descargar informe').click();
+  await downloads('Descargar', /\.pdf$/, '%PDF-');
+  await page.goto(`${BASE}/panel/eventos/${BASKET}/cartel`);
+  const poster = await downloads(/PDF/, /\.pdf$/, '%PDF-');
+  assert.ok(poster.includes('DCTDecode'), 'el cartel lleva la foto');
+  if (process.env.SCREENSHOT_DIR) await writeFile(join(process.env.SCREENSHOT_DIR, 'demo-cartel.pdf'), poster);
   await page.goto(`${BASE}/panel/calendario`);
   const [ics] = await Promise.all([page.waitForEvent('download'), page.getByRole('link', { name: /Descargar calendario/ }).click()]);
   assert.match(ics.suggestedFilename(), /\.ics$/);
+});
+
+test('el QR de una persona marca que ha venido, y las opiniones se ven', async () => {
+  await page.goto(`${BASE}/eventos/${SOON}`);
+  await page.locator('#inscripcion [name=fullName]').fill('Persona del QR');
+  await page.locator('#inscripcion [name=email]').fill('qr@example.com');
+  await page.locator('#inscripcion select').selectOption({ label: 'Alcobendas' });
+  await page.locator('#inscripcion form button:not([type=button])').click();
+  await page.getByRole('link', { name: 'Abrir mi página privada' }).click();
+  await page.waitForURL(/\/mi-inscripcion\//);
+  await page.getByRole('img', { name: /QR/ }).waitFor();
+  await shot('mi-qr');
+  const link = (await readQr(await page.getByRole('img', { name: /QR/ }).screenshot()))?.data;
+  assert.match(link, /\/Eventflow\/e\/[0-9a-f]{32}$/);
+  await page.goto(link);
+  await button('Marcar que ha venido').click();
+  await page.locator('.outcome.ok').getByText(/^Ha venido, /).waitFor();
+  await shot('entrada');
+  await page.goto(`${BASE}/panel/eventos/${DINNER}/opiniones`);
+  await page.getByText('La cena, de diez.').waitFor();
 });
 
 test('cada rol ve solo lo suyo y se puede salir', async () => {

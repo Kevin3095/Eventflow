@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { EventTabs } from '@/components/event-heading';
 import { RegistrationManager } from '@/components/registration-manager';
 import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
-import { ATTENDANCE, formatBrief, formatDate, formatMoment, formatRecent, formatWhen, type Person } from '@/lib/event-options';
+import { ATTENDANCE, formatBrief, formatDate, formatLong, formatMoment, formatRecent, formatTime, formatWhen, type Person } from '@/lib/event-options';
 import { sendsMail, writesMail } from '@/lib/mail';
 import { getEvent, isUuid, listAttendance, listCenters, listPromoted, listRegistrations, type Registration } from '@/lib/events';
 
@@ -24,12 +24,14 @@ export default async function RegistrationsPage({ params }: { params: Promise<{ 
     limited
       ? listAttendance(organizer.id, id).then((rows) => rows.map((p): Person => ({
         ...p, email: '', status: 'active', createdAt: '', cancelledAt: null, promotedAt: null, selfCancelled: false, others: [],
+        arrivedAt: p.arrivedAt && formatTime.format(p.arrivedAt),
       })))
-      : listRegistrations(organizer.id, id).then((rows) => rows.map(({ createdAt, cancelledAt, promotedAt, others, ...person }): Person => ({
+      : listRegistrations(organizer.id, id).then((rows) => rows.map(({ createdAt, cancelledAt, promotedAt, arrivedAt, others, ...person }): Person => ({
         ...person,
         createdAt: person.position ? formatBrief.format(createdAt) : formatDate.format(createdAt),
         promotedAt: promotedAt && formatDate.format(promotedAt),
         cancelledAt: cancelledAt && formatDate.format(cancelledAt),
+        arrivedAt: arrivedAt && formatTime.format(arrivedAt),
         others: others.map((o) => ({ id: o.id, name: o.name, state: otherState(o) })),
       }))),
     listCenters(organizer.id),
@@ -38,10 +40,8 @@ export default async function RegistrationsPage({ params }: { params: Promise<{ 
   const when = formatWhen(event.start, event.end);
 
   return (
-    <>
-      {limited ? <Link className="back" href="/panel/eventos">← Eventos</Link>
-        : <Link className="back" href={`/panel/eventos/${id}`}>← Volver al evento</Link>}
-      <RegistrationManager key={id} eventId={id} eventName={event.name} capacity={Number(event.capacity)}
+      <RegistrationManager key={id} eventId={id} eventName={event.name} when={`${formatLong(event.start)} · ${event.registrations} de ${event.capacity} plazas`}
+        tabs={!limited && <EventTabs id={id} current="inscritos" status={event.status} past={event.past} />} open={event.attendanceOpen} capacity={Number(event.capacity)}
         limited={limited} started={event.started} editable={event.status === 'published'}
         badge={<StatusBadge status={event.status} past={event.past} full={event.registrations >= Number(event.capacity)} />}
         centers={centers.filter((c) => c.active)}
@@ -55,6 +55,5 @@ export default async function RegistrationsPage({ params }: { params: Promise<{ 
               'Puedes verla en el enlace privado que guardaste al apuntarte. Si no puedes venir, libérala desde ahí para la siguiente persona.',
               'Si has perdido el enlace, responde a este correo y te doy otro.'].join('\n\n').replace(/\n/g, '\r\n'))}`,
         }))} />
-    </>
   );
 }

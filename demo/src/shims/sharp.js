@@ -15,17 +15,22 @@ class Photo {
   }
   autoOrient() { return this; }
   clone() { return Object.assign(new Photo(this.data), { decoded: this.decode() }); }
-  resize({ width }) { this.width = width; return this; }
+  resize({ width, height }) { Object.assign(this, { width, height }); return this; }
+  extract(area) { this.area = area; return this; }
   webp({ quality }) { this.quality = quality / 100; return this; }
+  jpeg({ quality }) { this.type = 'image/jpeg'; return this.webp({ quality }); }
   async toBuffer() {
     const image = await this.decode();
     const width = this.width ?? image.width;
-    const canvas = Object.assign(document.createElement('canvas'), { width, height: Math.round(image.height * width / image.width) });
+    const height = this.height ?? Math.round(image.height * width / image.width);
+    const area = this.area ?? { left: 0, top: 0, width, height };
+    const canvas = Object.assign(document.createElement('canvas'), { width: area.width, height: area.height });
     const context = canvas.getContext('2d');
     context.imageSmoothingQuality = 'high';
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    let blob = await blobOf(canvas, 'image/webp', this.quality);
-    if (blob?.type !== 'image/webp') blob = await blobOf(canvas, 'image/jpeg', this.quality); // Safari no escribe WebP.
+    context.drawImage(image, -area.left, -area.top, width, height);
+    const type = this.type ?? 'image/webp';
+    let blob = await blobOf(canvas, type, this.quality);
+    if (blob?.type !== type) blob = await blobOf(canvas, 'image/jpeg', this.quality); // Safari no escribe WebP.
     return Buffer.from(await blob.arrayBuffer());
   }
 }

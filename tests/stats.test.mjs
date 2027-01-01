@@ -135,11 +135,11 @@ test('Estadísticas solo cuenta lo celebrado y lo marcado', async () => {
   await page.waitForURL(/periodo=30d/);
   await page.getByText('Antes: 100 %').waitFor();
   assert.deepEqual(await kpis(), { Actividades: '2 Antes: 1', Inscripciones: '5 Antes: 1', Asistieron: '2 Antes: 1',
-    Asistencia: '67 % Antes: 100 %', Ocupación: '36 % Antes: 10 %' });
+    Asistencia: '67 % Antes: 100 %', Ocupación: '36 % Antes: 10 %', Valoración: '— Antes: —' });
   const rows = async (n) => (await page.locator('table').nth(n).locator('tbody tr').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
-  assert.deepEqual(await rows(0), ['Alcobendas 1 2 50 % —', 'San Sebastián de los Reyes 1 3 30 % 67 %']);
-  assert.match((await rows(1))[0], /^Carrera .* 3 de 10 2 67 %$/);
-  assert.match((await rows(1))[1], /^Yoga .* 2 de 4 0 —$/);
+  assert.deepEqual(await rows(0), ['Alcobendas 1 2 50 % — —', 'San Sebastián de los Reyes 1 3 30 % 67 % —']);
+  assert.match((await rows(1))[0], /^Carrera .* 3 de 10 2 67 % —$/);
+  assert.match((await rows(1))[1], /^Yoga .* 2 de 4 0 — —$/);
   assert.equal(await page.getByText('Suspendida').count(), 0);
   assert.deepEqual((await page.locator('.ratio p').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()),
     ['San Sebastián de los Reyes 60 % 3 de 5', 'Alcobendas 40 % 2 de 5']);
@@ -150,10 +150,10 @@ test('Estadísticas solo cuenta lo celebrado y lo marcado', async () => {
   await page.waitForURL(/centro=0/);
   await page.getByText('Antes: 0', { exact: true }).first().waitFor();
   assert.deepEqual(await kpis(), { Actividades: '1 Antes: 0', Inscripciones: '2 Antes: 0', Asistieron: '0 Antes: 0',
-    Asistencia: '— Antes: —', Ocupación: '50 % Antes: —' });
+    Asistencia: '— Antes: —', Ocupación: '50 % Antes: —', Valoración: '— Antes: —' });
 
   await page.goto(`${BASE}/panel/estadisticas?periodo=todo`);
-  assert.deepEqual(await kpis(), { Actividades: '3', Inscripciones: '6', Asistieron: '3', Asistencia: '75 %', Ocupación: '25 %' });
+  assert.deepEqual(await kpis(), { Actividades: '3', Inscripciones: '6', Asistieron: '3', Asistencia: '75 %', Ocupación: '25 %', Valoración: '—' });
   for (const query of ['periodo=constructor', 'periodo=x&periodo=y', "centro='", 'centro=a&centro=b']) {
     assert.equal((await page.goto(`${BASE}/panel/estadisticas?${query}`)).status(), 200, query);
   }

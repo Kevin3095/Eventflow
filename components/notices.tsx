@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
-import { retryNotice, saveReminders, saveText, type NoticeState } from '@/app/panel/avisos/actions';
+import { retryNotice, saveReminders, saveReviews, saveText, type NoticeState } from '@/app/panel/avisos/actions';
 import { MailPreview } from '@/components/mail-preview';
 import { INSERTS, MAIL_KINDS, ORIGINAL, type EditableKind, type MailText } from '@/lib/mail-templates';
 import type { MailTexts, ReminderSettings } from '@/lib/notices';
@@ -28,7 +28,14 @@ export function RetryNotice({ id, to }: { id: number; to: string }) {
   );
 }
 
-export function ReminderForm({ enabled, time }: ReminderSettings) {
+const AUTOMATIC = {
+  reminder: { save: saveReminders, check: 'Enviar recordatorios', when: 'El día antes, a las' },
+  review: { save: saveReviews, check: 'Pedir opinión', when: 'El día después, a las' },
+};
+/** Un correo que sale solo: si se envía y a qué hora. */
+export function AutomaticForm({ kind, enabled, time }: ReminderSettings & { kind: keyof typeof AUTOMATIC }) {
+  const { save, check, when } = AUTOMATIC[kind];
+  const id = `${kind}-time`;
   const [on, setOn] = useState(enabled);
   const [state, setState] = useState<NoticeState>({});
   const [pending, startTransition] = useTransition();
@@ -36,13 +43,13 @@ export function ReminderForm({ enabled, time }: ReminderSettings) {
     <form className="stack" onSubmit={(e) => {
       e.preventDefault();
       const chosen = new FormData(e.currentTarget).get('time');
-      startTransition(async () => setState(await saveReminders(on, String(chosen ?? time))));
+      startTransition(async () => setState(await save(on, String(chosen ?? time))));
     }}>
       <label className="check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />
-        <span><b>Enviar recordatorios</b><small>Se puede quitar en una actividad concreta, al crearla o editarla.</small></span></label>
+        <span><b>{check}</b><small>Se puede quitar en una actividad concreta, al crearla o editarla.</small></span></label>
       <div className="field short">
-        <label htmlFor="time">El día antes, a las</label>
-        <input id="time" name="time" type="time" required defaultValue={time} disabled={!on} />
+        <label htmlFor={id}>{when}</label>
+        <input id={id} name="time" type="time" required defaultValue={time} disabled={!on} />
       </div>
       <Result state={state} pending={pending} />
       <button className="button" disabled={pending}>Guardar</button>
@@ -58,6 +65,7 @@ const WHO: Record<EditableKind, string> = {
   changed: 'Lo recibe quien tiene plaza o está en espera si cambia la fecha, la hora o el lugar. El asunto y el título dicen solos qué ha cambiado.',
   reminder: 'Lo recibe quien tiene plaza, el día antes.',
   cancelled: 'Lo recibe quien tiene plaza o está en espera si se cancela la actividad.',
+  review: 'Lo recibe quien está marcado como «Asistió», el día después.',
 };
 const SAMPLES: Partial<Record<EditableKind, object>> = {
   waiting: { place: 3 },

@@ -102,7 +102,7 @@ step('sin avisos todavía: la pantalla lo dice y enseña los próximos recordato
 step('la administración cambia la hora del recordatorio y se ve al editar cada actividad', async () => {
   await link('Cambiar la hora').click();
   await page.getByLabel('El día antes, a las').fill('09:30');
-  await button('Guardar').click();
+  await page.locator('.card', { hasText: 'Recordatorio antes de la actividad' }).getByRole('button', { name: 'Guardar' }).click();
   await see('Recordatorios guardados.');
   await app.shot('avisos-recordatorios');
   await page.goto(`${BASE}/panel/eventos/${ids.yoga}`);
@@ -144,7 +144,7 @@ step('un texto se cambia, se ve cómo queda, se usa y se puede volver al origina
   await join(soon, 'siete', 'waiting');
   await query('delete from private.emails');
   await page.goto(`${BASE}/panel/avisos?ver=recordatorios`);
-  await button('Guardar').click(); // Guarda la hora 00:00 y pone en marcha el envío.
+  await page.locator('.card', { hasText: 'Recordatorio antes de la actividad' }).getByRole('button', { name: 'Guardar' }).click(); // Guarda la hora 00:00 y pone en marcha el envío.
   await see('Recordatorios guardados.');
   const [mail] = await received(1);
   assert.deepEqual([mail.to[0].email, mail.subject], ['seis@example.com', 'Mañana te esperamos, Persona seis']);
@@ -286,7 +286,7 @@ step('un correo que falla se ve con su dirección y se puede reintentar', async 
   await query("insert into private.emails (kind, registration_id, attempts) select 'confirmed', id, 2 from public.registrations where email = 'cinco@example.com'");
   await query("insert into private.emails (kind, registration_id) select 'confirmed', id from public.registrations where email = 'uno@example.com'");
   await page.goto(`${BASE}/panel/avisos?ver=recordatorios`);
-  await button('Guardar').click(); // Pone en marcha el envío.
+  await page.locator('.card', { hasText: 'Recordatorio antes de la actividad' }).getByRole('button', { name: 'Guardar' }).click(); // Pone en marcha el envío.
   for (let i = 0; !(await query("select 1 from private.emails m join public.registrations r on r.id = m.registration_id where r.email = 'cinco@example.com' and m.attempts = 3 and m.next_attempt_at <= now()")).length; i++) {
     assert.ok(i < 100, 'el tercer intento no ha terminado');
     await new Promise((r) => setTimeout(r, 100));

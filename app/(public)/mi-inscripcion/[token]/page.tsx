@@ -4,14 +4,16 @@ import type { ReactNode } from 'react';
 import { EventCard } from '@/components/event-card';
 import { EventLinks } from '@/components/event-links';
 import { EventPhoto } from '@/components/event-photo';
+import { Qr } from '@/components/qr';
 import { PrivateLink } from '@/components/private-link';
 import { Place, Tick, Waiting } from '@/components/registration-form';
 import { Release, StatusTitle } from '@/components/release';
 import { eventLinks } from '@/lib/event-links';
-import { formatMoment, formatWhen } from '@/lib/event-options';
+import { formatDay, formatMoment, formatWhen } from '@/lib/event-options';
 import { sendsMail } from '@/lib/mail';
-import { getOwnRegistration, ownPath, ownUrl, type OwnRegistration } from '@/lib/own-registration';
+import { getOwnRegistration, ownPath, ownUrl, reviewPath, type OwnRegistration } from '@/lib/own-registration';
 import { canWait, getPublicEvent, listPublicEvents, type PublicEvent } from '@/lib/public-events';
+import { entryUrl } from '@/lib/qr';
 import { siteUrl } from '@/lib/site';
 
 // El enlace es secreto: ni buscadores ni otras webs deben conocerlo. El título no lleva datos personales
@@ -141,6 +143,21 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
           </div>
         </article>
         <div className="own-aside">
+          {own.entryCode && (
+            <section className="own-box own-qr">
+              <Qr text={entryUrl(site, own.entryCode)} label="Código QR de tu plaza" />
+              <h2>Enséñalo al llegar</h2>
+              <p>{own.fullName}</p>
+              <p className="muted">¿Sin batería o sin internet? Di tu nombre y te buscan en la lista. También puedes hacer una captura del QR.</p>
+            </section>
+          )}
+          {own.canReview && (
+            <section className="own-box">
+              <h2>{own.rating ? 'Gracias por tu opinión' : '¿Qué te ha parecido?'}</h2>
+              <p>{own.rating ? 'Puedes verla o cambiarla' : 'Cuéntanoslo en menos de un minuto. Tienes'} hasta el {formatDay.format(new Date(own.reviewUntil.getTime() - 1))}.</p>
+              <Link className="button" href={reviewPath(token)}>{own.rating ? 'Ver mi opinión' : 'Dar mi opinión'}</Link>
+            </section>
+          )}
           {waiting && upcoming && (
             <section className="own-box">
               {deadline ? <Waiting ahead={own.ahead} until={formatMoment(event.registrationDeadline)} mail={mail} />

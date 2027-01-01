@@ -6,7 +6,7 @@ import { getPool } from './db';
 import { isEmail } from './event-options';
 import { renderMail, type MailData } from './mail-templates';
 import { getNoticeStatus } from './notices';
-import { ownUrl } from './own-registration';
+import { ownUrl, reviewUrl } from './own-registration';
 import { publishedUrl } from './site';
 import { digest, newToken } from './token';
 
@@ -57,7 +57,8 @@ async function send(m: Pending) {
     link = `${site}/entrar/${token}`;
   } else if (m.kind !== 'released' && m.kind !== 'cancelled') {
     await getPool().query('select private.add_email_link($1, $2)', [m.id, digest(token)]);
-    link = m.kind === 'new' || m.kind === 'places' || m.kind === 'subscribe' ? `${site}/avisos/${token}` : ownUrl(site, token);
+    link = m.kind === 'new' || m.kind === 'places' || m.kind === 'subscribe' ? `${site}/avisos/${token}`
+      : m.kind === 'review' ? reviewUrl(site, token) : ownUrl(site, token);
   }
   await deliver({
     ...renderMail(m, site, link), to: m.recipient, name: m.fullName, replyTo: m.contact && isEmail(m.contact) ? m.contact : undefined,
@@ -68,7 +69,7 @@ async function send(m: Pending) {
 const store = globalThis as unknown as { eventflowMail?: Promise<void> };
 
 async function work() {
-  await getPool().query('select private.queue_reminders()');
+  await getPool().query('select private.queue_reminders(), private.queue_reviews()');
   for (;;) {
     const { rows } = await getPool().query<Pending>(
       `select id, kind, recipient, full_name as "fullName", event_id as "eventId", event_name as "eventName", starts_at as "startsAt", ends_at as "endsAt",

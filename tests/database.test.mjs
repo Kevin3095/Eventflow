@@ -305,7 +305,7 @@ test('quien colabora pasa lista sin ver correos ni cambiar nada más', async () 
   assert.deepEqual([await sees(q, id), await sees(q, draft), await sees(q, foreign)], [true, false, false]);
   assert.equal((await q('select * from public.registrations')).rowCount, 0);
   const { rows } = await q('select * from public.get_attendance_list($1)', [id]);
-  assert.deepEqual(Object.keys(rows[0]).sort(), ['attendance', 'center_id', 'center_name', 'full_name', 'id']);
+  assert.deepEqual(Object.keys(rows[0]).sort(), ['arrived_at', 'attendance', 'center_id', 'center_name', 'full_name', 'id']);
   await assert.rejects(q('select * from public.get_attendance_list($1)', [draft]), /NOT_AUTHORIZED/);
   await assert.rejects(q('select * from public.get_attendance_list($1)', [foreign]), /NOT_AUTHORIZED/);
   assert.equal((await q(`update public.events set name = 'X'`)).rowCount, 0);
@@ -822,14 +822,14 @@ test('el usuario de la aplicación no puede leer correos, copias ni inscripcione
   const app = new pg.Client({ connectionString: server.appUrl });
   await app.connect();
   try {
-    for (const table of ['private.emails', 'private.backups', 'private.registration_links', 'public.registrations', 'public.organizers']) {
+    for (const table of ['private.reviews', 'private.emails', 'private.backups', 'private.registration_links', 'public.registrations', 'public.organizers']) {
       await assert.rejects(app.query(`select * from ${table}`), /permission denied/, table);
     }
     await assert.rejects(app.query('create table public.intrusa ()'), /permission denied/);
   } finally {
     await app.end();
   }
-  for (const table of ['accounts.users', 'accounts.credentials', 'accounts.sessions', 'private.emails']) {
+  for (const table of ['accounts.users', 'accounts.credentials', 'accounts.sessions', 'private.emails', 'private.reviews']) {
     await assert.rejects(anon(`select * from ${table}`), /permission denied/, table);
     await assert.rejects(organizer(`select * from ${table}`), /permission denied/, table);
   }
@@ -1123,4 +1123,182 @@ test('se escribe a quien tiene plaza o a quien espera, y solo quien gestiona la 
     await assert.rejects(organizer(`select * from private.${table}`), /permission denied/);
     await assert.rejects(pool.query(`set role eventflow_app; select * from private.${table}`).finally(() => pool.query('reset role')), /permission denied/);
   }
+});
+
+const codeOf = async (event, who) => (await pool.query('select entry_code from public.registrations where event_id = $1 and email = $2', [event, `${who}@example.com`])).rows[0].entry_code;
+const moveEvent = (id, start, end) => pool.query(`update public.events set registration_deadline = now() + $2::interval - interval '1 hour',
+  starts_at = now() + $2::interval, ends_at = now() + $3::interval where id = $1`, [id, start, end]);
+
+test('QR: desde una hora antes marca a quien tiene plaza, una sola vez, y explica todo lo demás', async () => {
+  const [id, other] = [await createEvent({ capacity: 2 }), await createEvent()];
+  for (const [who, wait] of [['qr1', false], ['qr2', false], ['qr3', true]]) await joinEvent(id, who, wait);
+  await joinEvent(other, 'qr4', false);
+  const scan = async (q, event, code) => (await q('select * from public.check_in($1, $2)', [event, code])).rows[0];
+  const code = await codeOf(id, 'qr1');
+  await assert.rejects(scan(organizer, id, code), /EVENT_NOT_STARTED/);
+  await moveEvent(id, '50 minutes', '2 hours');
+
+  const first = await scan(organizer, id, code);
+  assert.deepEqual([first.result, first.name, first.attended, first.people], ['ok', 'Persona qr1', 1, 2]);
+  assert.ok(first.arrivedAt);
+  // Dos móviles a la vez, o el mismo QR otra vez: se conserva la primera hora.
+  const again = await Promise.all(Array.from({ length: 5 }, () => scan(organizer, id, code)));
+  for (const r of again) assert.deepEqual([r.result, r.arrivedAt, r.attended], ['already', first.arrivedAt, 1]);
+  const waiting = await scan(organizer, id, await codeOf(id, 'qr3'));
+  assert.deepEqual([waiting.result, waiting.name, waiting.attended], ['waiting', 'Persona qr3', 1]);
+  const elsewhere = await scan(organizer, id, await codeOf(other, 'qr4'));
+  assert.deepEqual([elsewhere.result, elsewhere.otherEvent, elsewhere.name, elsewhere.id], ['other', 'Prueba', null, null]);
+  for (const bad of ['', 'x', '0'.repeat(32), null]) assert.equal((await scan(organizer, id, bad)).result, 'unknown');
+
+  // Deshacer, o corregir a «No asistió», quita la hora. Marcar a mano no la pone.
+  const mark = (value) => organizer('select public.set_attendance($1, $2)', [first.id, value]);
+  const row = async () => (await organizer('select attendance, arrived_at from public.get_attendance_list($1) where id = $2', [id, first.id])).rows[0];
+  for (const value of ['pending', 'attended', 'absent']) {
+    await mark(value);
+    assert.deepEqual(await row(), { attendance: value, arrived_at: null });
+  }
+  // Quien estaba marcado como ausente y llega tarde.
+  assert.equal((await scan(organizer, id, code)).result, 'ok');
+
+  const gone = (await pool.query("select id from public.registrations where event_id = $1 and email = 'qr2@example.com'", [id])).rows[0].id;
+  const goneCode = await codeOf(id, 'qr2');
+  await organizer('select public.cancel_registration($1)', [gone]);
+  assert.equal((await scan(organizer, id, goneCode)).result, 'cancelled');
+});
+
+test('QR: cada rol pasa lista solo donde puede, y el código no abre nada más', async () => {
+  const [helper, manager] = [await person('collaborator', [CENTER]), await person('manager', [CENTER2])];
+  const id = await createEvent();
+  await joinEvent(id, 'rol1', false);
+  const code = await codeOf(id, 'rol1');
+  const entry = async (q) => (await q('select * from public.get_entry($1)', [code])).rows[0];
+  assert.deepEqual([(await entry(helper.q)).fullName, (await entry(helper.q)).open], ['Persona rol1', false]);
+  assert.ok(!('email' in await entry(helper.q)));
+  assert.equal(await entry(manager.q), undefined);
+  await moveEvent(id, '10 minutes', '1 hour');
+  await assert.rejects(manager.q('select * from public.check_in($1, $2)', [id, code]), /NOT_AUTHORIZED/);
+  // Desde su propia actividad no llega a saber de quién es un QR ajeno.
+  const mine = await newEvent(manager.q, CENTER2);
+  await moveEvent(mine, '10 minutes', '1 hour');
+  const foreign = (await manager.q('select * from public.check_in($1, $2)', [mine, code])).rows[0];
+  assert.deepEqual([foreign.result, foreign.name, foreign.otherEvent], ['other', null, null]);
+  assert.equal((await helper.q('select result from public.check_in($1, $2)', [id, code])).rows[0].result, 'ok');
+  for (const sql of ['select * from public.get_entry($1)', "select * from public.check_in(gen_random_uuid(), $1)"]) await assert.rejects(anon(sql, [code]), /permission denied/);
+  // No sirve como enlace privado.
+  assert.equal((await service('select * from public.get_own_registration($1)', [code])).rowCount, 0);
+  await organizer("update public.events set status = 'cancelled' where id = $1", [id]);
+  await assert.rejects(organizer('select * from public.check_in($1, $2)', [id, code]), /EVENT_CANCELLED/);
+});
+
+test('marcar de una vez a quien no ha venido: solo tras empezar y solo si son las que se dijo', async () => {
+  const id = await createEvent();
+  for (const who of ['resto1', 'resto2', 'resto3']) await joinEvent(id, who, false);
+  await moveEvent(id, '30 minutes', '1 hour');
+  await organizer('select * from public.check_in($1, $2)', [id, await codeOf(id, 'resto1')]);
+  const rest = (n) => organizer('select public.mark_rest_absent($1, $2)', [id, n]);
+  await assert.rejects(rest(2), /EVENT_NOT_STARTED/);
+  await moveEvent(id, '-30 minutes', '1 hour');
+  await assert.rejects(rest(3), /AUDIENCE_CHANGED/);
+  const count = async () => (await organizer('select attended, absent, pending from public.event_stats where event_id = $1', [id])).rows[0];
+  assert.deepEqual(Object.values(await count()).map(Number), [1, 0, 2]);
+  await rest(2);
+  assert.deepEqual(Object.values(await count()).map(Number), [1, 2, 0]);
+  const { q } = await person('manager', [CENTER2]);
+  await assert.rejects(q('select public.mark_rest_absent($1, 0)', [id]), /NOT_AUTHORIZED/);
+});
+
+/** Una actividad que terminó ayer, con las personas indicadas marcadas como asistentes. */
+async function pastVisit(names, attended = names) {
+  const id = await createEvent();
+  const hashes = {};
+  for (const who of names) {
+    hashes[who] = randomUUID().replaceAll('-', '').repeat(2);
+    await asService('select public.register_for_event($1,$2,$3,$4,$5,false)', [id, `Persona ${who}`, `${who}@example.com`, CENTER, hashes[who]]);
+  }
+  await moveEvent(id, '-50 hours', '-49 hours');
+  for (const who of attended) await pool.query("update public.registrations set attendance = 'attended' where event_id = $1 and email = $2", [id, `${who}@example.com`]);
+  return { id, hashes };
+}
+const say = (hash, rating, comment = '') => asService('select public.save_own_review($1, $2, $3)', [hash, rating, comment]);
+const visit = async (hash) => (await asService('select * from public.get_own_visit($1)', [hash])).rows[0];
+
+test('opiniones: solo quien vino, dentro del plazo, y sin nombres ni antes de tres', async () => {
+  const { id, hashes: h } = await pastVisit(['op1', 'op2', 'op3', 'op4'], ['op1', 'op2', 'op3']);
+  assert.deepEqual([(await visit(h.op1)).canReview, (await visit(h.op1)).entryCode, (await visit(h.op4)).canReview], [true, null, false]);
+  await assert.rejects(say(h.op4, 5), /REVIEW_CLOSED/);
+  await assert.rejects(say('f'.repeat(64), 5), /REGISTRATION_NOT_FOUND/);
+  for (const [n, text] of [[0, ''], [6, ''], [null, ''], [3, 'x'.repeat(501)]]) await assert.rejects(say(h.op1, n, text), /INVALID_DATA/);
+  await say(h.op1, 2, ' Regular ');
+  await say(h.op1, 4, 'Bien'); // Cambiarla no suma otra.
+  await say(h.op2, 5);
+  const seen = async (q = organizer) => (await q('select * from public.get_event_reviews($1)', [id])).rows[0];
+  assert.deepEqual([(await seen()).total, (await seen()).attended, (await seen()).counts, (await seen()).comments], [2, 3, null, null]);
+  const totals = async (q = organizer) => (await q('select total, points from public.get_review_totals() where "eventId" = $1', [id])).rows[0];
+  assert.deepEqual(await totals(), { total: 2, points: null });
+  await say(h.op3, 5, 'Genial');
+  const { counts, comments } = await seen();
+  assert.deepEqual(counts, [0, 0, 0, 1, 2]);
+  assert.deepEqual(comments.map((c) => [c.rating, c.comment]), [[5, 'Genial'], [4, 'Bien']]);
+  assert.deepEqual(Object.keys(comments[0]).sort(), ['comment', 'id', 'rating']);
+  assert.deepEqual(await totals(), { total: 3, points: 14 });
+  assert.equal((await pool.query('select 1 from public.registrations where id = any($1)', [comments.map((c) => c.id)])).rowCount, 0);
+
+  const [helper, outside] = [await person('collaborator', [CENTER]), await person('manager', [CENTER2])];
+  for (const { q } of [helper, outside]) {
+    await assert.rejects(seen(q), /NOT_AUTHORIZED/);
+    await assert.rejects(q('select public.remove_review_comment($1, $2)', [id, comments[0].id]), /NOT_AUTHORIZED/);
+  }
+  await assert.rejects(totals(helper.q), /NOT_AUTHORIZED/);
+  assert.equal(await totals(outside.q), undefined);
+
+  // Borrar el comentario conserva la nota, y no vuelve aunque la persona cambie su opinión.
+  await organizer('select public.remove_review_comment($1, $2)', [id, comments[0].id]);
+  await assert.rejects(organizer('select public.remove_review_comment($1, $2)', [id, comments[0].id]), /COMMENT_NOT_FOUND/);
+  await say(h.op3, 4, 'Otra vez');
+  assert.deepEqual([(await seen()).counts, (await seen()).comments.map((c) => c.comment)], [[0, 0, 0, 2, 1], ['Bien']]);
+  assert.equal((await visit(h.op3)).commentRemoved, true);
+
+  // Al corregir la lista deja de contar; al vencer el plazo ya no se cambia.
+  await pool.query("update public.registrations set attendance = 'absent' where event_id = $1 and email = 'op2@example.com'", [id]);
+  assert.equal((await seen()).total, 2);
+  await moveEvent(id, '-20 days', '-19 days');
+  await assert.rejects(say(h.op1, 1), /REVIEW_CLOSED/);
+  assert.equal((await visit(h.op1)).rating, 4);
+
+  // Si la persona pide que se borren sus datos, su opinión también se borra.
+  await organizer('select public.erase_person($1)', ['op1@example.com']);
+  assert.equal((await seen()).total, 1);
+});
+
+test('correo de opinión: uno por persona que vino, nunca por lo anterior a activarlo', async () => {
+  await pool.query('delete from private.emails');
+  await pool.query("update public.organizations set reviews_since = now() - interval '5 days'");
+  const { id, hashes } = await pastVisit(['pide1', 'pide2', 'pide3'], ['pide1', 'pide2']);
+  await pool.query('delete from private.emails');
+  const queue = async () => { await pool.query('select private.queue_reviews()'); return mails(id); };
+  assert.deepEqual(await queue(), ['review pide1', 'review pide2']);
+  assert.equal((await queue()).length, 2); // No se repite.
+  const claim = async () => (await pool.query('select * from private.claim_emails(300)')).rows.filter((m) => m.event_id === id);
+  assert.equal((await claim()).length, 0); // Se pasó lista tarde: diez minutos para corregir un error.
+  await pool.query('update private.emails set next_attempt_at = now()');
+  await say(hashes.pide2, 5); // Ya ha opinado: no hace falta pedírselo.
+  assert.deepEqual((await claim()).map((m) => [m.kind, m.recipient]), [['review', 'pide1@example.com']]);
+  // Desmarcar a alguien antes de que salga lo retira.
+  await pool.query("update public.registrations set attendance = 'absent' where event_id = $1", [id]);
+  await claim();
+  assert.deepEqual(await mails(id), []);
+
+  const save = (on) => organizer('select public.save_review_settings($1, $2)', [on, '09:30']);
+  const { q } = await person('manager', [CENTER]);
+  await assert.rejects(q('select public.save_review_settings(true, $1)', ['09:30']), /NOT_AUTHORIZED/);
+  await pool.query("update public.registrations set attendance = 'attended' where event_id = $1", [id]);
+  await save(false);
+  assert.deepEqual(await queue(), []);
+  assert.equal((await visit(hashes.pide1)).canReview, false);
+  await save(true); // Al volver a activarlo no se escribe por lo ya pasado.
+  assert.deepEqual(await queue(), []);
+  assert.deepEqual((await q('select * from public.get_review_settings()')).rows, [{ enabled: true, time: '09:30' }]);
+  await pool.query("update public.organizations set reviews_since = now() - interval '5 days'");
+  await pool.query('update public.events set ask_review = false where id = $1', [id]);
+  assert.deepEqual(await queue(), []);
 });

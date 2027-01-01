@@ -258,7 +258,8 @@ test('se corrigen los datos y se cancela la plaza con confirmación', async () =
 
 test('la lista se descarga en CSV, solo con sesión y sin fórmulas activas', async () => {
   const download = page.waitForEvent('download');
-  await page.getByRole('link', { name: 'Descargar lista (CSV)' }).click();
+  await button('Descargar lista').click();
+  await page.getByRole('link', { name: /^CSV/ }).click();
   const file = await download;
   assert.equal(file.suggestedFilename(), 'inscritos-torneo-de-badminton.csv');
   const text = await readFile(await file.path(), 'utf8');
@@ -280,7 +281,7 @@ test('antes de empezar no se puede marcar la asistencia', async () => {
   assert.equal(await button('Añadir persona').count(), 0);
   assert.equal(await button('Asistió').count(), 0);
   await row('p1@example.com').getByRole('button', { name: 'Ficha' }).click();
-  await see('Se marca cuando empiece la actividad.');
+  await see('Se marca desde una hora antes de empezar.');
 });
 
 test('en el móvil se empieza por quien falta por marcar', async () => {

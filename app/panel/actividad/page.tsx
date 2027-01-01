@@ -32,6 +32,8 @@ const ACTIONS: Record<string, (target: string | null) => string> = {
   message_sent: (n) => `Escribió a ${n === '1' ? '1 persona' : `${n} personas`}`,
   event_announced: (n) => `Anunció la actividad a ${n === '1' ? '1 persona' : `${n} personas`}`,
   reminders_saved: () => 'Cambió los recordatorios',
+  reviews_saved: () => 'Cambió la petición de opiniones',
+  comment_removed: () => 'Borró un comentario',
   mail_text_saved: () => 'Cambió el texto de un correo',
   list_downloaded: () => 'Descargó la lista de inscritos',
   access_granted: (who) => `Dio acceso a ${who}`,
