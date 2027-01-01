@@ -25,7 +25,7 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 | 9 | Calendario del panel: mes, semana, día y agenda, filtros, crear y mover eventos, avisos de coincidencia, correo a los apuntados si cambia la actividad y descarga. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | Segunda fase | Alta | COMPLETADO (27/12/2026) |
 | 10 | Avisos: recordatorios, correo al cancelar, mensajes a los apuntados, textos propios, historial y anuncio de actividades a quien pida avisos. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | Segunda fase | Media | COMPLETADO (28/12/2026) |
 | 11 | QR de asistencia, cartel con QR, opiniones e informes y listas en PDF y Excel. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), aprobada | Segunda fase | Media | COMPLETADO (01/01/2027) |
-| 12 | Instalaciones, eventos recurrentes, cuenta de participante | Avanzada | Alta | PENDIENTE |
+| 12 | Instalaciones, actividades que se repiten y cuenta opcional de participante. [Propuesta visual](https://claude.ai/artifact/GVtdmoQKr2mA3wFM8B1JXP), pendiente de aprobación (01/01/2027) | Avanzada | Alta | EN PLANIFICACIÓN |
 | 13 | IA, pagos, API, webhooks, marca por organización, marketing | Premium | Alta | PENDIENTE |
 
 Orden acordado el 27/12/2026: 9, 10, 11, 12 y 13; al final, lo que queda del 8.
