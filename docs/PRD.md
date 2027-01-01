@@ -106,7 +106,7 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - Duplicar crea un borrador sin inscritos; las demás fechas se mueven lo mismo que el inicio.
 - El fin es posterior al inicio. La inscripción no se cierra después del inicio y se abre antes de cerrarse.
 - Antes de la apertura el evento es visible, pero solo se puede añadir a personas desde el panel.
-- La lista de deportes es común a todos los centros y la gestiona la administración general. Un deporte desactivado no se puede elegir, pero los eventos que lo usan lo conservan.
+- La lista de deportes es común a todos los centros y la gestiona la administración general. Un deporte desactivado no se puede elegir, pero los eventos que lo usan lo conservan. Cada uno tiene icono y color de un catálogo, tipo de instalación y, si se quiere, descripción y foto.
 - Puede hacer todo esto con un evento quien puede editarlo.
 - La capacidad es un entero mayor que 0 y no puede reducirse por debajo de las inscripciones activas.
 - Un evento es pasado al superar su hora de fin. Las horas se muestran en Europe/Madrid.
@@ -158,6 +158,9 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - «Otro lugar…» permite escribir una dirección.
 - Poner más plazas de las que caben solo avisa.
 - Cerrar o reservar un rato nunca cancela ni mueve actividades: dice cuáles quedan dentro. El motivo solo lo ve quien organiza.
+- Puede tener deporte principal, descripción, hasta seis fotos, horario habitual por día y un sitio en la foto del complejo, con lo que enfocará la cámara al visitarla. Nada de eso es obligatorio.
+- El horario solo informa: una actividad fuera de él avisa, pero se puede crear.
+- La foto del complejo es una recreación, común a todos los centros. Las instalaciones y sus fotos aún no se ven en la web pública.
 - Una instalación con actividades se desactiva; solo se elimina si no se ha usado.
 
 ### Actividades que se repiten
@@ -233,6 +236,7 @@ No cuentan los borradores, los eventos cancelados ni las inscripciones cancelada
 | `sports` | Deportes de cada organización |
 | `photos` | Medidas y autoría de cada foto. Los archivos se guardan aparte |
 | `places`, `place_blocks` | Instalaciones de cada centro y los ratos en que están cerradas o reservadas |
+| `place_hours`, `place_photos` | Horario habitual y fotos de cada instalación |
 | `series` | Regla de las actividades que se repiten; cada fecha es un evento |
 | `private.participants` | Cuentas opcionales de participantes, con la huella de sus enlaces y sesiones |
 | `registrations` | Inscripciones y asistencia; cada una pertenece a un evento y a un centro de trabajo |

@@ -322,3 +322,63 @@ test('borrar a una persona borra su cuenta, y las cuentas sin usar caducan', asy
   await as('eventflow_app', null, (c) => c.query('select private.purge_old_data()'));
   assert.deepEqual(await left(), []);
 });
+
+const details = (who, id, { sport = null, text = '', at: p = [null, null, null, null, null], hours = [], photos = [] } = {}) => by(who,
+  'select public.save_place_details($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)', [id, sport, text, ...p, JSON.stringify(hours), JSON.stringify(photos)]);
+const photoOf = async (who) => (await by(who, 'insert into public.photos (id, width, height) values ($1, 800, 600) returning id', [randomUUID()]))[0].id;
+
+test('los deportes de antes tienen icono y color, y Vóley playa se añade sin tocar Voleibol', async () => {
+  const sports = await root('select name, icon, color, active from public.sports');
+  assert.equal(sports.length, 8);
+  assert.ok(sports.every((s) => s.icon !== 'trofeo' && s.color !== '#9fb4c8' && s.active));
+  assert.equal(sports.filter((s) => s.icon === 'voleibol').length, 2);
+});
+
+test('una instalación guarda deporte, horario, fotos y sitio, y solo los cambia quien gestiona su centro', async () => {
+  const id = await place('Pista del mapa', { who: 'manager' });
+  const [sport] = await root("select id from public.sports where name = 'Vóley playa'");
+  const photo = await photoOf('manager');
+  const full = { sport: sport.id, text: ' Dos pistas ', at: [.5, .4, .52, .41, .3], hours: [{ weekday: 1, opens: '09:00', closes: '24:00' }], photos: [{ id: photo, alt: 'Red', x: 20, y: 80 }] };
+  await details('manager', id, full);
+  const [saved] = await root('select sport_id, description, map_x, frame_size from public.places where id = $1', [id]);
+  assert.deepEqual(saved, { sport_id: sport.id, description: 'Dos pistas', map_x: .5, frame_size: .3 });
+  assert.equal((await by('organizer', 'select 1 from public.place_hours where place_id = $1', [id])).length, 1);
+  assert.equal((await by('organizer', 'select 1 from public.photos where id = $1', [photo])).length, 1, 'quien organiza en el centro ve la foto');
+  assert.equal((await by('collaborator', 'select 1 from public.place_photos')).length, 0);
+  assert.equal((await by('collaborator', 'select 1 from public.photos where id = $1', [photo])).length, 0);
+  await assert.rejects(details('organizer', id), /NOT_AUTHORIZED/);
+  await assert.rejects(by('manager', 'delete from public.place_hours'), /permission denied/);
+  const far = await place('Campo del mapa', { center: ALCO });
+  await assert.rejects(details('manager', far), /NOT_AUTHORIZED/);
+  // La foto la ha subido otra persona, pero ya estaba puesta: se conserva. En otro sitio no se puede usar.
+  await details('admin', id, full);
+  await assert.rejects(details('admin', far, { photos: full.photos }), /INVALID_PHOTO/);
+  for (const bad of [{ at: [.5, .4, null, null, null] }, { at: [1.2, .4, .5, .4, .3] }, { hours: [{ weekday: 1, opens: '12:00', closes: '09:00' }] }, { hours: [{ weekday: 8, opens: '09:00', closes: '10:00' }] }]) {
+    await assert.rejects(details('admin', id, { ...full, ...bad }), /INVALID_DATA/);
+  }
+  assert.equal((await root('select 1 from public.place_hours where place_id = $1', [id])).length, 1, 'un error no deja nada a medias');
+  // Una foto en uso no se borra, aunque sea antigua; al quitarla, sí.
+  await root("update public.photos set created_at = now() - interval '2 days' where id = $1", [photo]);
+  assert.equal((await by('admin', 'select * from public.delete_unused_photos()')).length, 0);
+  await details('admin', id, { ...full, photos: [] });
+  assert.equal((await by('admin', 'select * from public.delete_unused_photos()')).length, 1);
+  await by('admin', 'select public.delete_place($1)', [id]);
+  assert.equal((await root('select 1 from public.place_hours where place_id = $1', [id])).length, 0);
+});
+
+test('el aspecto de un deporte solo lo cambia la administración, y uno desactivado no se pone en otra instalación', async () => {
+  const look = 'select public.save_sport_details($1, $2, $3, $4, $5, $6, $7, 50, 50) as id';
+  const [{ id }] = await by('admin', "select public.save_sport(null, 'Tenis') as id");
+  const photo = await photoOf('admin');
+  await by('admin', look, [id, 'Individual o dobles', 'tenis', '#ff8a5c', 'pista', photo, 'Raqueta']);
+  await assert.rejects(by('manager', look, [id, '', 'tenis', '#ff8a5c', 'pista', null, null]), /NOT_AUTHORIZED/);
+  await assert.rejects(by('admin', look, [id, '', 'tenis', 'rojo', 'pista', null, null]), /INVALID_DATA/);
+  await assert.rejects(by('admin', look, [id, '', 'tenis', '#ff8a5c', 'pista', photo, ' ']), /INVALID_DATA/);
+  await root("update public.photos set created_at = now() - interval '2 days' where id = $1", [photo]);
+  assert.equal((await by('admin', 'select * from public.delete_unused_photos()')).length, 0);
+  const [one, two] = [await place('Tenis 1'), await place('Tenis 2')];
+  await details('admin', one, { sport: id });
+  await by('admin', 'select public.set_sport_active($1, false)', [id]);
+  await details('admin', one, { sport: id });
+  await assert.rejects(details('admin', two, { sport: id }), /INVALID_SPORT/);
+});

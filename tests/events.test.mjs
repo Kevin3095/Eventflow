@@ -257,10 +257,10 @@ test('deportes: añadir, renombrar, desactivar y filtrar la lista', async () => 
   await shot('b5-deportes');
   await button('Guardar').click();
   await see('Deporte añadido.');
-  await button('Cambiar nombre de Tenis').click();
+  await button('Editar Tenis').click();
   await page.getByLabel('Nombre del deporte').fill('Tenis de mesa');
   await button('Guardar').click();
-  await see('Nombre cambiado.');
+  await see('Deporte guardado.');
   await button('Desactivar Baloncesto').click();
   await see('Baloncesto ya no se puede elegir en eventos nuevos. Los que lo usan lo conservan.');
   await page.goto(`${BASE}/panel/eventos/nuevo`);

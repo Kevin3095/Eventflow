@@ -52,7 +52,7 @@ export async function savePhoto(userId: string, original: Buffer): Promise<{ id:
 /** Espacio que ocupan todas las fotos. */
 const usedBytes = async () => Number((await getPool().query('select private.photo_bytes() as total')).rows[0].total);
 
-/** Borra las fotos que se subieron hace más de un día y no usa ningún evento. */
+/** Borra las fotos que se subieron hace más de un día y no usa ningún evento, deporte ni instalación. */
 export async function deleteUnusedPhotos(userId: string) {
   const { rows } = await asUser(userId, (c) => c.query('select id from public.delete_unused_photos() as id'));
   await Promise.all(rows.map(({ id }) => storage().remove(id)));
@@ -61,14 +61,16 @@ export async function deleteUnusedPhotos(userId: string) {
 export const isPublicPhoto = (id: string): Promise<boolean> => asAnon(async (c) =>
   (await c.query('select public.is_public_photo($1) as ok', [id])).rows[0].ok);
 
-/** La ve quien la subió y quien ve algún evento que la usa. */
+/** La ve quien la subió y quien ve algún evento, deporte o instalación que la usa. */
 export const canSeePhoto = (userId: string, id: string): Promise<boolean> => asUser(userId, async (c) =>
   (await c.query('select 1 from public.photos where id = $1', [id])).rows.length > 0);
 
-/** El original conserva los datos de la cámara: solo para quien la subió o puede editar un evento que la usa. */
+/** El original conserva los datos de la cámara: solo para quien la subió o puede editar donde se usa. */
 export const canSeeOriginal = (userId: string, id: string): Promise<boolean> => asUser(userId, async (c) => (await c.query(
   `select 1 from public.photos p where p.id = $1 and (p.created_by = $2
-     or exists (select 1 from public.events e where e.photo_id = p.id and private.can_manage_event(e.id)))`, [id, userId])).rows.length > 0);
+     or exists (select 1 from public.events e where e.photo_id = p.id and private.can_manage_event(e.id))
+     or private.my_role() = 'admin' and exists (select 1 from public.sports s where s.photo_id = p.id)
+     or private.my_role() in ('admin', 'manager') and exists (select 1 from public.place_photos f where f.photo_id = p.id))`, [id, userId])).rows.length > 0);
 
 export const readCopy = (id: string, width: string) =>
   storage().read(id, `${width}.webp`).catch(() => null);

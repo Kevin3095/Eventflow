@@ -62,14 +62,13 @@ async function widths(target, file) {
   assert.deepEqual(wide, [], `${target.url()} se desborda a estos anchos`);
 }
 async function addPlace(name, { capacity = '', shared = false } = {}) {
-  await button('Añadir instalación').click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nombre').fill(name);
-  await dialog.getByLabel('Centro', { exact: true }).selectOption(SANSE);
-  await dialog.getByLabel(/^Cuántas personas/).fill(capacity);
-  if (shared) await dialog.getByLabel(/^Caben varias/).check();
-  await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await dialog.waitFor({ state: 'detached' });
+  await page.goto(`${BASE}/panel/instalaciones/nueva`);
+  await page.getByLabel('Nombre', { exact: true }).fill(name);
+  await page.getByLabel('Centro', { exact: true }).selectOption(SANSE);
+  await page.getByLabel(/^Cuántas personas/).fill(capacity);
+  if (shared) await page.getByLabel(/^Caben varias/).check();
+  await button('Guardar').click();
+  await page.waitForURL(/aviso=anadida/);
 }
 async function fillEvent(name, day, place, capacity, [from, to] = ['18:00', '19:30']) {
   await page.goto(`${BASE}/panel/eventos/nuevo`);
@@ -115,14 +114,14 @@ step('se añaden instalaciones y se ven por centro', async () => {
   await addPlace('Pabellón', { capacity: '80', shared: true });
   await see('Se comparte');
   assert.equal(await page.locator('table.places tbody tr').count(), 3);
-  await button('Añadir instalación').click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Nombre').fill('pista 1');
-  await dialog.getByLabel('Centro', { exact: true }).selectOption(SANSE);
-  await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
-  await dialog.getByRole('alert').waitFor();
+  await link('Añadir instalación').click();
+  await page.getByLabel('Nombre', { exact: true }).fill('pista 1');
+  await page.getByLabel('Centro', { exact: true }).selectOption(SANSE);
+  await button('Guardar').click();
+  await see('Ya hay una instalación con ese nombre en este centro.');
   await shotOf(page, 'places-form');
-  await dialog.getByRole('button', { name: 'No guardar' }).click();
+  await link('No guardar').click();
+  await see('Se comparte');
   await widths(page, 'places');
 });
 
@@ -181,8 +180,8 @@ step('quien organiza consulta las instalaciones y quien colabora no las ve', asy
   await login(other, 'organiza@example.com');
   await other.goto(`${BASE}/panel/instalaciones`);
   await text('Pista 2', other);
-  assert.equal(await other.getByRole('button', { name: 'Añadir instalación' }).count(), 0);
-  assert.equal(await other.getByRole('button', { name: /^Editar/ }).count(), 0);
+  assert.equal(await other.getByRole('link', { name: 'Añadir instalación' }).count(), 0);
+  assert.equal(await other.getByRole('link', { name: /^Editar/ }).count(), 0);
   await other.context().close();
   const helper = await visitor();
   await login(helper, 'colabora@example.com');
@@ -429,11 +428,12 @@ step('cerrar una instalación dice qué actividades quedan dentro y no las cance
   await page.goto(`${BASE}/panel/actividad`);
   await shotOf(page, 'log');
   await page.goto(`${BASE}/panel/instalaciones`);
-  await page.getByRole('button', { name: 'Editar Pista 1' }).click();
+  await link('Editar Pista 1').click();
+  await button('Desactivar').waitFor();
   assert.equal(await button('Eliminar').count(), 0, 'con actividades no se elimina');
   await button('Desactivar').click();
   await button('Sí, desactivar').click();
-  await see('Pista 1 está desactivada.');
+  await see('Instalación desactivada.');
 });
 
 test('sin errores en el navegador', () => assert.deepEqual(app.browserErrors.filter((e) => !/404 \(Not Found\)/.test(e)), []));

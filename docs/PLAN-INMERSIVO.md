@@ -1,6 +1,6 @@
 # EventFlow inmersivo · Diagnóstico y plan
 
-Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **pendiente de aprobación**. Todavía no se ha cambiado nada de la aplicación.
+Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fase I4 hecha; la siguiente es I5.
 
 ## En resumen
 
@@ -97,6 +97,8 @@ Cambios previstos en la base de datos, todos añadidos:
 | `places` | Deporte principal, descripción, escenario y posición |
 | `place_hours` y `place_photos` (nuevas) | Horario por día y fotos |
 
+**Cómo ha quedado en I4:** sin la tabla `scenes`. Como hay una sola foto para todos los centros, habría estado vacía de sentido; si algún día hay varias, se añade sin tocar lo demás. El encuadre guarda centro y ancho, y el alto va en proporción. Colocar una instalación en la foto es opcional: un aula puede no estar en ella.
+
 Para añadir un deporte: se crea, se elige icono y color de un catálogo, se crea su instalación, se pulsa su sitio en la foto y se guarda. El marcador, el filtro y la ficha aparecen solos, sin programar.
 
 **Límite importante:** el marcador es automático, pero **la pista no se dibuja sola en la fotografía**. Si se añade baloncesto y no hay pista de baloncesto en la escena, el marcador señalará otra cosa. Para verla hará falta una nueva versión de las tres imágenes. El sistema permitirá sustituirlas conservando los marcadores.
@@ -117,7 +119,7 @@ Claude Code no genera fotografías. Hay que crearlas con la herramienta con la q
 
 ### Estado (01/01/2027)
 
-Recibidas las versiones de atardecer, noche y día con pádel, fútbol 7 y vóley playa, sin interfaz. Superpuestas, coinciden: la diferencia medida es de unos 2 píxeles. El atardecer definitivo es el dorado, la tercera versión. Hay una [propuesta visual navegable](https://claude.ai/artifact/5Vgjb11DqtuJPbD2JvFzYT) (privada) con el mapa, las fichas, la inscripción, el móvil y la gestión de deportes e instalaciones. **Falta que el usuario apruebe la escena, el plan y la propuesta.** Pendiente: ampliar las tres imágenes, que miden unos 1586 × 992. Las imágenes están en `.local/escena/`, fuera del repositorio. Las instrucciones de abajo son las iniciales; al final la imagen de partida fue el atardecer.
+Recibidas las versiones de atardecer, noche y día con pádel, fútbol 7 y vóley playa, sin interfaz. Superpuestas, coinciden: la diferencia medida es de unos 2 píxeles. El atardecer definitivo es el dorado, la tercera versión. Hay una [propuesta visual navegable](https://claude.ai/artifact/5Vgjb11DqtuJPbD2JvFzYT) (privada) con el mapa, las fichas, la inscripción, el móvil y la gestión de deportes e instalaciones. Todo aprobado el 01/01/2027. Las imágenes están en `.local/escena/`, fuera del repositorio. Las instrucciones de abajo son las iniciales; al final la imagen de partida fue el atardecer.
 
 **Cambios pedidos tras ver la propuesta (01/01/2027), ya en la maqueta:**
 

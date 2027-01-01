@@ -22,6 +22,7 @@ async function open(viewport = { width: 1280, height: 900 }) {
   const context = await browser.newContext({ viewport, acceptDownloads: true });
   const target = await context.newPage();
   target.setDefaultTimeout(process.env.CI || process.env.DEMO_URL ? 30_000 : 8_000);
+  target.on('crash', () => errors.push(`${target.url()} se ha cerrado`));
   target.on('pageerror', (e) => errors.push(`${target.url()} ${e.message}`));
   // Las direcciones sin página propia llegan con 404.html: GitHub Pages contesta 404 aunque la demo se vea.
   target.on('console', (m) => { if (m.type() === 'error' && !/status of 404/.test(m.text())) errors.push(`${target.url()} ${m.text()}`); });
@@ -138,7 +139,7 @@ test('los correos se ven en la demo y sus enlaces abren', async () => {
 
 test('todas las pantallas del panel abren', async () => {
   const paths = ['', '/calendario', '/eventos', '/eventos/nuevo', '/participantes', '/estadisticas', '/avisos', '/avisos?ver=recordatorios', '/avisos?ver=textos',
-    '/centros', '/instalaciones', '/instalaciones?vista=ocupacion', '/eventos/series/00000000-0000-4000-8000-000000000300', '/deportes', '/personas', '/actividad', '/privacidad', `/eventos/${YOGA}`, `/eventos/${YOGA}/inscritos`, `/eventos/${YOGA}/escribir`, `/eventos/${YOGA}/anunciar`,
+    '/centros', '/instalaciones', '/instalaciones?vista=ocupacion', '/instalaciones?vista=mapa', '/instalaciones/nueva', '/eventos/series/00000000-0000-4000-8000-000000000300', '/deportes', '/personas', '/actividad', '/privacidad', `/eventos/${YOGA}`, `/eventos/${YOGA}/inscritos`, `/eventos/${YOGA}/escribir`, `/eventos/${YOGA}/anunciar`,
     `/eventos/${BASKET}/cartel`, `/eventos/${DINNER}/opiniones`, `/eventos/${SOON}/inscritos/escanear`];
   // Cada persona de prueba tiene su navegador y sus datos: se pueden mirar tres pantallas a la vez.
   await Promise.all([0, 1, 2].map(async (turn) => {

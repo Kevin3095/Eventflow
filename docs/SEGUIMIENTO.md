@@ -30,7 +30,16 @@ Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su a
 
 Orden acordado el 27/12/2026: 9, 10, 11, 12 y 13; al final, lo que queda del 8.
 
-**Nueva etapa, pedida el 01/01/2027:** experiencia inmersiva con un mapa fotográfico. [Diagnóstico y plan](PLAN-INMERSIVO.md). EN PLANIFICACIÓN: faltan la aprobación del plan y la escena maestra. Iría antes de los bloques 13 y 8.
+**Nueva etapa, pedida el 01/01/2027:** experiencia inmersiva con un mapa fotográfico. [Diagnóstico y plan](PLAN-INMERSIVO.md). El plan, la escena y las pantallas se aprobaron el 01/01/2027. Va antes de los bloques 13 y 8.
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| I1 a I3 | Diagnóstico, escena maestra y propuesta visual | COMPLETADO (01/01/2027) |
+| I4 | Deportes con icono, color, descripción y foto; instalaciones con deporte, horario, fotos y sitio en la foto | COMPLETADO (01/01/2027) |
+| I5 | Mapa en la web pública: cámara, luz, marcadores, filtros y lista | PENDIENTE |
+| I6 | Fichas e inscripción sin salir del mapa | PENDIENTE |
+| I7 | Nueva imagen del panel, con propuesta propia | PENDIENTE |
+| I8 | Revisión final | PENDIENTE |
 
 ## 2. Criterios de aceptación del PRD
 
@@ -58,7 +67,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | 10 Estadísticas | Pantalla con periodo, centro, comparación con el periodo anterior, asistencia por mes, origen, centros y actividades, valoración media; informe en PDF y Excel, solo con cifras | — | 11 | COMPLETADO |
 | 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; comparativa de centros; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una | Sin fecha | EN DESARROLLO |
 | 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos, invitación por correo, recuperar la contraseña sin ayuda | Envío real de correos | 8 | PROBADO |
-| 13 Instalaciones | Pistas, campos, pabellones y salas de cada centro; no admiten dos actividades a la vez, salvo las compartidas; otras libres y siguiente hueco; cerrar y reservar; ocupación por semana o por día; aviso de aforo; desactivar | Inventario de material | Sin fecha | COMPLETADO |
+| 13 Instalaciones | Pistas, campos, pabellones y salas de cada centro; no admiten dos actividades a la vez, salvo las compartidas; otras libres y siguiente hueco; cerrar y reservar; ocupación por semana o por día; aviso de aforo; desactivar; deporte, descripción, horario habitual, hasta seis fotos y sitio en la foto del complejo | Inventario de material | Sin fecha | COMPLETADO |
 | 14 Experiencia del participante | Añadir al calendario, cómo llegar y compartir, también al confirmar; consultar y liberar la plaza con el enlace privado; cuenta opcional sin contraseña con próximas, historial, justificante en PDF y datos; apuntarse con un toque | Envío real de correos, necesario para entrar | 8 | COMPLETADO, sin envío real |
 | 15 Valoraciones | De 1 a 5 estrellas con comentario opcional, solo para quien consta que vino; correo al día siguiente a las 10:00; se ven sin nombres y desde tres opiniones; borrar un comentario sin tocar la nota; no son públicas | Envío real de correos | 8 | COMPLETADO, sin envío real |
 | 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
@@ -71,9 +80,9 @@ Resultado: 12 de 13 probados de principio a fin.
 ## 4. Auditoría técnica
 
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago; las fotos se procesan aquí con `sharp` (gratuito, ya venía con Next.js). Los QR (`uqr`, `jsqr`), el Excel (`fflate`) y los PDF (`pdf-lib`, `@pdf-lib/fontkit`) también se hacen aquí, con bibliotecas libres y sin enviar nada fuera. Se conserva.
-- **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `places`, `place_blocks`, `series`, `activity_log`, y la vista `event_stats`. Aparte, sin acceso desde los roles de la web: `accounts` (cuentas, contraseñas, sesiones, enlaces de acceso e intentos) y `private` (`emails`, `registration_links`, `backups`, `reviews`, `participants` y sus enlaces y sesiones, entre otras).
-- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`, `get_privacy`, `erase_person`, `correct_person`, `count_expired_people`, `save_privacy`, `save_retention`, `get_data_settings`, `retry_email`, `find_clashes`, `check_in`, `get_entry`, `mark_rest_absent`, `save_own_review`, `get_event_reviews`, `remove_review_comment`, `save_review_settings`. Internas de la aplicación: `claim_emails`, `add_email_link`, `finish_email`, `request_password_reset`, `purge_old_data`, `photo_bytes`.
-- **Pruebas:** 244 (72 de base de datos, 4 de preparación de Supabase, 5 de copias y 163 de cálculos y con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
+- **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `places`, `place_blocks`, `place_hours`, `place_photos`, `series`, `activity_log`, y la vista `event_stats`. Aparte, sin acceso desde los roles de la web: `accounts` (cuentas, contraseñas, sesiones, enlaces de acceso e intentos) y `private` (`emails`, `registration_links`, `backups`, `reviews`, `participants` y sus enlaces y sesiones, entre otras).
+- **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `save_sport_details`, `save_place_details`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`, `get_privacy`, `erase_person`, `correct_person`, `count_expired_people`, `save_privacy`, `save_retention`, `get_data_settings`, `retry_email`, `find_clashes`, `check_in`, `get_entry`, `mark_rest_absent`, `save_own_review`, `get_event_reviews`, `remove_review_comment`, `save_review_settings`. Internas de la aplicación: `claim_emails`, `add_email_link`, `finish_email`, `request_password_reset`, `purge_old_data`, `photo_bytes`.
+- **Pruebas:** 256 (75 de base de datos, 4 de preparación de Supabase, 5 de copias y 172 de cálculos y con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
 - **Demo:** <https://kevin3095.github.io/Eventflow/>. Usa el código de la aplicación en el navegador, con datos inventados (`demo/`, con 14 pruebas propias). No sustituye a la publicación del bloque 8.
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros. Las llamadas a la acción destacadas usan `components/button-with-icon.tsx`, adaptado de Shadcn Space (MIT), con iconos de Lucide (ISC). El menú del panel en pantallas pequeñas (`components/fluid-toggle.tsx`) adapta «Fluid menu», de @deepaksslibra en 21st.dev.
 

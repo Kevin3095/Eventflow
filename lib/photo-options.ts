@@ -12,3 +12,16 @@ const MAX_WIDTH = 2400;
 export const photoWidths = (width: number) => [...WIDTHS.filter((w) => w < width), Math.min(width, MAX_WIDTH)];
 
 export const photoUrl = (id: string, width: number) => `/fotos/${id}/${width}`;
+
+/** Foto de un formulario, tal como se envía: {@link Photo} en JSON, o vacío. La base de datos comprueba que se puede usar. */
+export function readPhoto(json: string): Pick<Photo, 'id' | 'alt' | 'x' | 'y'> | null | 'invalid' {
+  if (!json) return null;
+  try {
+    const { id, alt, x, y } = JSON.parse(json);
+    const inside = (n: unknown) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= 100;
+    if (!/^[0-9a-f-]{36}$/i.test(id) || typeof alt !== 'string' || alt.length > 300 || !inside(x) || !inside(y)) return 'invalid';
+    return { id, alt: alt.trim(), x, y };
+  } catch {
+    return 'invalid';
+  }
+}

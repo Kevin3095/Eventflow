@@ -22,6 +22,12 @@ export const MEMBER = PEOPLE[5];
 // Centro, nombre, tipo, cuántas personas caben y si caben varias actividades a la vez.
 const PLACES = [[0, 'Pista exterior', 'pista', 16], [0, 'Polideportivo', 'pabellon', 80, true], [0, 'Sala polivalente', 'sala', 14], [0, 'Aula 2', 'sala', 20],
   [1, 'Pista 1', 'pista', 4], [1, 'Pista 2', 'pista', 4], [1, 'Campo municipal', 'campo', 22]];
+// Las que se ven en la foto del complejo: centro, nombre, tipo, deporte, sitio y encuadre, días y horas que abre, y descripción.
+const ON_MAP = [
+  [0, 'Pistas de pádel', 'pista', 'Pádel', [.5, .385, .472, .36, .3], [7, '09:00', '22:00'], 'Dos pistas de cristal con iluminación. Hay palas para quien no tenga.'],
+  [1, 'Campo de fútbol 7', 'campo', 'Fútbol', [.845, .355, .835, .345, .33], [6, '09:00', '22:00'], 'Césped artificial, porterías de fútbol 7 y focos.'],
+  [0, 'Pistas de vóley playa', 'pista', 'Vóley playa', [.63, .65, .675, .69, .52], [7, '10:00', '21:00'], 'Dos pistas de arena con grada. Se juega sin calzado.'],
+];
 const SERIES = '00000000-0000-4000-8000-000000000300';
 
 // Empieza poco después de abrir la demo: así se puede pasar lista y probar el QR.
@@ -84,6 +90,12 @@ export async function seed() {
   await asOwner(async (c) => {
     for (const [center, name, kind, capacity, shared = false] of PLACES) {
       await c.query('insert into public.places (center_id, name, kind, capacity, shared) values ($1, $2, $3, $4, $5)', [CENTERS[center][0], name, kind, capacity, shared]);
+    }
+    for (const [center, name, kind, sport, position, [days, opens, closes], text] of ON_MAP) {
+      await c.query(`with p as (insert into public.places (center_id, name, kind, sport_id, description, map_x, map_y, frame_x, frame_y, frame_size)
+          values ($1, $2, $3, (select id from public.sports where name = $4), $5, $6, $7, $8, $9, $10) returning id)
+        insert into public.place_hours (place_id, weekday, opens, closes) select p.id, d, $12, $13 from p, generate_series(1, $11::int) d`,
+      [CENTERS[center][0], name, kind, sport, text, ...position, days, opens, closes]);
     }
     await c.query(`insert into public.place_blocks (place_id, kind, starts_at, ends_at, reason)
       select id, 'closed', (current_date + 2 + time '08:00') at time zone 'Europe/Madrid', (current_date + 2 + time '14:00') at time zone 'Europe/Madrid', 'Mantenimiento de ejemplo' from public.places where name = 'Pista exterior'`);

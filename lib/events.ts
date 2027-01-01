@@ -1,8 +1,9 @@
 import { asUser } from './db';
-import type { Attendance, Category, Center, EventStatus, EventValues, LocalDates, RegistrationStatus, Sport } from './event-options';
+import type { Attendance, Category, Center, EventStatus, EventValues, LocalDates, RegistrationStatus } from './event-options';
 import type { CalendarItem } from './calendar-view';
 import { formatWhen } from './event-options';
 import type { Photo } from './photo-options';
+import type { SportRow } from './sport-options';
 
 export const isUuid = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -27,9 +28,11 @@ const WAITING = `(select count(*)::int from public.registrations r where r.event
 export const listCenters = (userId: string): Promise<Center[]> => asUser(userId, async (c) =>
   (await c.query('select id, name, active, id in (select private.my_centers()) as mine from public.centers order by name')).rows);
 
-export const listSports = (userId: string): Promise<(Sport & { events: number })[]> => asUser(userId, async (c) => (await c.query(
-  `select s.id, s.name, s.active, (select count(*)::int from public.events e where e.sport_id = s.id) as events
-   from public.sports s order by not s.active`)).rows
+export const listSports = (userId: string): Promise<SportRow[]> => asUser(userId, async (c) => (await c.query(
+  `select s.id, s.name, s.active, s.description, s.icon, s.color, s.place_kind as "placeKind",
+          case when p.id is not null then json_build_object('id', p.id, 'width', p.width, 'height', p.height, 'alt', s.photo_alt, 'x', s.photo_x, 'y', s.photo_y) end as photo,
+          (select count(*)::int from public.events e where e.sport_id = s.id) as events
+   from public.sports s left join public.photos p on p.id = s.photo_id`)).rows
   // PostgreSQL ordena «Bádminton» detrás de «Bicicleta».
   .sort((a, b) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name, 'es')));
 

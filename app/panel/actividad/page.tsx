@@ -63,7 +63,7 @@ const ACTIONS: Record<string, (target: string | null) => string> = {
   series_dates_added: (n) => `Añadió ${dates(n)}`,
   series_drafts_deleted: (n) => `Eliminó ${n === '1' ? '1 borrador' : `${n} borradores`} de una serie`,
   sport_created: () => 'Añadió un deporte',
-  sport_renamed: () => 'Cambió el nombre de un deporte',
+  sport_renamed: () => 'Cambió un deporte',
   sport_activated: () => 'Activó un deporte',
   sport_deactivated: () => 'Desactivó un deporte',
 };

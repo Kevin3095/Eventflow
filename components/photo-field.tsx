@@ -13,13 +13,15 @@ const pixels = (photo: Photo) => `${photo.width} × ${photo.height} píxeles`;
 type Props = {
   photo: Photo | null; onChange: (photo: Photo | null) => void;
   busy: boolean; onBusy: (busy: boolean) => void;
-  /** Error del campo al guardar el evento. */
+  /** Si hay varios en la misma pantalla, cada uno con el suyo. */
+  id?: string; title?: string;
+  /** Error del campo al guardar. */
   error?: string;
   /** Campo para describir la foto. Solo se muestra si hay foto. */
   children: ReactNode;
 };
 
-export function PhotoField({ photo, onChange, busy, onBusy, error, children }: Props) {
+export function PhotoField({ photo, onChange, busy, onBusy, error, id = 'photo', title = 'Foto (opcional)', children }: Props) {
   const [problem, setProblem] = useState<string>();
   const [framing, setFraming] = useState(false);
 
@@ -44,29 +46,29 @@ export function PhotoField({ photo, onChange, busy, onBusy, error, children }: P
   return (
     <>
       <div>
-        <h2>Foto (opcional)</h2>
-        <p className="hint" id="photo-hint">JPG, PNG o WebP de hasta 10 MB. Mejor si mide al menos 1600 × 900 píxeles.</p>
+        <h2>{title}</h2>
+        <p className="hint" id={`${id}-hint`}>JPG, PNG o WebP de hasta 10 MB. Mejor si mide al menos 1600 × 900 píxeles.</p>
       </div>
       {photo && <div className="photo-preview"><EventPhoto photo={photo} sizes="(min-width: 80rem) 45rem, 100vw" /></div>}
       {photo && isSmall(photo) && <p className="notice warning">Mide {pixels(photo)}: puede verse borrosa en pantallas grandes.</p>}
       <div className="row-actions photo-buttons">
         {photo && <button className="button secondary" type="button" disabled={busy} onClick={() => setFraming(true)}>Ajustar encuadre</button>}
-        <input id="photo" type="file" className="sr-only" accept={PHOTO_TYPES} disabled={busy}
-          aria-describedby={message ? 'photo-error' : 'photo-hint'} onChange={(e) => {
+        <input id={id} type="file" className="sr-only" accept={PHOTO_TYPES} disabled={busy}
+          aria-describedby={message ? `${id}-error` : `${id}-hint`} onChange={(e) => {
             const file = e.target.files?.[0];
             e.target.value = ''; // Permite volver a elegir el mismo archivo.
             if (file) upload(file);
           }} />
-        <label className="button secondary" htmlFor="photo"><Icon name="camera" />{photo ? 'Cambiar foto' : 'Elegir foto'}</label>
+        <label className="button secondary" htmlFor={id}><Icon name="camera" />{photo ? 'Cambiar foto' : 'Elegir foto'}</label>
         {photo && <button className="button secondary neutral" type="button" disabled={busy} onClick={() => { setProblem(undefined); onChange(null); }}>Quitar foto</button>}
       </div>
       <div aria-live="polite">
         {busy && <p className="hint">Subiendo la foto…</p>}
-        {!busy && message && <p className="field-error" id="photo-error">{message}</p>}
+        {!busy && message && <p className="field-error" id={`${id}-error`}>{message}</p>}
       </div>
       {photo && children}
       {photo && <p className="hint"><a href={`/panel/fotos/${photo.id}`} download>Descargar el original</a>. En la web solo se muestran copias sin ubicación ni datos de la cámara.</p>}
-      {/* Fuera del formulario del evento: pulsar Intro en un control no debe enviarlo. */}
+      {/* Fuera del formulario: pulsar Intro en un control no debe enviarlo. */}
       {photo && framing && createPortal(
         <Framing photo={photo} onClose={() => setFraming(false)} onSave={(x, y) => { onChange({ ...photo, x, y }); setFraming(false); }} />,
         document.body,

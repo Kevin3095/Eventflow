@@ -43,7 +43,7 @@ export function PlaceAvailability({ name, check, startsAt, endsAt, note, onPlace
     return { '--from': `${((start - first) / (last - first)) * 100}%`, '--long': `${(Math.max(end - start, .25) / (last - first)) * 100}%` } as CSSProperties;
   };
   const marks = Array.from({ length: Math.floor((last - first) / 2) + 1 }, (_, i) => first + i * 2);
-  const { blocked, beside, free, next } = check;
+  const { blocked, beside, free, next, outside } = check;
   const sameDay = next?.startsAt.slice(0, 10) === day;
   return (
     <div className="place-day">
@@ -69,6 +69,7 @@ export function PlaceAvailability({ name, check, startsAt, endsAt, note, onPlace
         ) : beside.length > 0 ? (
           <p className="notice warning with-icon"><Icon name="alert" /><span>A esa hora también {beside.length === 1 ? 'está' : 'están'} {list(beside.map((b) => b.kind === 'event' ? `«${b.name}»` : `una reserva${b.name && ` (${b.name})`}`))}. Aquí caben varias actividades a la vez.</span></p>
         ) : <p className="place-check"><Icon name="check" /><span>{name} está libre a esa hora.</span></p>}
+        {outside && <p className="notice warning with-icon"><Icon name="clock" /><span>{outside === 'cerrada' ? `Ese día ${name} no suele abrir.` : `Ese día ${name} suele abrir ${outside}.`} Puedes seguir, pero confirma que habrá acceso.</span></p>}
       </div>
     </div>
   );

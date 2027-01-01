@@ -1,11 +1,14 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
 import { requireOrganizer } from '@/lib/auth';
 import { asUser } from '@/lib/db';
 import { isUuid } from '@/lib/events';
 import { findTarget, readPlace } from '@/lib/maps';
-import { blocking, busyText, during, KINDS, nextFree, type Busy } from '@/lib/place-view';
+import { readPhoto } from '@/lib/photo-options';
+import { blocking, busyText, during, KINDS, MAX_PLACE_PHOTOS, nextFree, outsideHours, type Busy, type Hours } from '@/lib/place-view';
+import { FRAME, type Position } from '@/lib/scene';
 import { busyAt, getPlace, listBusy, listPlaces } from '@/lib/places';
 import { shiftLocal } from '@/lib/repeat';
 
@@ -17,6 +20,8 @@ const ERRORS: Record<string, string> = {
   INVALID_DATA: 'Revisa los datos.',
   INVALID_CENTER: 'Este centro está desactivado. Elige otro.',
   PLACE_EXISTS: 'Ya hay una instalación con ese nombre en este centro.',
+  INVALID_SPORT: 'Este deporte ya no se puede elegir. Elige otro.',
+  INVALID_PHOTO: 'Vuelve a elegir la foto.',
   PLACE_IN_USE: 'Ya se ha usado en alguna actividad. Puedes desactivarla.',
 };
 
@@ -35,27 +40,57 @@ async function run(sql: string, params: unknown[]): Promise<string | null> {
   return null;
 }
 
-export type PlaceErrors = Partial<Record<'name' | 'kind' | 'centerId' | 'capacity' | 'mapPlace' | 'form', string>>;
+export type PlaceErrors = Partial<Record<'name' | 'kind' | 'centerId' | 'capacity' | 'mapPlace' | 'sportId' | 'description' | 'position' | 'hours' | 'photos' | 'form', string>>;
 
-/** Crea o cambia una instalación. Devuelve los errores, o null si se ha guardado. */
-export async function savePlace(id: string | null, formData: FormData): Promise<PlaceErrors | null> {
+const parse = (json: string): unknown => { try { return JSON.parse(json); } catch { return undefined; } };
+const isShare = (n: unknown): n is number => typeof n === 'number' && n >= 0 && n <= 1;
+function readPosition(json: string): Position | null | 'invalid' {
+  if (!json) return null;
+  const p = (parse(json) ?? {}) as Position;
+  return isShare(p.x) && isShare(p.y) && isShare(p.frameX) && isShare(p.frameY) && isShare(p.frameSize) && p.frameSize >= FRAME.min && p.frameSize <= FRAME.max ? p : 'invalid';
+}
+const OPENS = /^([01]\d|2[0-3]):[0-5]\d$/;
+function readHours(json: string): Hours[] | null {
+  const days = parse(json) as Hours[];
+  const valid = Array.isArray(days) && days.length <= 7 && new Set(days.map((h) => h?.weekday)).size === days.length
+    && days.every((h) => h && Number.isInteger(h.weekday) && h.weekday >= 1 && h.weekday <= 7 && OPENS.test(h.opens) && (h.closes === '24:00' || OPENS.test(h.closes)) && h.closes > h.opens);
+  return valid ? days.map(({ weekday, opens, closes }) => ({ weekday, opens, closes })) : null;
+}
+function readPhotos(json: string) {
+  const items = parse(json);
+  if (!Array.isArray(items) || items.length > MAX_PLACE_PHOTOS) return null;
+  const photos = items.map((p) => readPhoto(JSON.stringify(p)));
+  return photos.every((p) => p !== null && p !== 'invalid' && p.alt !== '') ? photos : null;
+}
+
+/** Crea o cambia una instalación. Devuelve los errores; si se ha guardado, vuelve a la lista o a la foto. */
+export async function savePlace(id: string | null, formData: FormData): Promise<PlaceErrors> {
   const organizer = await requireOrganizer();
   const value = (name: string) => String(formData.get(name) ?? '').trim();
-  const [name, kind, centerId, capacity, mapPlace] = ['name', 'kind', 'centerId', 'capacity', 'mapPlace'].map(value);
+  const [name, kind, centerId, capacity, mapPlace, sportId, description] = ['name', 'kind', 'centerId', 'capacity', 'mapPlace', 'sportId', 'description'].map(value);
+  const position = readPosition(value('position')), hours = readHours(value('hours')), photos = readPhotos(value('photos'));
   const errors: PlaceErrors = {};
   if (!name || name.length > 120) errors.name = 'Escribe un nombre de 1 a 120 letras.';
   if (!Object.hasOwn(KINDS, kind)) errors.kind = 'Elige un tipo.';
   if (id === null && !isUuid(centerId)) errors.centerId = 'Elige un centro.';
   if (capacity && (!/^\d{1,5}$/.test(capacity) || Number(capacity) < 1)) errors.capacity = 'Escribe un número entre 1 y 99999, o déjalo vacío.';
   if (mapPlace.length > 1000 || readPlace(mapPlace) === 'invalid') errors.mapPlace = 'Pega un enlace de Google Maps o escribe la dirección.';
-  if (Object.keys(errors).length) return errors;
+  if (sportId && !isUuid(sportId)) errors.sportId = ERRORS.INVALID_SPORT;
+  if (description.length > 1000) errors.description = 'Usa como máximo 1000 letras.';
+  if (position === 'invalid') errors.position = 'Vuelve a pulsar la foto para colocarla.';
+  if (!hours) errors.hours = 'Cada día debe cerrar después de abrir.';
+  if (!photos) errors.photos = 'Revisa las fotos: cada una necesita una descripción.';
+  if (Object.keys(errors).length || position === 'invalid') return errors;
   if (id !== null && !isUuid(id)) return { form: ERRORS.NOT_AUTHORIZED };
   const saved = id === null ? null : await getPlace(organizer.id, id);
   // Si el enlace no ha cambiado no se vuelve a preguntar: un fallo de red no debe perder el destino.
   const target = !mapPlace ? '' : saved?.mapPlace === mapPlace && saved.mapTarget ? saved.mapTarget : await findTarget(mapPlace) ?? '';
-  const message = await run('select public.save_place($1, $2, $3, $4, $5, $6, $7, $8)',
-    [id, id === null ? centerId : null, name, kind, capacity ? Number(capacity) : null, mapPlace, target, formData.get('shared') === '1']);
-  return !message ? null : message === ERRORS.PLACE_EXISTS ? { name: message } : { form: message };
+  const message = await run(`select public.save_place_details(public.save_place($1, $2, $3, $4, $5, $6, $7, $8), $9, $10, $11, $12, $13, $14, $15, $16::text::jsonb, $17::text::jsonb)`,
+    [id, id === null ? centerId : null, name, kind, capacity ? Number(capacity) : null, mapPlace, target, formData.get('shared') === '1',
+      sportId || null, description, position?.x ?? null, position?.y ?? null, position?.frameX ?? null, position?.frameY ?? null, position?.frameSize ?? null, JSON.stringify(hours), JSON.stringify(photos)]);
+  if (!message) redirect(`/panel/instalaciones?${position ? 'vista=mapa&' : ''}aviso=${id === null ? 'anadida' : 'guardada'}`);
+  const field = Object.entries({ name: ERRORS.PLACE_EXISTS, sportId: ERRORS.INVALID_SPORT, photos: ERRORS.INVALID_PHOTO }).find(([, text]) => text === message)?.[0] ?? 'form';
+  return { [field]: message };
 }
 
 export async function setPlaceActive(id: string, active: boolean): Promise<string | null> {
@@ -95,6 +130,8 @@ export type PlaceCheck = {
   blocked: Busy | null;
   /** Coincide, pero caben varias actividades. */
   beside: Busy[];
+  /** Lo que suele abrir ese día, si la actividad se sale de su horario. Solo avisa. */
+  outside: string | null;
   free: { id: string; name: string }[]; next: { startsAt: string; endsAt: string } | null;
 };
 
@@ -110,7 +147,7 @@ export async function checkPlaceFree(placeId: string, startsAt: string, endsAt: 
   const busy = await listBusy(organizer.id, place.centerId, midnight, shiftLocal(endsAt, 9 * 1440));
   const blocked = blocking(place, busy, startsAt, endsAt, own) ?? null;
   return {
-    day: during(busy, place.id, midnight, shiftLocal(midnight, 1440), own), blocked,
+    day: during(busy, place.id, midnight, shiftLocal(midnight, 1440), own), blocked, outside: outsideHours(place.hours, startsAt, endsAt),
     beside: blocked ? [] : during(busy, place.id, startsAt, endsAt, own),
     free: !blocked ? [] : places.filter((p) => p.active && p.centerId === place.centerId && p.id !== place.id && !blocking(p, busy, startsAt, endsAt, own)).slice(0, 4).map(({ id, name }) => ({ id, name })),
     next: blocked && nextFree(place, busy, startsAt, endsAt, own),
