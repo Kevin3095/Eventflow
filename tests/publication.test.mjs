@@ -258,7 +258,7 @@ step('desde Participantes se corrigen y se borran los datos de una persona', asy
   await button('Borrar sus datos').click();
   await button('Sí, borrar sus datos').click();
   await see('Datos borrados.');
-  assert.equal(await page.getByText('Nombre Corregido').count(), 0);
+  await page.getByText('Nombre Corregido').first().waitFor({ state: 'detached' });
   assert.equal((await query("select 1 from public.registrations where email = 'dos@example.com'")).length, 0);
 
   // Quien canceló no sale en la lista, pero también puede pedirlo.

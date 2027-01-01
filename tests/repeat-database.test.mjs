@@ -393,6 +393,7 @@ test('la web pública solo ve las instalaciones activas y colocadas, sin datos i
   const found = (await seen()).find((p) => p.id === id);
   assert.deepEqual([found.sport_name, found.icon, found.map_x, found.frame_size, found.hours], ['Pádel', 'padel', .5, .3, [{ weekday: 1, opens: '09:00', closes: '24:00' }]]);
   assert.ok(found.closed_until > new Date());
+  assert.deepEqual(found.photos, []);
   assert.ok(!JSON.stringify(found).includes('Motivo interno') && !('capacity' in found) && !('kind' in found));
   for (const table of ['places', 'place_hours', 'place_photos', 'place_blocks', 'sports']) {
     await assert.rejects(as('anon', null, (c) => c.query(`select * from public.${table}`)), /permission denied/, table);

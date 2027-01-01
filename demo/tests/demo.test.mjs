@@ -88,10 +88,29 @@ test('el mapa enseña las instalaciones, vuela a cada una y Atrás la cierra', a
   await page.goBack();
   await page.locator('.immersive:not(.opened)').waitFor();
   await page.goForward();
-  await page.locator('.map-sheet').getByRole('link', { name: /Vóley playa 4x4/ }).click();
-  await page.getByRole('heading', { level: 1, name: 'Vóley playa 4x4' }).waitFor();
+  const sheet = page.locator('.map-sheet');
+  await sheet.getByRole('link', { name: /Vóley playa 4x4/ }).click();
+  await sheet.getByText('9 de 16').waitFor();
+  assert.match(page.url(), /\/Eventflow\/\?actividad=/);
+  await shot('mapa-actividad');
   await page.goBack();
-  await page.getByRole('heading', { name: 'Pistas de vóley playa' }).waitFor();
+  await sheet.getByRole('heading', { name: 'Pistas de vóley playa' }).waitFor();
+});
+
+test('una persona se apunta sin salir del mapa y las plazas cambian', async () => {
+  const sheet = page.locator('.map-sheet');
+  await sheet.getByRole('link', { name: /Vóley playa 4x4/ }).click();
+  await sheet.getByRole('link', { name: 'Apuntarme', exact: true }).click();
+  await sheet.getByLabel('Nombre y apellidos').fill('Persona Del Mapa');
+  await sheet.getByLabel('Correo electrónico').fill('mapa@example.com');
+  await sheet.getByLabel('Centro de trabajo').selectOption({ index: 1 });
+  await sheet.getByRole('button', { name: 'Confirmar mi plaza' }).click();
+  await sheet.getByRole('heading', { name: 'Tienes plaza' }).waitFor();
+  await shot('mapa-confirmacion');
+  await sheet.getByRole('link', { name: 'Volver', exact: true }).click();
+  await sheet.getByText('10 de 16').waitFor();
+  await page.reload();
+  await sheet.getByText('10 de 16').waitFor();
 });
 
 test('una persona se apunta, abre su enlace privado y libera la plaza', async () => {

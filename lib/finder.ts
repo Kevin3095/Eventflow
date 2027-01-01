@@ -37,13 +37,22 @@ export const LIST_URL = '/?vista=lista';
 /** Un enlace con filtros, o con la vista pedida, lleva a la lista. */
 export const wantsList = (params: Params) => params.vista === 'lista' || (params.vista !== 'mapa' && (isFiltered(readFilters(params)) || params.ver !== undefined));
 
-/** El mapa, con una instalación abierta o solo las de un centro. `?centro=` a secas es la lista. */
-export function mapUrl({ place, center }: { place?: string; center?: string }) {
+/** El mapa, con una instalación o una actividad abierta, o solo las de un centro. `?centro=` a secas es la lista. */
+export function mapUrl({ place, activity, form, someoneElse, center }: { place?: string; activity?: string;
+  /** En el formulario para apuntarse. */
+  form?: boolean; someoneElse?: boolean; center?: string }) {
   const query = new URLSearchParams();
   if (center) { query.set('vista', 'mapa'); query.set('centro', center); }
-  if (place) query.set('instalacion', place);
+  if (activity) {
+    query.set('actividad', activity);
+    if (form) query.set('paso', 'inscripcion');
+    if (someoneElse) query.set('otra', '1');
+  } else if (place) query.set('instalacion', place);
   return query.size ? `/?${query}` : '/';
 }
+
+/** Cada ficha de actividad que se guarda en el navegador: con la cuenta abierta, apuntar a otra persona es distinta. */
+export const activityKey = (id: string, someoneElse: boolean) => (someoneElse ? `${id}:otra` : id);
 
 export function finderUrl(f: Filters, shown?: number) {
   const query = new URLSearchParams();

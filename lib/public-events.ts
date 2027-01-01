@@ -58,6 +58,9 @@ const hours = (e: PublicEvent) => `de ${clock.format(e.startsAt)} a ${clock.form
 const labelOf = (dates: PublicEvent[]) => repeatLabel({ frequency: dates[0].seriesFrequency!, weekdays: dates[0].seriesWeekdays! }, dates.map((e) => madridDay.format(e.startsAt)));
 /** «Cada jueves, de 18:00 a 19:30» */
 export const seriesWhen = (dates: PublicEvent[]) => `${labelOf(dates)}, ${hours(dates[0])}`;
+/** Lo mismo por partes, para enseñarlo en dos líneas. */
+export const seriesParts = (dates: PublicEvent[]) => ({ day: labelOf(dates), time: hours(dates[0]) });
+export const dayAndTime = (e: PublicEvent) => (madridDay.format(e.startsAt) === madridDay.format(e.endsAt) ? { day: dayOf(e.startsAt), time: hours(e) } : { day: formatWhen(e.startsAt, e.endsAt), time: '' });
 
 /** Una sola tarjeta por serie: la de su próxima fecha con plaza. `all`: todo lo que falta, para contar sus fechas. */
 export function groupSeries(events: PublicEvent[], all: PublicEvent[]): (PublicEvent & { series?: SeriesSummary })[] {
@@ -96,17 +99,17 @@ export const othersThan = (event: PublicEvent, upcoming: PublicEvent[]) =>
 
 export const whenOf = (e: PublicEvent) => formatWhen(e.startsAt, e.endsAt);
 
-export async function listActiveCenters(): Promise<{ id: string; name: string }[]> {
+export const listActiveCenters = cache(async (): Promise<{ id: string; name: string }[]> => {
   await connection();
   return asAnon(async (c) => (await c.query('select id, name from public.centers where active order by name')).rows);
-}
+});
 
 /** Actividades que aún no han terminado, incluidas las canceladas. */
-export async function listPublicEvents(): Promise<PublicEvent[]> {
+export const listPublicEvents = cache(async (): Promise<PublicEvent[]> => {
   await connection();
   return asAnon(async (c) => (await c.query(
     `${SELECT} where ends_at >= now() order by starts_at, name`)).rows);
-}
+});
 
 export const getPublicEvent = cache(async (id: string): Promise<PublicEvent | null> => {
   await connection(); // Las plazas y los plazos cambian: nunca se sirve una copia guardada.

@@ -5,6 +5,7 @@ import { formatBrief, formatDay, formatLong } from './event-options';
 import { mapLinks } from './maps';
 import { hoursText, type Hours } from './place-view';
 import { canWait, groupSeries, type PublicEvent } from './public-events';
+import type { Photo } from './photo-options';
 import type { Position } from './scene';
 import { NO_SPORT, type SportLook } from './sport-options';
 
@@ -19,6 +20,7 @@ export type MapPlace = SportLook & {
   description: string; hours: string; position: Position; directions: string | null;
   /** «Cerrada hasta el 5 ene, 14:00». Nunca por qué. */
   closed: string | null;
+  photos: Photo[];
   events: MapEvent[];
 };
 type Row = Omit<MapPlace, 'hours' | 'directions' | 'closed' | 'events'> & { icon: string | null; color: string | null; hours: Hours[]; mapPlace: string; mapTarget: string | null; closedUntil: Date | null };
@@ -44,7 +46,7 @@ export async function listPublicPlaces(events: PublicEvent[]): Promise<MapPlace[
   const rows: Row[] = await asAnon(async (c) => (await c.query(
     `select id, name, center_id as "centerId", center_name as "centerName", sport_id as "sportId", sport_name as "sportName", icon, color, description,
             json_build_object('x', map_x, 'y', map_y, 'frameX', frame_x, 'frameY', frame_y, 'frameSize', frame_size) as position,
-            hours, map_place as "mapPlace", map_target as "mapTarget", closed_until as "closedUntil"
+            hours, map_place as "mapPlace", map_target as "mapTarget", closed_until as "closedUntil", photos
      from public.get_public_places()`)).rows);
   return rows.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true })).map(({ mapPlace, mapTarget, closedUntil, hours, icon, color, ...place }) => ({
     ...place, icon: icon ?? NO_SPORT.icon, color: color ?? NO_SPORT.color, hours: hoursText(hours),

@@ -11,14 +11,21 @@ import { Court, Icon } from '@/components/icon';
 import { MapHome } from '@/components/map-home';
 import { PlaceRows } from '@/components/place-rows';
 import { ViewSwitch } from '@/components/view-switch';
+import { activityMetadata, getActivity } from '@/lib/activity';
 import { lightAt } from '@/lib/daylight';
 import { formatLong } from '@/lib/event-options';
-import { finderUrl, isFiltered, LIST_URL, matches, nothingFound, PAGE, readFilters, readShown, wantsList, WHEN, type Filters, type Params } from '@/lib/finder';
+import { activityKey, finderUrl, isFiltered, LIST_URL, matches, nothingFound, PAGE, readFilters, readShown, wantsList, WHEN, type Filters, type Params } from '@/lib/finder';
 import { writesMail } from '@/lib/mail';
 import { listPublicPlaces, nextByCenter } from '@/lib/public-places';
 import { groupSeries, listActiveCenters, listPublicEvents, type PublicEvent } from '@/lib/public-events';
 
-export const metadata: Metadata = { title: 'Próximas actividades' };
+/** La actividad que pide la dirección, si pide alguna. */
+const wantedActivity = (params: Params) => (!wantsList(params) && typeof params.actividad === 'string' ? params.actividad : '');
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<Params> }): Promise<Metadata> {
+  const id = wantedActivity(await searchParams);
+  return (id && await activityMetadata(id)) || { title: 'Próximas actividades' };
+}
 
 const STEPS = [
   ['Elige', 'Busca por deporte, centro o fecha y mira cuántas plazas quedan.'],
@@ -64,7 +71,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const [centers, all] = await Promise.all([listActiveCenters(), listPublicEvents()]);
   const now = new Date();
   const allPlaces = await listPublicPlaces(all);
-  if (!wantsList(params)) return <MapHome places={allPlaces} centers={centers} next={nextByCenter(all)} light={lightAt(now)} />;
+  if (!wantsList(params)) {
+    const wanted = wantedActivity(params), someoneElse = params.otra === '1';
+    return <MapHome places={allPlaces} centers={centers} next={nextByCenter(all)} light={lightAt(now)}
+      activity={wanted ? { key: activityKey(wanted, someoneElse), data: await getActivity(wanted, someoneElse) } : undefined} />;
+  }
 
   const featured = filtered ? undefined : all.find((e) => e.featured);
   const found = groupSeries(all.filter((e) => e !== featured && !(featured?.seriesId && e.seriesId === featured.seriesId) && matches(e, filters, now)), all)

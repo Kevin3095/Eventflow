@@ -182,14 +182,20 @@ step('crear una actividad fuera del horario avisa, pero no lo impide', async () 
   await page.getByText(/no suele abrir/).waitFor();
 });
 
-step('cada rol ve y cambia solo lo suyo, y las fotos no son públicas', async () => {
+step('cada rol ve y cambia solo lo suyo, y sus fotos solo son públicas si se ve en el mapa', async () => {
   const [responsable, ajena, organiza, colabora] = await Promise.all(['responsable', 'ajena', 'organiza', 'colabora'].map((n) => other(`${n}@example.com`)));
   const status = async (target, path) => (await target.request.get(`${BASE}${path}`)).status();
   const edit = `/panel/instalaciones/${placeId}`, image = `/fotos/${photo}/480`;
   assert.deepEqual(await Promise.all([responsable, ajena, organiza, colabora].map((t) => status(t, edit))), [200, 404, 404, 404]);
   assert.deepEqual(await Promise.all([ajena, organiza, colabora].map((t) => status(t, '/panel/instalaciones/nueva'))), [200, 404, 404]);
+  const open = async () => (await fetch(`${BASE}${image}`)).status;
+  assert.equal(await open(), 200, 'la instalación está en el mapa de la web');
+  const { rows: [{ map_x, map_y, frame_x, frame_y, frame_size }] } = await app.admin.query('select * from public.places where id = $1', [placeId]);
+  const put = (...at) => app.admin.query('update public.places set map_x = $2, map_y = $3, frame_x = $4, frame_y = $5, frame_size = $6 where id = $1', [placeId, ...at]);
+  await put(null, null, null, null, null);
   assert.deepEqual(await Promise.all([responsable, ajena, organiza, colabora].map((t) => status(t, image))), [200, 404, 200, 404]);
-  assert.equal((await fetch(`${BASE}${image}`)).status, 404);
+  assert.equal(await open(), 404, 'sin colocar, solo la ve quien ve la instalación en el panel');
+  await put(map_x, map_y, frame_x, frame_y, frame_size);
   assert.equal(await status(responsable, `/panel/fotos/${photo}`), 200, 'quien gestiona el centro descarga el original');
   assert.equal(await status(organiza, `/panel/fotos/${photo}`), 404);
   await organiza.goto(`${BASE}/panel/instalaciones?vista=mapa`);

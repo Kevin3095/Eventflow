@@ -1,6 +1,6 @@
 # EventFlow inmersivo · Diagnóstico y plan
 
-Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fases I4 e I5 hechas; la siguiente es I6.
+Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fases I4, I5 e I6 hechas; la siguiente es I7.
 
 ## En resumen
 
@@ -83,6 +83,15 @@ De abajo arriba:
 - La ficha de la instalación ya existe en su versión sencilla: datos, horario, cierre (sin el motivo), «Cómo llegar» y próximas actividades, que abren su página de siempre. Las fotos de la instalación, la actividad y la inscripción sobre el mapa son la I6.
 - La web pública lee las instalaciones con `get_public_places()`: solo las activas, colocadas y de centros activos.
 - La luz elegida se guarda en el navegador, no en una cookie.
+
+**Cómo ha quedado en I6:**
+
+- La actividad se abre en la misma ficha (`/?actividad=…`) y el formulario es su segundo paso (`&paso=inscripcion`). Atrás deshace paso a paso, el enlace se puede compartir y todo funciona sin JavaScript.
+- La página `/eventos/[id]` sigue igual. Las dos usan el mismo código (`lib/activity.ts` y `components/activity-form.tsx`), así que no pueden decir cosas distintas.
+- Al pulsar una actividad, el mapa pide solo sus datos (`/eventos/[id]/ficha`), siempre actuales y sin guardarse. Si no hay conexión, se explica y se puede reintentar.
+- Con el formulario a medias, tocar el mapa o pulsar Escape no cierra la ficha, y volver a mirar los detalles no borra lo escrito.
+- Una actividad sin instalación en el mapa también se abre, con la vista general detrás.
+- Las fotos de una instalación son públicas solo mientras se ve en el mapa (migración `20270105000000_public_place_photos.sql`).
 
 ## 6. Los tres deportes iniciales
 

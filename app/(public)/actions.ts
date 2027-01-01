@@ -97,7 +97,9 @@ export async function registerForEvent(_: RegistrationState, formData: FormData)
     }
     state = ERRORS[message];
   }
-  revalidatePath(`/eventos/${eventId}`); // Actualiza las plazas libres en la misma respuesta.
+  // Actualiza las plazas libres en la misma respuesta, en la página de la actividad y en el mapa.
+  revalidatePath(`/eventos/${eventId}`);
+  revalidatePath('/');
   return state;
 }
 

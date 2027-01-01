@@ -136,8 +136,8 @@ test('un enlace compartido abre esa instalación, y de la ficha se va a la activ
   await page.goto(`${BASE}/?instalacion=${ids.padel}`);
   await still();
   await sheet().getByRole('link', { name: /Pádel para empezar/ }).click();
-  await page.waitForURL(`${BASE}/eventos/${ids.event}`);
-  await button('Apuntarme').waitFor();
+  await page.waitForURL(`${BASE}/?actividad=${ids.event}`);
+  await sheet().getByRole('link', { name: 'Apuntarme', exact: true }).waitFor();
   await page.goBack();
   await sheet().getByRole('heading', { name: 'Pistas de pádel' }).waitFor();
   await sheet().getByRole('button', { name: 'Cerrar' }).click();

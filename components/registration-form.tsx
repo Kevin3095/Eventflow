@@ -1,6 +1,7 @@
 'use client';
 
 import { startTransition, useActionState, useEffect, useRef, useState, type ReactNode } from 'react';
+import type { OtherLink } from '@/components/activity-form';
 import { registerForEvent } from '@/app/(public)/actions';
 import { EventPhoto } from '@/components/event-photo';
 import { PrivateLink } from '@/components/private-link';
@@ -31,6 +32,11 @@ type Props = {
   person?: { fullName: string; email: string; centerId: string; centerName: string } | null;
   /** Ya está apuntada: se enseña esto en vez del formulario, pero nunca en vez de la confirmación. */
   owned?: ReactNode;
+  /** El enlace para apuntar a otra persona; en la página, el propio formulario cambia. */
+  other?: OtherLink;
+  /** En la ficha del mapa: el botón para volver a él, tras la confirmación. */
+  inMap?: ReactNode;
+  onDone?: () => void;
 };
 
 /** Marca de confirmación. */
@@ -53,7 +59,7 @@ export const Waiting = ({ ahead, until, mail }: { ahead: number; until?: string;
   </>
 );
 
-export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, waitlist, photo, links, mail, announcements, privacy, dates, chosen: marked = [], person = null, owned }: Props) {
+export function RegistrationForm({ eventId, eventName, when, location, contact, centers, unavailable, waitlist, photo, links, mail, announcements, privacy, dates, chosen: marked = [], person = null, owned, other: otherLink, inMap, onDone }: Props) {
   const [state, action, pending] = useActionState(registerForEvent, {} as RegistrationState);
   const errors = state.errors ?? {};
   const [picked, setChosen] = useState(marked);
@@ -65,7 +71,12 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
   // El formulario desaparece al terminar: se lleva el foco a la confirmación.
   const done = state.registered;
   const spam = 'Si no llega, mira en correo no deseado o cópialo aquí.';
-  useEffect(() => { if (done) confirmation.current?.focus(); }, [done]);
+  useEffect(() => {
+    if (!done) return;
+    confirmation.current?.focus();
+    onDone?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Una vez por confirmación.
+  }, [done]);
 
   // Va antes que `unavailable`: quien ocupa la última plaza también debe ver su confirmación.
   if (done) {
@@ -75,7 +86,7 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
       return (
         <section className={`joined ${seats ? '' : 'queued'}`} ref={confirmation} tabIndex={-1} aria-labelledby="confirmacion">
           {seats > 0 && <Tick />}
-          <h2 id="confirmacion">{seats ? 'Estás dentro' : 'Estás en la lista'}</h2>
+          <h2 id="confirmacion">{seats ? inMap ? 'Tienes plaza' : 'Estás dentro' : 'Estás en la lista'}</h2>
           <div className="joined-card">
             <h3>{eventName}</h3>
             <p>{location}</p>
@@ -88,16 +99,17 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
             text={mail ? `En el correo tienes un enlace privado para cada fecha: puedes dejar una y seguir en las demás. ${spam}` : 'Hay uno para cada fecha: puedes dejar una y seguir en las demás. No se envían correos.'} />
           {confirmAnnouncements}
           {links}
+          {inMap}
         </section>
       );
     }
     return (
       <section className={`joined ${done.position ? 'queued' : ''}`} ref={confirmation} tabIndex={-1} aria-labelledby="confirmacion">
-        {done.position ? <Place number={done.position}><h2 id="confirmacion">Tu puesto en la lista<span className="sr-only">: {done.position}</span></h2></Place> : (
-          <><Tick /><h2 id="confirmacion">Estás dentro</h2></>
+        {done.position ? <Place number={done.position}><h2 id="confirmacion">{inMap ? 'Estás en la lista de espera' : 'Tu puesto en la lista'}<span className="sr-only">: {done.position}</span></h2></Place> : (
+          <><Tick /><h2 id="confirmacion">{inMap ? 'Tienes plaza' : 'Estás dentro'}</h2></>
         )}
         <div className="joined-card">
-          {photo && <EventPhoto photo={{ ...photo, alt: '' }} sizes="(min-width: 56rem) 32rem, 100vw" />}
+          {photo && !inMap && <EventPhoto photo={{ ...photo, alt: '' }} sizes="(min-width: 56rem) 32rem, 100vw" />}
           <h3>{eventName}</h3>
           <p>{when}</p>
           <p>{location}</p>
@@ -118,6 +130,7 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
             {links}
           </>
         )}
+        {inMap}
       </section>
     );
   }
@@ -188,9 +201,9 @@ export function RegistrationForm({ eventId, eventName, when, location, contact, 
         {!pending && state.errors && <p className="notice error">Revisa los campos marcados.</p>}
         {!pending && state.message && <p className="notice error">{state.message}</p>}
       </div>
-      <button className="button" disabled={pending}>{pending ? 'Enviando…' : waitlist ? 'Entrar en la lista' : dates && chosen.length ? `Apuntarme a ${chosen.length === 1 ? '1 fecha' : `${chosen.length} fechas`}` : 'Apuntarme'}</button>
+      <button className="button" disabled={pending}>{pending ? 'Enviando…' : waitlist ? 'Entrar en la lista' : dates && chosen.length ? `Apuntarme a ${chosen.length === 1 ? '1 fecha' : `${chosen.length} fechas`}` : inMap ? 'Confirmar mi plaza' : 'Apuntarme'}</button>
       {dates && <p className="hint">{known ? '' : 'Sin crear una cuenta. '}Cada fecha se puede liberar por separado.</p>}
-      {known && <a className="someone-else" href="?otra=1#inscripcion" onClick={(e) => { e.preventDefault(); setOther(true); }}>Apuntar a otra persona</a>}
+      {known && <a className="someone-else" href="?otra=1#inscripcion" {...otherLink} onClick={(e) => { if (otherLink?.onClick) return otherLink.onClick(e); e.preventDefault(); setOther(true); }}>Apuntar a otra persona</a>}
     </form>
   );
 }
