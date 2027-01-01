@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { EventCard } from '@/components/event-card';
 import { EventLinks } from '@/components/event-links';
@@ -12,7 +13,10 @@ import { eventLinks } from '@/lib/event-links';
 import { formatDay, formatMoment, formatWhen } from '@/lib/event-options';
 import { sendsMail } from '@/lib/mail';
 import { getOwnRegistration, ownPath, ownUrl, reviewPath, type OwnRegistration } from '@/lib/own-registration';
-import { canWait, getPublicEvent, listPublicEvents, type PublicEvent } from '@/lib/public-events';
+import { isUuid } from '@/lib/events';
+import { getPerson } from '@/lib/participant';
+import { ACCOUNT } from '@/lib/participant-links';
+import { canWait, getPublicEvent, groupSeries, listPublicEvents, type PublicEvent } from '@/lib/public-events';
 import { entryUrl } from '@/lib/qr';
 import { siteUrl } from '@/lib/site';
 
@@ -56,13 +60,16 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
   params: Promise<{ token: string }>; searchParams: Promise<{ liberar?: string | string[] }>;
 }) {
   const { token } = await params;
+  // Con la cuenta abierta se llega por el número de la inscripción, que sin ella no sirve de nada.
+  const account = isUuid(token);
+  if (account && !await getPerson()) redirect(ACCOUNT);
   const own = await getOwnRegistration(token);
   const event = own && await getPublicEvent(own.eventId);
   if (!own) {
     return (
       <Gone title="Este enlace ya no sirve">
         <p>Puede estar incompleto o haberse sustituido por otro. Pide uno nuevo al contacto de la actividad.</p>
-        <Link className="button" href="/#actividades">Ver actividades</Link>
+        {account ? <Link className="button" href={ACCOUNT}>Mis actividades</Link> : <Link className="button" href="/#actividades">Ver actividades</Link>}
       </Gone>
     );
   }
@@ -77,13 +84,15 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
 
   const { title, text, tone } = describe(own, event);
   if (tone === 'out') {
-    const others = (await listPublicEvents()).filter((e) => e.id !== event.id && e.availability === 'open').slice(0, 3);
+    const upcoming = await listPublicEvents();
+    const others = groupSeries(upcoming.filter((e) => e.id !== event.id && e.availability === 'open'), upcoming).slice(0, 3);
     const again = event.availability === 'open' ? 'Volver a apuntarme' : canWait(event) ? 'Entrar en la lista de espera' : null;
     return (
       <>
         <Gone title={title}>
           <p>{text}</p>
           {again && <Link className="button" href={`/eventos/${event.id}#inscripcion`}>{again}</Link>}
+          {account && <Link href={ACCOUNT}>Mis actividades</Link>}
         </Gone>
         {others.length > 0 && (
           <section className="others">
@@ -117,6 +126,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
     <div className={`own ${tone}`}>
       <section className="own-head">
         <div className="wrap">
+          {account && <Link className="back" href={ACCOUNT}>← Mis actividades</Link>}
           {waiting && upcoming ? <Place number={own.ahead + 1}><StatusTitle>{title}</StatusTitle></Place> : (
             <>{tone === 'in' && <Tick />}<StatusTitle>{title}</StatusTitle></>
           )}
@@ -144,7 +154,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
         </article>
         <div className="own-aside">
           {own.entryCode && (
-            <section className="own-box own-qr">
+            <section className="own-box own-qr" id="qr">
               <Qr text={entryUrl(site, own.entryCode)} label="Código QR de tu plaza" />
               <h2>Enséñalo al llegar</h2>
               <p>{own.fullName}</p>
@@ -159,7 +169,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
             </section>
           )}
           {waiting && upcoming && (
-            <section className="own-box">
+            <section className="own-box" id="liberar">
               {deadline ? <Waiting ahead={own.ahead} until={formatMoment(event.registrationDeadline)} mail={mail} />
                 : <p><b>Aún no tienes plaza.</b> El plazo ha terminado: si queda alguna libre, quien organiza decide a quién se la da.</p>}
               {release}
@@ -172,7 +182,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
               {release}
             </section>
           )}
-          {upcoming && <PrivateLink here url={ownUrl(site, token)} title="Guarda este enlace"
+          {upcoming && !account && <PrivateLink here url={ownUrl(site, token)} title="Guarda este enlace"
             text={waiting ? `${mail ? 'También lo tienes en el correo que te enviamos.' : 'Entra de vez en cuando para ver si ya tienes plaza. No se envían correos.'} No lo compartas: quien lo tenga puede sacarte de la lista.`
               : `${mail ? 'También lo tienes en el correo que te enviamos.' : 'Es la única forma de volver aquí.'} No lo compartas: quien lo tenga puede liberar tu plaza.`} />}
         </div>

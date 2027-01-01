@@ -7,6 +7,7 @@ import { ClashCheck } from '@/components/clash-check';
 import { Dialog } from '@/components/dialog';
 import { CATEGORY_ICONS, Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
+import { PlaceAvailability, usePlaceCheck } from '@/components/place-availability';
 import { shifted, type CalendarItem } from '@/lib/calendar-view';
 import { CATEGORIES, formatMoment, formatWhen, fromMadrid } from '@/lib/event-options';
 
@@ -54,6 +55,8 @@ export function ChangeDate({ event: e, to, mails, onClose, onDone }: {
   const at = (local: string) => { const moved = shifted(local, e.startsAt, startsAt); return moved ? fromMadrid(moved) : null; };
   const [start, end, closes, opens] = [at(e.startsAt), at(e.endsAt), at(e.registrationDeadline), e.registrationOpensAt ? at(e.registrationOpensAt) : null];
   const changed = startsAt !== e.startsAt;
+  const check = usePlaceCheck(e.placeId, startsAt, changed ? shifted(e.endsAt, e.startsAt, startsAt) : '', e.id);
+  const blocked = Boolean(check?.blocked) && e.status === 'published';
   const count = e.registrations + e.waiting;
   const notify = count > 0 && e.status === 'published';
   return (
@@ -86,10 +89,13 @@ export function ChangeDate({ event: e, to, mails, onClose, onDone }: {
               : <li>EventFlow aún no puede enviar correos: <b>avísales tú</b>. Tienes sus direcciones en <Link href={`/panel/eventos/${e.id}/inscritos`}>Inscritos</Link>.</li>)}
           </ul>
         )}
-        {changed && start && end && <ClashCheck centerId={e.centerId} location={e.location} startsAt={startsAt} endsAt={shifted(e.endsAt, e.startsAt, startsAt)} except={e.id} />}
+        {changed && e.seriesId && <p className="hint">Se repite: solo cambia esta fecha.</p>}
+        {changed && start && end && e.placeId && check && <PlaceAvailability name={e.location} check={check} startsAt={startsAt} endsAt={shifted(e.endsAt, e.startsAt, startsAt)}
+          note={blocked ? 'No se puede mover ahí.' : 'Es un borrador: puedes moverlo, pero no publicarlo así.'} onTime={(next) => { setDate(next.slice(0, 10)); setTime(next.slice(11)); }} />}
+        {changed && start && end && !e.placeId && <ClashCheck centerId={e.centerId} location={e.location} startsAt={startsAt} endsAt={shifted(e.endsAt, e.startsAt, startsAt)} except={e.id} />}
         {error && <p className="notice error" role="alert">{error}</p>}
         <div className="cal-actions">
-          <button className="button" disabled={pending || !changed || !start}>{notify && mails ? 'Mover y avisar' : 'Mover evento'}</button>
+          <button className="button" disabled={pending || !changed || !start || blocked}>{notify && mails ? 'Mover y avisar' : 'Mover evento'}</button>
           <button className="button secondary neutral" type="button" onClick={onClose}>No mover</button>
         </div>
       </form>

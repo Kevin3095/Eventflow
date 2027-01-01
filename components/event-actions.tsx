@@ -6,6 +6,7 @@ import { cancelEvent, deleteDraft, featureEvent, unpublishEvent } from '@/app/pa
 import { Dialog } from '@/components/dialog';
 import { ArchiveButton, DuplicateButton, RestoreButton } from '@/components/event-dialogs';
 import { Icon } from '@/components/icon';
+import { ScopeChoice } from '@/components/scope-choice';
 import type { EventDetail } from '@/lib/events';
 
 const people = (n: number) => (n === 1 ? '1 persona' : `${n} personas`);
@@ -16,25 +17,29 @@ function CancelButton({ event, mails }: { event: EventDetail; mails: boolean }) 
   const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   // Si ya ha empezado no se escribe a nadie: las personas ya están allí.
-  const told = event.started ? 0 : event.registrations + event.waiting;
+  const series = event.laterPublished > 0;
+  const [later, setLater] = useState(series);
+  const all = series && later;
+  const told = all ? event.laterPeople : event.started ? 0 : event.registrations + event.waiting;
   return (
     <>
       <button className="button destructive" type="button" onClick={() => { setError(undefined); setOpen(true); }}>Cancelar evento</button>
       {open && (
-        <Dialog title={`¿Cancelar «${event.name}»?`} onClose={() => setOpen(false)}>
+        <Dialog title={series ? '¿Qué quieres cancelar?' : `¿Cancelar «${event.name}»?`} onClose={() => setOpen(false)}>
           <form onSubmit={(e) => {
             e.preventDefault();
             startTransition(async () => {
-              const { ok, message } = await cancelEvent(event.id, reason);
+              const { ok, message } = await cancelEvent(event.id, reason, all);
               setError(message);
               if (ok) setOpen(false);
             });
           }}>
+            {series && <ScopeChoice day={event.startsAt.slice(0, 10)} count={event.laterPublished + 1} later={later} onChange={setLater} />}
             <ul className="points">
-              {told > 0 && (mails ? <li><b>{people(told)}</b> {told === 1 ? 'recibirá' : 'recibirán'} un correo{event.waiting > 0 && ', también en la lista de espera'}.</li>
+              {told > 0 && (mails ? <li><b>{people(told)}</b> {told === 1 ? 'recibirá' : 'recibirán'} {all ? 'un solo correo' : 'un correo'}{!all && event.waiting > 0 && ', también en la lista de espera'}.</li>
                 : <li><b>Los correos aún no se envían.</b> Avisa tú a {told === 1 ? 'la persona apuntada' : `las ${told} personas apuntadas o en espera`}.</li>)}
-              <li>En la web seguirá saliendo, marcada como cancelada.</li>
-              <li><b>No se puede volver a activar.</b></li>
+              <li>{all ? 'En la web seguirán saliendo, marcadas como canceladas.' : 'En la web seguirá saliendo, marcada como cancelada.'}</li>
+              <li><b>{all ? 'No se pueden volver a activar.' : 'No se puede volver a activar.'}</b></li>
             </ul>
             {told > 0 && (
               <div className="field">
@@ -44,7 +49,7 @@ function CancelButton({ event, mails }: { event: EventDetail; mails: boolean }) 
               </div>
             )}
             {error && <p className="notice error" role="alert">{error}</p>}
-            <button className="button destructive solid" disabled={pending}>{told > 0 && mails ? 'Cancelar y avisar' : 'Sí, cancelar la actividad'}</button>
+            <button className="button destructive solid" disabled={pending}>{all ? `Cancelar ${event.laterPublished + 1} fechas${told > 0 && mails ? ' y avisar' : ''}` : told > 0 && mails ? 'Cancelar y avisar' : 'Sí, cancelar la actividad'}</button>
             <button className="button secondary neutral" type="button" onClick={() => setOpen(false)}>No cancelar</button>
           </form>
         </Dialog>

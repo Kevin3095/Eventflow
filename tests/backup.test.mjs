@@ -32,6 +32,9 @@ before(async () => {
   await client.query(`insert into public.photos (id, organization_id, created_by, width, height) select $1, organization_id, id, 1600, 1000 from public.organizers limit 1`, [PHOTO]);
   await client.query(`insert into public.activity_log (organization_id, actor_id, action, place) select organization_id, id, 'created', 'Prueba' from public.organizers`);
   await client.query(`insert into accounts.sessions select 'huella', id, now() + interval '1 day' from accounts.users limit 1`);
+  await client.query(`insert into private.participants (email, confirmed_at) values ('cuenta@example.com', now())`);
+  await client.query(`insert into private.participant_sessions (session_hash, participant_id) select repeat('a', 64), id from private.participants`);
+  await client.query(`insert into private.participant_links (link_hash, participant_id) select repeat('b', 64), id from private.participants`);
 });
 after(async () => {
   await client?.end();
@@ -81,13 +84,13 @@ test('se recupera todo en una carpeta nueva, sin sesiones abiertas', async () =>
   try {
     const all = await dataTables(client);
     assert.deepEqual(await dataTables(restored), all);
-    for (const table of all.filter((t) => t !== 'accounts.sessions' && t !== 'private.backups')) {
+    for (const table of all.filter((t) => !['accounts.sessions', 'private.backups', 'private.participant_sessions', 'private.participant_links'].includes(t))) {
       const sql = `select coalesce(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text), '[]')::text as data from ${table} t`;
       assert.equal((await restored.query(sql)).rows[0].data, (await client.query(sql)).rows[0].data, table);
     }
     assert.ok(await count(restored, 'public.registrations') > 0);
     assert.ok(await count(restored, 'accounts.credentials') > 0);
-    assert.equal(await count(restored, 'accounts.sessions'), 0);
+    for (const table of ['accounts.sessions', 'private.participant_sessions', 'private.participant_links']) assert.equal(await count(restored, table), 0, table);
     assert.equal(await count(restored, 'private.emails'), 0);
     // La copia recuperada funciona: se puede apuntar gente y los contadores siguen.
     const [{ id }] = (await restored.query(`select id from public.events where status = 'published' and registration_deadline > now() limit 1`)).rows;

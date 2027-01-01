@@ -27,7 +27,7 @@ const TAG = 16;
 const deriveKey = (password, salt) => scryptSync(password.normalize('NFC'), salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 2 ** 28 });
 
 // Las sesiones, los enlaces de acceso y los correos por salir no se copian: no deben revivir al recuperar.
-const SKIP = ['accounts.sessions', 'accounts.invitations', 'accounts.attempts', 'private.emails'];
+const SKIP = ['accounts.sessions', 'accounts.invitations', 'accounts.attempts', 'private.emails', 'private.participant_links', 'private.participant_sessions'];
 
 /** Tablas con datos, como «esquema.tabla». */
 export async function dataTables(client) {

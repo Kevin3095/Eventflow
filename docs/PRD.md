@@ -60,6 +60,7 @@ El MVP dará servicio a una sola organización con varios centros. Los centros s
 - Inscribirse mediante formulario.
 - Recibir la confirmación en pantalla y, con la web publicada, también por correo. Si el correo falla, la plaza vale igual.
 - Consultar o liberar su plaza, o su puesto en la lista de espera, con un enlace privado.
+- Si quiere, reunir sus plazas y su historial en «Mis actividades», sin contraseña.
 
 ## 3. Gestión multicentro
 
@@ -150,6 +151,29 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - **Historial:** cada persona ve los avisos de las actividades que gestiona, de los últimos 30 días. Las direcciones solo se muestran si un correo falla. Quien colabora no ve esta pantalla.
 - WhatsApp y SMS quedan fuera: tienen coste.
 
+### Instalaciones
+
+- Pistas, campos, pabellones y salas de cada centro. Las crean y cambian la administración general y las personas responsables de centro; quien organiza las elige y consulta, y quien colabora no las ve.
+- Dos actividades publicadas no pueden coincidir en la misma instalación. Se proponen otras libres y el siguiente hueco. Los borradores no ocupan. En las que admiten varias actividades a la vez solo se avisa.
+- «Otro lugar…» permite escribir una dirección.
+- Poner más plazas de las que caben solo avisa.
+- Cerrar o reservar un rato nunca cancela ni mueve actividades: dice cuáles quedan dentro. El motivo solo lo ve quien organiza.
+- Una instalación con actividades se desactiva; solo se elimina si no se ha usado.
+
+### Actividades que se repiten
+
+- Cada semana, cada dos o cada mes, como mucho durante 6 meses. Cada fecha es una actividad con sus plazas, su espera y su asistencia. Las fechas ocupadas se saltan y se dice por qué.
+- La inscripción se abre 7 o 14 días antes de cada fecha, o ya para todas, y se cierra 2 horas antes.
+- Al cambiar o cancelar se elige entre esa fecha o esa y las siguientes. Las pasadas nunca cambian. Nadie pierde su sitio y cada persona recibe un solo correo.
+- En la web hay una sola tarjeta y una página donde se eligen una o varias fechas. Cada plaza se libera por separado.
+
+### Mis actividades
+
+- Cuenta opcional. Se entra con un enlace enviado al correo, de una hora y un solo uso; la sesión dura 30 días. La web nunca dice si un correo tiene actividades. No da acceso al panel.
+- Enseña las plazas próximas con su QR, el historial, las opiniones y un justificante en PDF de las actividades a las que consta que se asistió. El justificante no acredita una relación laboral ni horas trabajadas.
+- El nombre y el centro se pueden cambiar, también en lo que aún no se ha celebrado. El correo no: es lo que identifica.
+- Borrar la cuenta no quita las plazas. El historial sigue el plazo de borrado de la organización.
+
 ### C. Inscripciones
 
 **Datos solicitados:** nombre y apellidos, correo electrónico, centro de trabajo y evento.
@@ -208,6 +232,9 @@ No cuentan los borradores, los eventos cancelados ni las inscripciones cancelada
 | `events` | Actividades; cada una pertenece a un centro |
 | `sports` | Deportes de cada organización |
 | `photos` | Medidas y autoría de cada foto. Los archivos se guardan aparte |
+| `places`, `place_blocks` | Instalaciones de cada centro y los ratos en que están cerradas o reservadas |
+| `series` | Regla de las actividades que se repiten; cada fecha es un evento |
+| `private.participants` | Cuentas opcionales de participantes, con la huella de sus enlaces y sesiones |
 | `registrations` | Inscripciones y asistencia; cada una pertenece a un evento y a un centro de trabajo |
 | `private.emails`, `messages`, `mail_texts`, `reminders` | Correos por enviar y enviados, mensajes de quien organiza, textos cambiados y recordatorios ya preparados |
 | `private.subscribers`, `subscriber_centers` | Quién ha pedido avisos y de qué centros |
@@ -245,7 +272,7 @@ La definición exacta está en `supabase/migrations`.
 
 ## 9. Funcionalidades futuras
 
-Códigos QR, exportación a Excel, encuestas de satisfacción, historial personal, comparativas entre centros y soporte para otras organizaciones.
+Inventario de material, cursos de varios días con una sola inscripción y web pública para otras organizaciones.
 
 ## 10. Arquitectura técnica
 

@@ -210,6 +210,38 @@ export async function rollPdf(event: { name: string; when: string; place: string
   return s.finish(event.note);
 }
 
+/** Justificante de asistencia, con el nombre con el que se apuntó. */
+export async function certificatePdf(a: { fullName: string; name: string; startsAt: Date; endsAt: Date; location: string; centerName: string }): Promise<Uint8Array> {
+  const s = await Sheet.open(`Justificante de asistencia: ${a.name}`);
+  s.add();
+  const left = 42, inner = W - 84, half = (inner - 24) / 2;
+  s.box(0, 0, W, 82, NAVY);
+  s.write('EventFlow', left, 29, { font: 'title', size: 26, color: WHITE });
+  s.write('Justificante de', left, 132, { font: 'title', size: 54 });
+  s.write('asistencia', left, 183, { font: 'title', size: 54 });
+  let y = 262;
+  for (const row of s.wrap(a.fullName, inner, 'bold', 17)) { s.write(row, left, y, { font: 'bold', size: 17 }); y += 23; }
+  for (const row of s.wrap(`asistió a la actividad «${a.name}».`, inner, 'text', 17)) { s.write(row, left, y, { size: 17 }); y += 23; }
+  y += 22;
+  const day = (date: Date) => { const text = date.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid' }).replace(',', ''); return text.charAt(0).toUpperCase() + text.slice(1); };
+  const time = (date: Date) => date.toLocaleTimeString('es-ES', { hour: 'numeric', minute: '2-digit', timeZone: 'Europe/Madrid' });
+  const facts = [['Fecha', day(a.startsAt) === day(a.endsAt) ? day(a.startsAt) : `Del ${day(a.startsAt).toLowerCase()} al ${day(a.endsAt).toLowerCase()}`],
+    ['Horario', `De ${time(a.startsAt)} a ${time(a.endsAt)}`], ['Lugar', a.location], ['Centro organizador', a.centerName]];
+  for (let i = 0; i < facts.length; i += 2) {
+    const pair = facts.slice(i, i + 2).map(([label, text]) => ({ label, rows: s.wrap(text, half, 'bold', 14) }));
+    pair.forEach(({ label, rows }, j) => {
+      const x = left + j * (half + 24);
+      s.box(x, y, half, 1.5, NAVY);
+      s.write(label, x, y + 12, { size: 14, color: MUTED });
+      rows.forEach((row, k) => s.write(row, x, y + 33 + k * 18, { font: 'bold', size: 14 }));
+    });
+    y += 52 + Math.max(...pair.map((p) => p.rows.length)) * 18;
+  }
+  const note = `Hecho el ${new Date().toLocaleDateString('es-ES', { dateStyle: 'long', timeZone: 'Europe/Madrid' })} con la lista de asistencia de la organización. No acredita una relación laboral ni horas trabajadas.`;
+  s.wrap(note, inner, 'text', 12).forEach((row, i) => s.write(row, left, H - 72 + i * 17, { size: 12, color: MUTED }));
+  return s.doc.save();
+}
+
 /** Cartel de una hoja. `photo`: JPEG de 1200 × 630. */
 export async function posterPdf(event: { name: string; when: string; place: string; spots: string; until: string; url: string }, photo: Uint8Array | null): Promise<Uint8Array> {
   const s = await Sheet.open(event.name);

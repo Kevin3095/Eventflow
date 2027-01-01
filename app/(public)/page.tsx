@@ -11,7 +11,7 @@ import { Court, Icon } from '@/components/icon';
 import { formatLong } from '@/lib/event-options';
 import { finderUrl, isFiltered, matches, nothingFound, PAGE, readFilters, readShown, WHEN, type Filters, type Params } from '@/lib/finder';
 import { writesMail } from '@/lib/mail';
-import { listActiveCenters, listPublicEvents, type PublicEvent } from '@/lib/public-events';
+import { groupSeries, listActiveCenters, listPublicEvents, type PublicEvent } from '@/lib/public-events';
 
 export const metadata: Metadata = { title: 'Próximas actividades' };
 
@@ -24,7 +24,7 @@ const STEPS = [
 const sportsOf = (events: PublicEvent[]) => [...new Map(events.filter((e) => e.sportId && e.availability !== 'cancelled')
   .map((e) => [e.sportId!, { id: e.sportId!, name: e.sportName! }])).values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
-function Cards({ events }: { events: PublicEvent[] }) {
+function Cards({ events }: { events: ReturnType<typeof groupSeries> }) {
   return (
     <ul className="event-cards">{events.map((e) => (
       <li key={e.id} className={`event-card ${e.availability}`}><EventCard {...e} href={`/eventos/${e.id}`} /></li>
@@ -60,7 +60,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const now = new Date();
 
   const featured = filtered ? undefined : all.find((e) => e.featured);
-  const found = all.filter((e) => e !== featured && matches(e, filters, now));
+  const found = groupSeries(all.filter((e) => e !== featured && !(featured?.seriesId && e.seriesId === featured.seriesId) && matches(e, filters, now)), all)
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime()); // Una serie va por la fecha que enseña.
   const sports = sportsOf(all);
   const sport = sports.find((s) => s.id === filters.sport);
   const center = centers.find((c) => c.id === filters.center);
@@ -109,7 +110,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       )}
       <div className="wrap">
         <Finder filters={filters} centers={centers} sports={sports} items={all.filter((e) => matches(e, { ...filters, sport: '', center: '', when: '', free: false }, now))
-          .map(({ sportId, centerId, startsAt, endsAt, spots, availability }) => ({ sportId, centerId, startsAt, endsAt, spots, availability }))} />
+          .map(({ sportId, centerId, startsAt, endsAt, spots, availability, seriesId }) => ({ sportId, centerId, startsAt, endsAt, spots, availability, seriesId }))} />
       </div>
       {filtered ? (
         <section className="wrap section compact" id="actividades">
@@ -130,7 +131,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <p>Prueba con {filters.when ? 'otra fecha' : 'otra búsqueda'} o mira todo lo que viene.</p>
                 <Link className="button" href="/">Quitar filtros</Link>
               </div>
-              {all.length > 0 && <><h2>Lo próximo</h2><Cards events={all.filter((e) => e.availability !== 'cancelled').slice(0, 3)} /></>}
+              {all.length > 0 && <><h2>Lo próximo</h2><Cards events={groupSeries(all.filter((e) => e.availability !== 'cancelled'), all).slice(0, 3)} /></>}
             </>
           )}
         </section>

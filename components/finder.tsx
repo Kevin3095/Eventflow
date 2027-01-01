@@ -10,7 +10,7 @@ type Option = { id: string; name: string };
 type Props = {
   filters: Filters; centers: Option[]; sports: Option[];
   /** Actividades que encajan con el texto buscado, sin sus textos: para contar mientras se eligen filtros. */
-  items: Omit<Findable, 'name' | 'description' | 'sportName'>[];
+  items: (Omit<Findable, 'name' | 'description' | 'sportName'> & { /** Las fechas de una serie cuentan como una actividad. */ seriesId: string | null })[];
 };
 
 /**
@@ -62,12 +62,14 @@ export function Finder({ filters, centers, sports, items }: Props) {
       {draft && (
         <FilterDialog draft={draft} setDraft={setDraft} centers={centers} sports={sports} onClose={() => setDraft(null)}
           // El texto lo busca el servidor: si aún no se ha enviado, no se sabe cuántas habrá.
-          count={draft.text === filters.text ? items.filter((e) => matches({ ...e, name: '', description: '', sportName: null }, { ...draft, text: '' })).length : null}
+          count={draft.text === filters.text ? countCards(items.filter((e) => matches({ ...e, name: '', description: '', sportName: null }, { ...draft, text: '' }))) : null}
           onApply={(next) => { setDraft(null); router.push(finderUrl(next)); }} />
       )}
     </>
   );
 }
+
+const countCards = (items: { seriesId: string | null }[]) => items.filter((e) => !e.seriesId).length + new Set(items.map((e) => e.seriesId).filter(Boolean)).size;
 
 function FilterDialog({ draft, setDraft, centers, sports, count, onApply, onClose }: {
   draft: Filters; setDraft: (f: Filters) => void; centers: Option[]; sports: Option[]; count: number | null;

@@ -1,7 +1,6 @@
 // Opiniones. La base de datos las da sin decir de quién son, y solo cuando hay suficientes.
-import { asService, asUser } from './db';
+import { asUser } from './db';
 import type { ReminderSettings } from './notices';
-import { digest } from './token';
 
 export const MAX_COMMENT = 500;
 
@@ -27,7 +26,3 @@ export const getReviewSettings = (userId: string): Promise<ReminderSettings> => 
 
 /** «4,5», siempre con un decimal. */
 export const formatRating = (value: number) => value.toLocaleString('es-ES', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-
-/** Lo guarda quien tiene el enlace privado de la inscripción. */
-export const saveOwnReview = (token: string, rating: number, comment: string) =>
-  asService((c) => c.query('select public.save_own_review($1, $2, $3)', [digest(token), rating, comment]));

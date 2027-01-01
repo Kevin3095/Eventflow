@@ -9,7 +9,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
       <header className="topbar">
         <div className="wrap">
           <Link href="/" className="logo">EventFlow</Link>
-          <PublicNav />
+          <PublicNav account={writesMail()} />
         </div>
       </header>
       <main>{children}</main>

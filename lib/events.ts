@@ -15,6 +15,7 @@ export type EventRow = {
   pending: number;
   /** Personas en la lista de espera. Quien colabora no la ve: siempre 0. */
   waiting: number;
+  seriesId: string | null;
 };
 
 // Las fechas del formulario son siempre hora de Madrid, sea cual sea la zona del equipo.
@@ -38,7 +39,7 @@ export const listEvents = (userId: string, centerId?: string): Promise<EventRow[
     `select e.id, e.name, e.category, c.name as "centerName", e.starts_at as "startsAt", e.status, e.capacity,
             e.ends_at < now() as past, e.registration_deadline as "registrationDeadline",
             private.active_registrations(e.id) as registrations, e.archived_at is not null as archived,
-            e.sport_id as "sportId", s.name as "sportName", ${PENDING} as pending, ${WAITING} as waiting,
+            e.sport_id as "sportId", s.name as "sportName", ${PENDING} as pending, ${WAITING} as waiting, e.series_id as "seriesId",
             json_build_object('startsAt', ${local('starts_at')}, 'endsAt', ${local('ends_at')},
               'registrationOpensAt', ${local('registration_opens_at')},
               'registrationDeadline', ${local('registration_deadline')}) as local,
@@ -56,7 +57,7 @@ export const listEvents = (userId: string, centerId?: string): Promise<EventRow[
  */
 export const listCalendar = (userId: string, from: string, to: string | null): Promise<CalendarItem[]> => asUser(userId, async (c) =>
   (await c.query(
-    `select e.id, e.name, e.category, e.sport_id as "sportId", e.center_id as "centerId", c.name as "centerName", e.location, e.status, e.capacity,
+    `select e.id, e.name, e.category, e.sport_id as "sportId", e.center_id as "centerId", c.name as "centerName", e.location, e.place_id as "placeId", e.series_id as "seriesId", e.status, e.capacity,
             ${local('starts_at')} as "startsAt", ${local('ends_at')} as "endsAt",
             ${local('registration_opens_at')} as "registrationOpensAt", ${local('registration_deadline')} as "registrationDeadline",
             e.starts_at as start, e.ends_at as "end", e.ends_at < now() as past, e.starts_at <= now() as started, e.created_by as "createdBy",
@@ -149,6 +150,9 @@ export const getEntry = (userId: string, code: string): Promise<{
   attendance: Attendance; arrivedAt: Date | null; open: boolean; eventStatus: EventStatus;
 } | null> => asUser(userId, async (c) => (await c.query('select * from public.get_entry($1)', [code])).rows[0] ?? null);
 
+/** Las fechas siguientes a `e` de su misma serie que aún se pueden cambiar. */
+export const LATER = `l.series_id = e.series_id and l.id <> e.id and l.starts_at > e.starts_at and l.starts_at > now() and l.status <> 'cancelled' and l.archived_at is null`;
+
 export type EventDetail = EventValues & {
   id: string; status: EventStatus; past: boolean; started: boolean; registrations: number; pending: number; waiting: number; archived: boolean;
   start: Date; end: Date; deadline: Date;
@@ -160,6 +164,9 @@ export type EventDetail = EventValues & {
   everRegistered: boolean;
   photoWidth: number | null; photoHeight: number | null;
   cancelReason: string;
+  seriesId: string | null;
+  /** Fechas siguientes de la serie que aún se pueden cambiar, y las personas apuntadas o en espera contando esta, cada una una vez. */
+  later: number; laterPublished: number; laterPeople: number;
 };
 
 /** Actividad que ocupa ahora la portada. Solo para la administración general. */
@@ -180,5 +187,9 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
             coalesce(e.photo_alt, '') as "photoAlt", e.photo_x::text as "photoX", e.photo_y::text as "photoY",
             e.map_place as "mapPlace", coalesce(e.map_target, '') as "mapTarget",
             case when e.send_reminder then '1' else '' end as "sendReminder", case when e.ask_review then '1' else '' end as "askReview", e.cancel_reason as "cancelReason",
+            coalesce(e.place_id::text, '') as "placeId", e.series_id as "seriesId", (select count(*)::int from public.events l where ${LATER}) as later,
+            (select count(*)::int from public.events l where l.status = 'published' and ${LATER}) as "laterPublished",
+            (select count(distinct r.email)::int from public.registrations r join public.events l on l.id = r.event_id
+             where r.status in ('active', 'waiting') and (l.id = e.id or (${LATER}))) as "laterPeople",
             p.width as "photoWidth", p.height as "photoHeight"
      from public.events e left join public.photos p on p.id = e.photo_id where e.id = $1`, [id])).rows[0] ?? null);

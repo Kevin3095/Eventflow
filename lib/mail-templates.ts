@@ -2,11 +2,11 @@
 // También se usa en el navegador, para la vista previa.
 import { formatMoment, formatWhen, isEmail, lines, list, roleLabel, type Role } from './event-options';
 
-export type MailKind = EditableKind | 'message' | 'new' | 'places' | 'subscribe' | 'access' | 'reset';
+export type MailKind = EditableKind | 'message' | 'new' | 'places' | 'subscribe' | 'access' | 'reset' | 'login';
 export const MAIL_KINDS: Record<MailKind, string> = {
   confirmed: 'Inscripción confirmada', waiting: 'Lista de espera', promoted: 'Plaza conseguida', released: 'Plaza liberada',
   changed: 'Cambio en la actividad', reminder: 'Recordatorio', cancelled: 'Actividad cancelada', review: 'Opinión', message: 'Mensaje',
-  new: 'Nueva actividad', places: 'Quedan plazas', subscribe: 'Confirmar los avisos', access: 'Acceso al panel', reset: 'Contraseña nueva',
+  new: 'Nueva actividad', places: 'Quedan plazas', subscribe: 'Confirmar los avisos', access: 'Acceso al panel', reset: 'Contraseña nueva', login: 'Entrar en Mis actividades',
 };
 
 export type MailText = { subject: string; title: string; body: string };
@@ -41,6 +41,8 @@ export type MailData = {
   today: boolean;
   /** Texto cambiado por la administración. */
   custom: MailText | null;
+  /** Varias fechas de la misma actividad en un solo correo, cada una con su enlace. */
+  dates?: { place: number | null; before: Facts | null; facts: Facts; link: string }[];
 };
 /** Fechas en formato ISO. */
 type Facts = { startsAt: string; endsAt: string; location: string; centerId: string; centerName: string };
@@ -54,7 +56,7 @@ const whenOf = (f: Facts) => formatWhen(new Date(f.startsAt), new Date(f.endsAt)
 const dayOf = (iso: string) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 
 /** Qué ha cambiado, para el asunto y para mostrar el dato anterior tachado. */
-function changes({ before: b, nowFacts: n }: MailData) {
+function changes({ before: b, nowFacts: n }: Pick<MailData, 'before' | 'nowFacts'>) {
   if (!b || !n) return { what: 'Cambio', title: 'Ha cambiado la actividad' };
   const day = dayOf(b.startsAt) !== dayOf(n.startsAt);
   const when = whenOf(b) !== whenOf(n);
@@ -70,21 +72,56 @@ const HOURS = { access: 'durante 7 días', reset: 'durante 1 hora' };
 const notMe = (what: string) => `Alguien se apuntó con esta dirección. Si no fuiste tú, pulsa el botón y ${what}.`;
 
 const SHOW_QR = 'Al llegar, enseña el QR que verás con el botón.';
+const SHOW_QR_DATES = 'Al llegar, enseña el QR que verás en el enlace de ese día.';
 
 const spotsLeft = (n: number) => (n === 1 ? 'Queda 1 plaza' : `Quedan ${n} plazas`);
+
+/** El mismo aviso para varias fechas: una persona recibe un solo correo. */
+function writeDates(m: MailData, dates: NonNullable<MailData['dates']>, site: string, text: (kind: EditableKind) => Omit<MailText, 'body'> & { body: string[] }): Text {
+  const count = `${dates.length} fechas`;
+  const hello = `Hola, ${m.fullName}.`;
+  const common = { event: true, privacy: true, button: ['Ver todas las fechas', `${site}/eventos/${m.eventId}`] as [string, string] };
+  const personal = 'Cada fecha tiene su enlace y se puede dejar por separado. Son personales: no reenvíes este correo.';
+  if (m.kind === 'cancelled') {
+    const t = text('cancelled');
+    return {
+      ...common, subject: `${t.subject} (${count})`, title: t.title, lead: [`${hello} Estas fechas no se van a celebrar. No tienes que hacer nada.`],
+      after: [...(m.body ? [['Motivo:', m.body] as Paragraph] : []), 'Si las guardaste en tu calendario, bórralas también allí.'], foot: 'Te escribimos porque te apuntaste a esta actividad.',
+    };
+  }
+  if (m.kind === 'changed') {
+    const found = dates.map((d) => changes({ before: d.before, nowFacts: d.facts }));
+    const same = found.every((f) => f.what === found[0].what);
+    return {
+      ...common, subject: `${same ? found[0].what : 'Cambios'}: ${m.eventName} (${count})`, title: same ? found[0].title : 'Hay cambios',
+      lead: [`${hello} Conservas tu sitio en todas: no tienes que apuntarte otra vez.`], after: [...text('changed').body, personal],
+      foot: 'Alguien se apuntó con esta dirección. Si no fuiste tú, deja cada fecha desde su enlace.',
+    };
+  }
+  const waiting = dates.filter((d) => d.place).length;
+  const t = text(waiting === dates.length ? 'waiting' : 'confirmed');
+  return {
+    ...common, subject: `${t.subject} (${count})`, title: t.title,
+    lead: waiting === dates.length ? [`${hello} Estás en la lista de espera de estas fechas.`]
+      : [`${hello} ${waiting ? `Tienes plaza en ${dates.length - waiting === 1 ? '1 fecha' : `${dates.length - waiting} fechas`} y esperas en ${waiting === 1 ? 'otra' : `otras ${waiting}`}.` : t.body[0]}`, ...(waiting ? [] : t.body.slice(1))],
+    after: [...(waiting === dates.length ? t.body : waiting ? ['Si se libera una plaza y te toca, será tuya y te escribiremos.', SHOW_QR_DATES] : [SHOW_QR_DATES]), personal],
+    foot: 'Alguien se apuntó con esta dirección. Si no fuiste tú, deja cada fecha desde su enlace.',
+  };
+}
 
 function write(m: MailData, site: string, link: string): Text {
   const hello = m.fullName ? `Hola, ${m.fullName}.` : 'Hola.';
   const fill = (text: string) => text.replace(/\{(nombre|actividad|centro)\}/g, (_, key: keyof typeof INSERTS) =>
     ({ nombre: m.fullName, actividad: m.eventName, centro: m.centerName })[key]);
   const own = (kind: EditableKind) => {
-    const { subject, title, body } = kind === 'reminder' && m.today ? TODAY : m.custom ?? ORIGINAL[kind];
+    const { subject, title, body } = kind === 'reminder' && m.today ? TODAY : (kind === m.kind && m.custom) || ORIGINAL[kind];
     return { subject: fill(subject), title: fill(title), body: lines(fill(body)) };
   };
   /** El saludo y el mensaje, en el mismo párrafo. */
   const greet = ([first, ...rest]: string[]) => [`${hello} ${first}`, ...rest];
   const mine: [string, string] = ['Ver mi inscripción', link];
   const others: [string, string] = ['Ver otras actividades', `${site}/#actividades`];
+  if (m.dates) return writeDates(m, m.dates, site, own);
   switch (m.kind) {
     case 'confirmed': { const t = own('confirmed'); return {
       ...t, lead: greet(t.body), event: true, button: mine, privacy: true, foot: notMe('libera la plaza'),
@@ -164,6 +201,11 @@ function write(m: MailData, site: string, link: string): Text {
       button: ['Elegir contraseña nueva', link], after: [`El botón funciona una sola vez, ${HOURS.reset}. Al cambiarla se cierran las sesiones abiertas.`],
       foot: 'Si no lo has pedido tú, no hagas nada: tu contraseña sigue siendo la misma.',
     };
+    case 'login': return {
+      subject: 'Tu enlace para entrar en EventFlow', title: 'Entra en tus actividades', lead: ['Hola. Pulsa el botón para ver tus plazas y tu historial.'], privacy: true,
+      button: ['Entrar', link], after: ['El enlace sirve una sola vez y caduca en una hora.'],
+      foot: 'Si no lo has pedido tú, no hagas nada: nadie puede entrar sin este correo.',
+    };
   }
 }
 
@@ -183,11 +225,16 @@ export function renderMail(m: MailData, site: string, link: string): { subject: 
   const written = write(m, site, link);
   const t = { ...written, subject: written.subject.replace(/\s+/g, ' ').trim() };
   const [label, url] = t.button;
-  const when = t.event ? formatWhen(m.startsAt, m.endsAt) : '';
+  const when = t.event && !m.dates ? formatWhen(m.startsAt, m.endsAt) : '';
   const contact = t.event && m.kind !== 'released' && m.kind !== 'review' ? `Contacto: ${m.contact}` : '';
-  const old = m.kind === 'changed' ? changes(m) : null;
+  const old = m.kind === 'changed' && !m.dates ? changes(m) : null;
   const was = (text?: string) => (text ? `<br><span style="color:#4d6073">Antes: <s>${esc(text)}</s></span>` : '');
   const [center, oldCenter] = old?.center ?? [];
+  const dates = (m.dates ?? []).map((d) => ({
+    when: whenOf(d.facts), location: d.facts.location, old: m.kind === 'changed' ? changes({ before: d.before, nowFacts: d.facts }) : null,
+    center: d.before && d.before.centerId !== d.facts.centerId && m.kind === 'changed' ? d.facts.centerName : '',
+    state: m.kind === 'cancelled' ? 'Cancelada' : d.place ? `En espera, puesto ${d.place}` : 'Tienes plaza', link: m.kind === 'cancelled' ? '' : d.link, see: d.place ? 'Ver mi puesto' : 'Ver mi inscripción',
+  }));
   const privacy = t.privacy ? `${site}/privacidad` : '';
   // Tablas y estilos en cada elemento: es lo único que entienden todos los programas de correo.
   const html = `<!doctype html>
@@ -197,13 +244,16 @@ export function renderMail(m: MailData, site: string, link: string): { subject: 
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;color:#0e2a47;text-align:left">
 <tr><td style="background:#0e2a47;color:#ffffff;padding:16px 24px;font-size:20px;font-weight:bold">EventFlow</td></tr>
 <tr><td style="background:#22c9bf;padding:24px"><h1 style="margin:0;font-size:32px;line-height:1.1">${esc(t.title)}</h1></td></tr>
-<tr><td style="padding:24px 24px 12px">${t.lead.map(p).join('\n')}${t.event ? `
+<tr><td style="padding:24px 24px 12px">${t.lead.map(p).join('\n')}${m.dates ? `
+<p style="margin:0 0 12px"><b style="font-size:20px">${esc(m.eventName)}</b>${contact && `<br><span style="color:#4d6073">${esc(contact)}</span>`}</p>
+${dates.map((d) => `<div style="border-left:5px solid #22c9bf;padding-left:16px;margin:0 0 16px"><b>${esc(d.when)}</b>${was(d.old?.when)}<br>${esc(d.location)}${was(d.old?.place)}${d.center && `<br>Centro: ${esc(d.center)}`}<br>${d.state}${d.link && ` · <a href="${esc(d.link)}" style="color:#0b6f6a;font-weight:bold">${d.see}</a>`}</div>`).join('\n')}` : t.event ? `
 <div style="border-left:5px solid #22c9bf;padding-left:16px;margin:0 0 20px"><b style="font-size:20px">${esc(m.eventName)}</b><br>${esc(when)}${was(old?.when)}<br>${esc(m.location)}${was(old?.place)}${center ? `<br>Centro: ${esc(center)}${was(oldCenter)}` : ''}${contact && `<br><span style="color:#4d6073">${esc(contact)}</span>`}</div>` : ''}
 <p style="margin:0 0 20px"><a href="${esc(url)}" style="display:inline-block;background:#0b6f6a;color:#ffffff;font-size:17px;font-weight:bold;text-decoration:none;padding:15px 24px;border-radius:8px">${esc(label)}</a></p>
 ${t.after.map(p).join('\n')}</td></tr>
 <tr><td style="border-top:1px solid #d5dfe5;padding:18px 24px;font-size:14px;color:#4d6073">${esc(t.foot)}${privacy && `<br><a href="${esc(privacy)}" style="color:#0b6f6a">Cómo usamos tus datos</a>`}${t.unsubscribe ? `<br><a href="${esc(t.unsubscribe)}" style="color:#0b6f6a;font-weight:bold">No quiero más avisos</a>` : ''}</td></tr>
 </table></td></tr></table></body></html>`;
-  const text = [t.title, ...t.lead, t.event && [m.eventName, when, old?.when && `Antes: ${old.when}`, m.location, old?.place && `Antes: ${old.place}`,
+  const text = [t.title, ...t.lead, m.dates ? [m.eventName, contact, ...dates.map((d) => ['', d.when, d.old?.when && `Antes: ${d.old.when}`, d.location, d.old?.place && `Antes: ${d.old.place}`,
+    d.center && `Centro: ${d.center}`, d.state, d.link && `${d.see}: ${d.link}`].filter((x, i) => !i || x).join('\n'))].filter(Boolean).join('\n') : t.event && [m.eventName, when, old?.when && `Antes: ${old.when}`, m.location, old?.place && `Antes: ${old.place}`,
     center && `Centro: ${center}. Antes: ${oldCenter}`, contact].filter(Boolean).join('\n'),
     `${label}: ${url}`, ...t.after.map(flat), t.foot, privacy && `Cómo usamos tus datos: ${privacy}`,
     t.unsubscribe && `No quiero más avisos: ${t.unsubscribe}`].filter(Boolean).join('\n\n');

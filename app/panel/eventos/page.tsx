@@ -8,6 +8,7 @@ import { Occupancy } from '@/components/occupancy';
 import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
 import { formatDate, list, plain } from '@/lib/event-options';
+import { countDates } from '@/lib/repeat';
 import { isUuid, listCenters, listEvents, listSports, type EventRow } from '@/lib/events';
 
 export const metadata: Metadata = { title: 'Eventos' };
@@ -20,6 +21,17 @@ const VIEWS = {
   archivados: { label: 'Archivados', empty: 'No hay eventos archivados.', match: (e: EventRow) => e.archived },
 };
 type View = keyof typeof VIEWS;
+
+/** Lo que falta de una serie ocupa una sola fila: la de su próxima fecha. Quien colabora pasa lista en cada una y las ve todas. */
+function rowsOf(events: EventRow[], view: View, canManage: boolean): (EventRow & { dates: number })[] {
+  const grouped = canManage && (view === 'proximos' || view === 'borradores');
+  const rows: (EventRow & { dates: number })[] = [];
+  for (const e of events.filter(VIEWS[view].match)) {
+    const row = grouped && e.seriesId ? rows.find((r) => r.seriesId === e.seriesId) : undefined;
+    if (row) row.dates += 1; else rows.push({ ...e, dates: 1 });
+  }
+  return rows;
+}
 type Search = { centro?: string | string[]; deporte?: string | string[]; estado?: string | string[]; buscar?: string | string[]; aviso?: string | string[] };
 
 export default async function EventsPage({ searchParams }: { searchParams: Promise<Search> }) {
@@ -35,7 +47,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
   const [allCenters, sports, all] = await Promise.all([listCenters(organizer.id), listSports(organizer.id), listEvents(organizer.id, centerId)]);
   const centers = allCenters.filter((c) => c.mine);
   const found = all.filter((e) => plain(e.name).includes(plain(search)) && (!sportId || e.sportId === sportId));
-  const events = found.filter(VIEWS[view].match);
+  const events = rowsOf(found, view, canManage);
   const filtered = Boolean(centerId || sportId || search);
 
   const viewUrl = (key: string) => `/panel/eventos?${new URLSearchParams({
@@ -54,10 +66,11 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
         {canManage && <Link className="button" href="/panel/eventos/nuevo"><Icon name="plus" />Crear evento</Link>}
       </div>
       {aviso === 'eliminado' && <p className="notice ok" role="status">Borrador eliminado.</p>}
+      {aviso === 'eliminados' && <p className="notice ok" role="status">Borradores eliminados.</p>}
       <nav className="tabs" aria-label="Estado de los eventos">
         {views.map(([key, v]) => (
           <Link key={key} href={viewUrl(key)} aria-current={key === view ? 'page' : undefined}>
-            {v.label} <span>{found.filter(v.match).length}</span>
+            {v.label} <span>{rowsOf(found, key as View, canManage).length}</span>
           </Link>
         ))}
       </nav>
@@ -100,10 +113,10 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                   <div className="with-tile">
                     {e.photo ? <span className="thumb"><EventPhoto photo={{ ...e.photo, alt: '' }} sizes="6rem" /></span>
                       : <DateTile date={e.startsAt} category={e.category} />}
-                    <div><Link href={canManage ? `/panel/eventos/${e.id}` : `/panel/eventos/${e.id}/inscritos`}>{e.name}</Link><span className="email">{e.sportName && `${e.sportName} · `}{e.centerName}</span></div>
+                    <div><Link href={e.dates > 1 ? `/panel/eventos/series/${e.seriesId}` : canManage ? `/panel/eventos/${e.id}` : `/panel/eventos/${e.id}/inscritos`}>{e.name}</Link><span className="email">{e.sportName && `${e.sportName} · `}{e.centerName}</span>{canManage && e.seriesId && <span className="email repeats"><Icon name="repeat" />{e.dates > 1 ? countDates(e.dates) : 'Se repite'} · <Link href={`/panel/eventos/series/${e.seriesId}`}>Ver todas<span className="sr-only"> las fechas de {e.name}</span></Link></span>}</div>
                   </div>
                 </td>
-                <td>{formatDate.format(e.startsAt)}</td>
+                <td>{e.dates > 1 && 'Próxima: '}{formatDate.format(e.startsAt)}</td>
                 <td className="occupancy">{e.status === 'draft' ? <>{e.capacity} plazas</> : (
                   <><p><b>{e.registrations} de {e.capacity}</b><span>{Math.round((e.registrations / e.capacity) * 100)} %</span></p>
                     <Occupancy taken={e.registrations} capacity={e.capacity} /></>

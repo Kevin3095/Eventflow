@@ -84,7 +84,9 @@ export type Center = {
   mine: boolean;
 };
 export type EventValues = {
-  name: string; description: string; category: string; centerId: string; location: string; contact: string;
+  name: string; description: string; category: string; centerId: string; contact: string;
+  /** Instalación, o vacío si el lugar se escribe a mano. El nombre y el mapa salen de ella. */
+  placeId: string; location: string;
   startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string; capacity: string;
   sportId: string; level: string; whatToBring: string; rules: string;
   photoId: string; photoAlt: string; photoX: string; photoY: string;
@@ -99,11 +101,13 @@ export type EventValues = {
 export type LocalDates = { startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string };
 export type RegistrationValues = { fullName: string; email: string; workCenterId: string };
 export type RegistrationState = {
-  errors?: Partial<Record<keyof RegistrationValues, string>>; message?: string;
+  errors?: Partial<Record<keyof RegistrationValues | 'dates', string>>; message?: string;
   /** Terminó bien: con plaza o, si hay `position`, en la lista de espera. El enlace solo se conoce ahora. */
   registered?: { email: string; url: string; position?: number;
     /** Ha pedido avisos: falta que los confirme desde su correo. */
-    announcements?: boolean };
+    announcements?: boolean;
+    /** Si se ha apuntado a varias fechas de una serie: cada una con su enlace y su puesto, si espera. */
+    dates?: { when: string; url: string; position?: number }[] };
 };
 export type RegistrationStatus = 'active' | 'waiting' | 'cancelled';
 export const REGISTRATION_STATUS = { active: 'Activa', waiting: 'En espera', cancelled: 'Cancelada' } as const satisfies Record<RegistrationStatus, string>;
@@ -126,7 +130,7 @@ export type Participant = {
   email: string; fullName: string; centerName: string;
   activities: { id: string; name: string; day: string; date: string; state: string; result: 'upcoming' | Attendance }[];
 };
-export type FormState = { errors?: Partial<Record<keyof EventValues, string>>; message?: string; ok?: boolean;
+export type FormState = { errors?: Partial<Record<keyof EventValues | 'repeat', string>>; message?: string; ok?: boolean;
   /** Acaba de publicarse: se ofrece anunciarla. */
   published?: boolean };
 export type AccessState = {

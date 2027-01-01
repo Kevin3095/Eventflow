@@ -76,6 +76,7 @@ export function periodOf(view: View, day: string): Period {
 /** Un evento tal como lo dibuja el calendario. Las fechas locales son «2027-01-15T18:30», en hora de Madrid. */
 export type CalendarItem = {
   id: string; name: string; category: Category; sportId: string | null; centerId: string; centerName: string; location: string;
+  placeId: string | null; seriesId: string | null;
   startsAt: string; endsAt: string; registrationOpensAt: string; registrationDeadline: string;
   /** «Viernes 15 de enero, de 18:30 a 20:30» */
   when: string;

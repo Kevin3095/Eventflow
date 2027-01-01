@@ -4,8 +4,11 @@ import { ACTIVITY_LIMIT, listActivity, listPeople, type Activity } from '@/lib/a
 import { requireAdmin } from '@/lib/auth';
 import { formatDate } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
+import { countDates } from '@/lib/repeat';
 
 export const metadata: Metadata = { title: 'Actividad' };
+
+const dates = (n: string | null) => `${countDates(Number(n))} de una actividad que se repite`;
 
 const ACTIONS: Record<string, (target: string | null) => string> = {
   event_created: () => 'Creó un borrador',
@@ -45,6 +48,20 @@ const ACTIONS: Record<string, (target: string | null) => string> = {
   center_renamed: () => 'Cambió el nombre de un centro',
   center_activated: () => 'Activó un centro',
   center_deactivated: () => 'Desactivó un centro',
+  place_created: () => 'Añadió una instalación',
+  place_updated: () => 'Cambió una instalación',
+  place_activated: () => 'Activó una instalación',
+  place_deactivated: () => 'Desactivó una instalación',
+  place_deleted: () => 'Eliminó una instalación',
+  place_closed: () => 'Cerró una instalación',
+  place_reserved: () => 'Reservó una instalación',
+  place_opened: () => 'Quitó un cierre o una reserva',
+  series_created: (n) => `Creó borradores de ${dates(n)}`,
+  series_published: (n) => `Publicó ${dates(n)}`,
+  series_updated: (n) => `Editó ${dates(n)}`,
+  series_cancelled: (n) => `Canceló ${dates(n)}`,
+  series_dates_added: (n) => `Añadió ${dates(n)}`,
+  series_drafts_deleted: (n) => `Eliminó ${n === '1' ? '1 borrador' : `${n} borradores`} de una serie`,
   sport_created: () => 'Añadió un deporte',
   sport_renamed: () => 'Cambió el nombre de un deporte',
   sport_activated: () => 'Activó un deporte',

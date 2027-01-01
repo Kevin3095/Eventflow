@@ -38,6 +38,10 @@ const PATHS = {
   book: <path d="M10 5C8 3.5 5.5 3.2 2.5 3.5v12c3-.3 5.5 0 7.5 1.5 2-1.5 4.5-1.8 7.5-1.5v-12c-3-.3-5.5 0-7.5 1.5zM10 5v12" strokeLinejoin="round" />,
   cup: <path d="M4 6h10v6a4 4 0 01-4 4H8a4 4 0 01-4-4zM14 8h1.5a2 2 0 010 4H14M7 2v2M11 2v2" />,
   alert: <path d="M10 3l8 14H2zM10 8.5v4M10 14.5v.500" strokeLinejoin="round" />,
+  court: <path d="M2.500 4h15v12h-15zM10 4v12M2.500 8h3v4h-3M17.500 8h-3v4h3" />,
+  lock: <path d="M4.500 9h11v8h-11zM7 9V6a3 3 0 016 0v3" />,
+  repeat: <path d="M4 8a6 6 0 0111-2l1.500 2M16.500 4v4h-4M16 12a6 6 0 01-11 2l-1.500-2M3.500 16v-4h4" />,
+  user: <><circle cx="10" cy="7" r="3.500" /><path d="M3.500 17.500c0-3.500 3-5.500 6.500-5.500s6.500 2 6.500 5.500" /></>,
   pin: <><path d="M10 18s6-5.5 6-10A6 6 0 004 8c0 4.5 6 10 6 10z" /><circle cx="10" cy="8" r="2" /></>,
 };
 

@@ -1,10 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { Tick } from '@/components/registration-form';
 import { ReviewForm } from '@/components/review-form';
 import { Stars } from '@/components/stars';
 import { formatDay, formatLong } from '@/lib/event-options';
 import { getOwnRegistration, ownPath, reviewPath } from '@/lib/own-registration';
+import { isUuid } from '@/lib/events';
+import { getPerson } from '@/lib/participant';
+import { ACCOUNT } from '@/lib/participant-links';
 import { getPublicEvent } from '@/lib/public-events';
 
 // Como «Mi inscripción»: el enlace es secreto.
@@ -14,9 +18,11 @@ export default async function ReviewPage({ params, searchParams }: {
   params: Promise<{ token: string }>; searchParams: Promise<{ cambiar?: string | string[] }>;
 }) {
   const { token } = await params;
+  const account = isUuid(token);
+  if (account && !await getPerson()) redirect(ACCOUNT);
   const own = await getOwnRegistration(token);
   const event = own && await getPublicEvent(own.eventId);
-  const others = <Link className="button dark" href="/#actividades">Ver otras actividades</Link>;
+  const others = account ? <Link className="button dark" href={`${ACCOUNT}?ver=historial`}>Volver a mis actividades</Link> : <Link className="button dark" href="/#actividades">Ver otras actividades</Link>;
   if (!own || !event) {
     return (
       <section className="wrap section own-out">

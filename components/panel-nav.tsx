@@ -19,8 +19,10 @@ const MANAGE = [
   { href: '/panel/participantes', label: 'Participantes', icon: 'people' },
   { href: '/panel/estadisticas', label: 'Estadísticas', icon: 'bars' },
 ] as const;
+const PLACES = { href: '/panel/instalaciones', label: 'Instalaciones', icon: 'court' } as const;
 const ADMIN = [
   { href: '/panel/centros', label: 'Centros', icon: 'pin' },
+  PLACES,
   { href: '/panel/deportes', label: 'Deportes', icon: 'ball' },
   { href: '/panel/personas', label: 'Personas y accesos', icon: 'key' },
   { href: '/panel/actividad', label: 'Actividad', icon: 'clock' },
@@ -36,7 +38,7 @@ export function PanelNav({ userName, role }: { userName: string; role: Role }) {
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   const toggle = useRef<HTMLButtonElement>(null);
-  const links = [...(role === 'collaborator' ? [EVENTS, CALENDAR] : MANAGE), ...(role === 'admin' ? ADMIN : [])];
+  const links = [...(role === 'collaborator' ? [EVENTS, CALENDAR] : MANAGE), ...(role === 'admin' ? ADMIN : role === 'collaborator' ? [] : [PLACES])];
   const current = links.filter((l) => l.href === pathname || (l.href !== '/panel' && pathname.startsWith(`${l.href}/`)))
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 

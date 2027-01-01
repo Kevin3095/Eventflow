@@ -5,9 +5,10 @@ import { redirect } from 'next/navigation';
 import { isEmail, type RegistrationState } from '@/lib/event-options';
 import { isUuid } from '@/lib/events';
 import { mailSoon, writesMail } from '@/lib/mail';
-import { getOwnRegistration, isExpected, ownUrl, register, release, reviewPath } from '@/lib/own-registration';
+import { getOwnRegistration, isExpected, ownUrl, register, registerForDates, release, reviewPath, saveOwnReview } from '@/lib/own-registration';
+import { dayOf, getPublicEvent } from '@/lib/public-events';
 import { allowAttempt, clientAddress } from '@/lib/rate-limit';
-import { MAX_COMMENT, saveOwnReview } from '@/lib/reviews';
+import { MAX_COMMENT } from '@/lib/reviews';
 import { siteUrl } from '@/lib/site';
 import { requestSubscription } from '@/lib/subscriptions';
 
@@ -26,6 +27,29 @@ const ERRORS: Record<string, RegistrationState> = {
   EVENT_FULL: { message: 'Se acaba de completar. Si quieres, entra en la lista de espera.' },
 };
 
+// Al apuntarse a varias fechas hay que decir en cuál está el problema.
+const DATE_ERRORS: Record<string, (day: string) => string> = {
+  EVENT_NOT_FOUND: (day) => `El ${day} ya no está disponible.`,
+  EVENT_CANCELLED: (day) => `El ${day} se ha cancelado.`,
+  REGISTRATION_CLOSED: (day) => `La inscripción del ${day} ha terminado.`,
+  REGISTRATION_NOT_OPEN: (day) => `La inscripción del ${day} aún no está abierta.`,
+  ALREADY_REGISTERED: (day) => `Este correo ya está inscrito el ${day}. Quita esa fecha.`,
+  ALREADY_WAITING: (day) => `Este correo ya está en la lista de espera del ${day}. Quita esa fecha.`,
+  EVENT_FULL: (day) => `El ${day} se acaba de completar. Si dejas la fecha marcada, entrarás en su lista de espera.`,
+};
+
+/** Apunta a las fechas elegidas, todas o ninguna. */
+async function registerDates(person: { fullName: string; email: string; workCenterId: string }, dates: string[], waitlist: string[]): Promise<NonNullable<RegistrationState['registered']>['dates']> {
+  const tokens = await registerForDates(person, dates, waitlist);
+  const site = await siteUrl();
+  const all = await Promise.all(tokens.map(async (token) => {
+    const own = await getOwnRegistration(token);
+    const event = own && await getPublicEvent(own.eventId);
+    return { at: event?.startsAt.getTime() ?? 0, when: event ? dayOf(event.startsAt) : '', url: ownUrl(site, token), position: own?.status === 'waiting' ? own.ahead + 1 : undefined };
+  }));
+  return all.sort((a, b) => a.at - b.at).map(({ when, url, position }) => ({ when, url, position }));
+}
+
 export async function registerForEvent(_: RegistrationState, formData: FormData): Promise<RegistrationState> {
   // Es holgado porque en un centro muchas personas comparten la misma dirección.
   if (!await allowAttempt(`inscripcion:${await clientAddress()}`, 30)) {
@@ -37,26 +61,35 @@ export async function registerForEvent(_: RegistrationState, formData: FormData)
   const fullName = value('fullName');
   const email = value('email').toLowerCase();
   const workCenterId = value('workCenterId');
+  const several = value('series') === '1';
+  const dates = [...new Set(formData.getAll('dates').map(String))];
 
   const errors: NonNullable<RegistrationState['errors']> = {};
   if (!fullName) errors.fullName = 'Escribe tu nombre y apellidos.';
   else if (fullName.length > 120) errors.fullName = 'Usa como máximo 120 caracteres.';
   if (!isEmail(email)) errors.email = 'Escribe un correo válido, como nombre@ejemplo.com.';
   if (!isUuid(workCenterId)) errors.workCenterId = 'Elige tu centro de trabajo.';
+  if (several && (!dates.length || dates.length > 60 || !dates.every(isUuid))) errors.dates = 'Elige al menos una fecha.';
   if (Object.keys(errors).length) return { errors };
 
   let state: RegistrationState;
   try {
     const announcements = value('announcements') === '1' && writesMail();
-    const token = await register({ eventId, fullName, email, workCenterId }, value('waitlist') === '1');
+    const chosen = several ? await registerDates({ fullName, email, workCenterId }, dates, formData.getAll('waitlistFor').map(String).filter(isUuid)) : undefined;
+    const token = chosen ? '' : await register({ eventId, fullName, email, workCenterId }, value('waitlist') === '1');
     // Si esto falla, la inscripción ya está hecha y es lo que importa.
     if (announcements) await requestSubscription(email, [workCenterId]).catch((error) => console.error('Error al pedir avisos:', error.message));
     mailSoon();
     // Puede haber entrado con plaza aunque pidiera la lista: lo dice la base de datos.
-    const own = await getOwnRegistration(token);
-    state = { registered: { email, url: ownUrl(await siteUrl(), token), position: own?.status === 'waiting' ? own.ahead + 1 : undefined, announcements } };
+    const own = chosen ? null : await getOwnRegistration(token);
+    state = chosen ? { registered: { email, url: '', announcements, dates: chosen } } : { registered: { email, url: ownUrl(await siteUrl(), token), position: own?.status === 'waiting' ? own.ahead + 1 : undefined, announcements } };
   } catch (error) {
-    const { message = '' } = error as { message?: string };
+    const { message = '', detail = '' } = error as { message?: string; detail?: string };
+    if (several && Object.hasOwn(DATE_ERRORS, message) && isUuid(detail)) {
+      const event = await getPublicEvent(detail);
+      revalidatePath(`/eventos/${eventId}`);
+      return { errors: { dates: DATE_ERRORS[message](event ? dayOf(event.startsAt).toLowerCase() : 'día elegido') } };
+    }
     if (!Object.hasOwn(ERRORS, message)) {
       // Solo el mensaje: el detalle del error podría incluir datos personales.
       console.error('Error al inscribir:', message);

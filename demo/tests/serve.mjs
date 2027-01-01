@@ -9,12 +9,12 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 export function serve(port) {
   const server = createServer(async (request, response) => {
-    const { pathname } = new URL(request.url, 'http://localhost');
+    const { pathname, search } = new URL(request.url, 'http://localhost');
     const send = async (status, file) => { response.writeHead(status, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' }); response.end(await readFile(file)); };
     if (!pathname.startsWith('/Eventflow/')) { response.writeHead(404); return response.end('Fuera de la demo'); }
     const file = join(dist, normalize(decodeURIComponent(pathname.slice('/Eventflow'.length))));
     const info = await stat(file).catch(() => null);
-    if (info?.isDirectory() && !pathname.endsWith('/')) { response.writeHead(301, { location: `${pathname}/` }); return response.end(); }
+    if (info?.isDirectory() && !pathname.endsWith('/')) { response.writeHead(301, { location: `${pathname}/${search}` }); return response.end(); }
     const target = info?.isDirectory() ? join(file, 'index.html') : file;
     return send(...((await stat(target).catch(() => null)) ? [200, target] : [404, join(dist, '404.html')]));
   });

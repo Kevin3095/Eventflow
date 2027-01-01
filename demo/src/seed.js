@@ -16,6 +16,14 @@ const CENTERS = [['00000000-0000-4000-8000-000000000001', 'San Sebastián de los
 const PEOPLE = ['Adri', 'Álex', 'Andrea', 'Ariel', 'Cris', 'Dani', 'Eli', 'Fran', 'Gael', 'Izan', 'Jana', 'Leo', 'Lola', 'Luz', 'Marta', 'Nico', 'Olga', 'Pau', 'Rafa', 'Sam', 'Teo', 'Vera']
   .map((name) => [`${name} Ejemplo`, `${name.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()}@example.com`]);
 
+/** Quien puede entrar en «Mis actividades» sin esperar al correo. */
+export const MEMBER = PEOPLE[5];
+
+// Centro, nombre, tipo, cuántas personas caben y si caben varias actividades a la vez.
+const PLACES = [[0, 'Pista exterior', 'pista', 16], [0, 'Polideportivo', 'pabellon', 80, true], [0, 'Sala polivalente', 'sala', 14], [0, 'Aula 2', 'sala', 20],
+  [1, 'Pista 1', 'pista', 4], [1, 'Pista 2', 'pista', 4], [1, 'Campo municipal', 'campo', 22]];
+const SERIES = '00000000-0000-4000-8000-000000000300';
+
 // Empieza poco después de abrir la demo: así se puede pasar lista y probar el QR.
 const soon = new Date(Math.ceil((Date.now() + 20 * 60_000) / 900_000) * 900_000).toISOString();
 
@@ -32,6 +40,9 @@ const EVENTS = [
   { id: 107, name: 'Taller de primeros auxilios', category: 'formacion', center: 0, day: 21, at: '10:00', hours: 2, capacity: 20, people: 4, place: 'Aula 2', text: 'Qué hacer, y qué no, en los primeros minutos.' },
   { id: 108, name: 'Voleibol mixto', sport: 'Voleibol', center: 0, day: 26, at: '19:00', hours: 2, capacity: 18, people: 0, level: 'todos', place: 'Polideportivo', text: 'Borrador de ejemplo: aún no se ve en la web.', status: 'draft' },
   { id: 109, name: 'Tenis de mesa', category: 'deporte', center: 0, day: 0, at: soon, soon: true, hours: 2, capacity: 12, people: 7, place: 'Sala de juegos', text: 'Partidas rápidas al salir. Hay palas y pelotas.' },
+  // Se repite cada semana: una actividad por fecha.
+  ...[12, 7, 3, 0, 0, 0].map((people, i) => ({ id: 301 + i, name: 'Voleibol semanal', sport: 'Voleibol', center: 0, day: 4 + i * 7, at: '19:00', hours: 1.5, capacity: 12, people, series: true, opens: i > 2 ? 14 : 0,
+    level: 'todos', place: 'Polideportivo', text: 'Cada semana, equipos nuevos. Ven los días que puedas.', bring: 'Zapatillas de suela limpia' })),
   { id: 201, name: 'Cena de bienvenida', category: 'social', center: 0, day: -9, at: '20:30', hours: 3, capacity: 30, people: 18, absent: 2, place: 'Comedor' },
   { id: 202, name: 'Pádel por parejas', sport: 'Pádel', center: 1, day: -16, at: '19:00', hours: 2, capacity: 16, people: 14, absent: 3, place: 'Pistas 1 y 2' },
   { id: 203, name: 'Carrera por el parque', category: 'deporte', center: 0, day: -34, at: '10:00', hours: 2, capacity: 40, people: 21, absent: 4, place: 'Entrada principal' },
@@ -71,15 +82,23 @@ export async function seed() {
   const photo = await savePhoto(ids[2], Buffer.from(image));
 
   await asOwner(async (c) => {
+    for (const [center, name, kind, capacity, shared = false] of PLACES) {
+      await c.query('insert into public.places (center_id, name, kind, capacity, shared) values ($1, $2, $3, $4, $5)', [CENTERS[center][0], name, kind, capacity, shared]);
+    }
+    await c.query(`insert into public.place_blocks (place_id, kind, starts_at, ends_at, reason)
+      select id, 'closed', (current_date + 2 + time '08:00') at time zone 'Europe/Madrid', (current_date + 2 + time '14:00') at time zone 'Europe/Madrid', 'Mantenimiento de ejemplo' from public.places where name = 'Pista exterior'`);
+    await c.query(`insert into public.series (id, center_id, created_by, frequency, weekdays)
+      values ($1, $2, $3, 'weekly', array[extract(isodow from (now() at time zone 'Europe/Madrid')::date + 4)]::smallint[])`, [SERIES, CENTERS[0][0], ids[0]]);
     for (const [n, e] of EVENTS.entries()) {
       const start = START(e);
-      await c.query("select set_config('request.jwt.claim.sub', $1, false)", [ids[n % 3 === 0 ? 2 : 0]]);
+      await c.query("select set_config('request.jwt.claim.sub', $1, false)", [ids[n % 3 === 0 && !e.series ? 2 : 0]]);
       await c.query(`insert into public.events (id, center_id, name, description, category, starts_at, ends_at, registration_deadline,
-          location, contact, capacity, status, sport_id, level, what_to_bring, rules, photo_id, photo_alt, photo_x, photo_y)
+          location, contact, capacity, status, sport_id, level, what_to_bring, rules, photo_id, photo_alt, photo_x, photo_y, place_id, series_id, registration_opens_at)
         values ($1, $2, $3, $4, $5, ${start}, ${start} + $8::float * interval '1 hour', ${start} - interval '${e.soon ? 0 : 2} hours',
-          $9, 'eventos@example.com', $10, $11, (select id from public.sports where name = $12), $13, $14, $15, $16, $17, 50, 50)`,
+          $9, 'eventos@example.com', $10, $11, (select id from public.sports where name = $12), $13, $14, $15, $16, $17, 50, 50,
+          (select id from public.places where center_id = $2 and name = $9), $18, ${start} - nullif($19::int, 0) * interval '1 day')`,
       [eventId(e.id), CENTERS[e.center][0], e.name, e.text ?? '', e.category ?? 'deporte', e.day, e.at, e.hours, e.place, e.capacity, e.status ?? 'published',
-        e.sport ?? null, e.level ?? null, e.bring ?? '', e.rules ?? '', e.photo ? photo.id : null, e.photo ? 'Pista de baloncesto al aire libre' : null]);
+        e.sport ?? null, e.level ?? null, e.bring ?? '', e.rules ?? '', e.photo ? photo.id : null, e.photo ? 'Pista de baloncesto al aire libre' : null, e.series ? SERIES : null, e.opens ?? 0]);
       const total = e.people + (e.waiting ?? 0);
       for (let i = 0; i < total; i++) {
         const [name, email] = PEOPLE[(i + n * 5) % PEOPLE.length];

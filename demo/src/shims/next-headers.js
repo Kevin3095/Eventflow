@@ -1,9 +1,9 @@
-// La sesión de la demo vive en localStorage, porque aquí no hay servidor que ponga cookies.
-const KEY = 'eventflow-demo:sesion';
+// Las sesiones de la demo viven en localStorage, porque aquí no hay servidor que ponga cookies.
+const key = (name) => `eventflow-demo:sesion:${name}`;
 
 export const cookies = async () => ({
-  get: () => { const value = localStorage.getItem(KEY); return value ? { value } : undefined; },
-  set: (_, value) => localStorage.setItem(KEY, value),
-  delete: () => localStorage.removeItem(KEY),
+  get: (name) => { const value = localStorage.getItem(key(name)); return value ? { name, value } : undefined; },
+  set: (name, value) => localStorage.setItem(key(name), value),
+  delete: (name) => localStorage.removeItem(key(name)),
 });
 export const headers = async () => new Headers();

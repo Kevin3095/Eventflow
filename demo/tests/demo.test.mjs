@@ -12,6 +12,7 @@ const BASE = (process.env.DEMO_URL ?? 'http://localhost:4173/Eventflow').replace
 const PADEL = '00000000-0000-4000-8000-000000000102';
 const YOGA = '00000000-0000-4000-8000-000000000103';
 const BASKET = '00000000-0000-4000-8000-000000000101';
+const WEEKLY = '00000000-0000-4000-8000-000000000302';
 const SOON = '00000000-0000-4000-8000-000000000109';
 const DINNER = '00000000-0000-4000-8000-000000000201';
 let server, browser, page;
@@ -98,6 +99,34 @@ test('una actividad completa ofrece la lista de espera', async () => {
   await page.locator('#inscripcion').getByText(/4/).first().waitFor(); // Había 3 personas esperando.
 });
 
+test('se eligen varias fechas de una actividad que se repite', async () => {
+  await page.goto(`${BASE}/eventos/${WEEKLY}`);
+  await page.locator('.date-choices [type=checkbox]').nth(2).check();
+  await shot('fechas');
+  await page.locator('#inscripcion [name=fullName]').fill('Persona Ficticia');
+  await page.locator('#inscripcion [name=email]').fill('fechas@example.com');
+  await page.locator('#inscripcion select').selectOption({ label: 'Alcobendas' });
+  await button('Apuntarme a 2 fechas').click();
+  await page.getByRole('heading', { name: 'Estás dentro' }).waitFor();
+  assert.equal(await page.locator('.joined-dates li').count(), 2);
+});
+
+test('«Mis actividades» enseña las plazas y el historial, y no da paso al panel', async () => {
+  const target = await open();
+  await target.goto(`${BASE}/mis-actividades`);
+  await target.getByRole('button', { name: 'Dani Ejemplo' }).click();
+  await target.getByRole('heading', { name: 'Hola, Dani' }).waitFor();
+  await target.locator('.mine').first().waitFor();
+  await shot('cuenta', target);
+  await target.getByRole('link', { name: 'Historial', exact: true }).click();
+  const [download] = await Promise.all([target.waitForEvent('download'), target.getByRole('link', { name: /^Descargar justificante/ }).first().click()]);
+  assert.match(download.suggestedFilename(), /\.pdf$/);
+  await shot('historial', target);
+  await target.goto(`${BASE}/panel`);
+  await target.waitForURL(/\/login/);
+  await target.context().close();
+});
+
 test('los correos se ven en la demo y sus enlaces abren', async () => {
   await page.getByRole('link', { name: /^Correos \(/ }).click();
   await page.locator('.demo-mailbox li button').first().click();
@@ -109,7 +138,7 @@ test('los correos se ven en la demo y sus enlaces abren', async () => {
 
 test('todas las pantallas del panel abren', async () => {
   const paths = ['', '/calendario', '/eventos', '/eventos/nuevo', '/participantes', '/estadisticas', '/avisos', '/avisos?ver=recordatorios', '/avisos?ver=textos',
-    '/centros', '/deportes', '/personas', '/actividad', '/privacidad', `/eventos/${YOGA}`, `/eventos/${YOGA}/inscritos`, `/eventos/${YOGA}/escribir`, `/eventos/${YOGA}/anunciar`,
+    '/centros', '/instalaciones', '/instalaciones?vista=ocupacion', '/eventos/series/00000000-0000-4000-8000-000000000300', '/deportes', '/personas', '/actividad', '/privacidad', `/eventos/${YOGA}`, `/eventos/${YOGA}/inscritos`, `/eventos/${YOGA}/escribir`, `/eventos/${YOGA}/anunciar`,
     `/eventos/${BASKET}/cartel`, `/eventos/${DINNER}/opiniones`, `/eventos/${SOON}/inscritos/escanear`];
   // Cada persona de prueba tiene su navegador y sus datos: se pueden mirar tres pantallas a la vez.
   await Promise.all([0, 1, 2].map(async (turn) => {
@@ -130,9 +159,9 @@ test('se crea y publica una actividad con foto, y sale en la web', async () => {
   await page.goto(`${BASE}/panel/eventos/nuevo`);
   await page.locator('[name=name]').fill('Partido de prueba');
   await page.locator('[name=category]').selectOption('deporte');
-  await page.locator('[name=location]').fill('Pista cubierta');
   await page.locator('[name=contact]').fill('eventos@example.com');
   await page.locator('[name=centerId]').selectOption({ label: 'Alcobendas' });
+  await page.locator('[name=choosePlace]').selectOption({ label: 'Pista 1' });
   await page.locator('[name=capacity]').fill('5');
   const day = new Date(Date.now() + 5 * 864e5).toISOString().slice(0, 10);
   await page.locator('[name=startsAt]').fill(`${day}T18:00`);
@@ -214,7 +243,7 @@ test('cabe en móvil, tableta y ordenador', async () => {
   await Promise.all([[360, 740], [820, 1100], [1280, 900]].map(async ([width, height]) => {
     const target = await open({ width, height });
     await enter('Administración', target);
-    for (const path of ['/', '/demo/correos', '/panel', '/panel/calendario', '/panel/estadisticas']) {
+    for (const path of ['/', '/mis-actividades', `/eventos/${WEEKLY}`, '/panel/instalaciones', '/demo/correos', '/panel', '/panel/calendario', '/panel/estadisticas']) {
       await target.goto(`${BASE}${path}`);
       await target.locator('h1').first().waitFor();
       await shot(`${width}${path.replace(/\//g, '-')}`, target);

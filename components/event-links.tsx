@@ -9,7 +9,9 @@ import type { Photo } from '@/lib/photo-options';
 
 export type EventLinksData = {
   name: string; when: string; brief: string; centerName: string; location: string; address: string | null; photo: Photo | null;
-  url: string; whatsapp: string; calendarFile: string; googleCalendar: string; map: MapLinks | null;
+  url: string; whatsapp: string;
+  /** Una actividad que se repite no cabe en una sola cita: cada plaza tiene la suya en su página. */
+  calendar: { file: string; google: string } | null; map: MapLinks | null;
 };
 
 const never = () => () => {};
@@ -38,11 +40,11 @@ export function EventLinks({ data }: { data: EventLinksData }) {
 
   return (
     <div className="event-links">
-      <a className="button secondary" href={data.calendarFile} aria-haspopup="dialog" onClick={show('calendar')}><Icon name="calendar" />Añadir al calendario</a>
+      {data.calendar && <a className="button secondary" href={data.calendar.file} aria-haspopup="dialog" onClick={show('calendar')}><Icon name="calendar" />Añadir al calendario</a>}
       {data.map && <a className="button secondary" href={data.map.google} target="_blank" rel="noreferrer" aria-haspopup="dialog" onClick={show('route')}><Icon name="route" />Cómo llegar</a>}
       <a className="button secondary" href={data.whatsapp} target="_blank" rel="noreferrer" aria-haspopup="dialog" onClick={show('share')}><Icon name="share" />Compartir</a>
 
-      {open === 'calendar' && (
+      {open === 'calendar' && data.calendar && (
         <Dialog title="Añadir al calendario" onClose={close}>
           <dl className="pairs">
             <div><dt>Actividad</dt><dd>{data.name}</dd></div>
@@ -50,8 +52,8 @@ export function EventLinks({ data }: { data: EventLinksData }) {
             <div><dt>Dónde</dt><dd>{data.location}</dd></div>
             <div><dt>Aviso</dt><dd>2 horas antes</dd></div>
           </dl>
-          <a className="option" href={data.calendarFile} download onClick={close}><Icon name="calendar" /><span><b>Apple, Outlook u otro</b><small>Descarga el archivo y ábrelo</small></span></a>
-          <a {...outside} href={data.googleCalendar}><Icon name="calendar" /><span><b>Google Calendar</b><small>Se abre en Google; el aviso lo eliges allí</small></span></a>
+          <a className="option" href={data.calendar.file} download onClick={close}><Icon name="calendar" /><span><b>Apple, Outlook u otro</b><small>Descarga el archivo y ábrelo</small></span></a>
+          <a {...outside} href={data.calendar.google}><Icon name="calendar" /><span><b>Google Calendar</b><small>Se abre en Google; el aviso lo eliges allí</small></span></a>
           <button className="button secondary neutral" type="button" onClick={close}>Cerrar</button>
         </Dialog>
       )}

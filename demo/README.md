@@ -9,7 +9,8 @@ No es una copia: usa las pantallas, las reglas y las migraciones de la aplicaci�
 | PostgreSQL | PostgreSQL dentro del navegador (PGlite), con copia en `localStorage` |
 | Next.js en el servidor | `src/router.jsx` |
 | Fotos y correos guardados | IndexedDB, porque no caben en `localStorage` |
-| Sesión en una cookie | `localStorage` |
+| Sesiones en cookies | `localStorage` |
+| Enlace por correo para «Mis actividades» | Un botón en la barra de la demo, o «Correos» |
 | Correos enviados | No se envía ninguno: se ven en «Correos» |
 
 Diferencias: los enlaces privados y los QR de las personas solo funcionan en el navegador donde se crearon, los enlaces cortos de Google Maps no se resuelven y no hay copias de seguridad. No sirve para datos reales.

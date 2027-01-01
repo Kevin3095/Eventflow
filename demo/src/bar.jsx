@@ -1,9 +1,11 @@
 // Lo único que no es de la aplicación: el aviso de demo, las cuentas de prueba y los correos que se habrían enviado.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { login } from '../../lib/auth';
-import { reset, save } from './database.js';
+import { enter as enterAccount } from '../../lib/participant';
+import { digest, newToken } from '../../lib/token';
+import { asOwner, reset, save } from './database.js';
 import { follow, navigate, usePathname } from './router.jsx';
-import { ACCOUNTS, PASSWORD } from './seed.js';
+import { ACCOUNTS, MEMBER, PASSWORD } from './seed.js';
 import { fileBytes, listFiles, onFiles } from './shims/node-fs.js';
 
 const countMails = () => listFiles('/correos').length;
@@ -18,6 +20,17 @@ export function DemoBar() {
     await login(email, PASSWORD);
     await save();
     await navigate('/panel');
+    setBusy(false);
+  }
+  // En la aplicación este enlace llega por correo.
+  async function enterAsMember() {
+    setBusy(true);
+    const token = newToken();
+    await asOwner((c) => c.query(`with p as (insert into private.participants (email) values ($1) on conflict (email) do update set email = excluded.email returning id)
+      insert into private.participant_links (link_hash, participant_id) select $2, id from p`, [MEMBER[1], digest(token)]));
+    await enterAccount(token);
+    await save();
+    await navigate('/mis-actividades');
     setBusy(false);
   }
   async function restart() {
@@ -39,6 +52,9 @@ export function DemoBar() {
           <span>Entrar sin contraseña como:</span>
           {ACCOUNTS.map(({ email, label }) => <button key={email} type="button" disabled={busy} onClick={() => enter(email)}>{label}</button>)}
         </div>
+      )}
+      {path === '/mis-actividades' && (
+        <div className="demo-accounts"><span>Entrar sin esperar al correo como:</span><button type="button" disabled={busy} onClick={enterAsMember}>{MEMBER[0]}</button></div>
       )}
     </aside>
   );
