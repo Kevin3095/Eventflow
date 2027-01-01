@@ -107,7 +107,7 @@ export function EventForm({ centers, sports, places, event, canFeature = false, 
       }}>
         <fieldset disabled={locked}>
           <legend className="sr-only">Datos del evento</legend>
-          <section className="card stack">
+          <section className="card stack form-part">
             <h2>Qué es</h2>
             {field('name', 'Nombre', <input {...bind('name')} maxLength={150} />)}
             <div className="columns">
@@ -132,7 +132,7 @@ export function EventForm({ centers, sports, places, event, canFeature = false, 
             </div>
             {field('description', 'Descripción (opcional)', <textarea {...bind('description')} rows={4} maxLength={4000} />)}
           </section>
-          <section className="card stack">
+          <section className="card stack form-part">
             {photo && (
               <>
                 <input type="hidden" name="photoId" value={photo.id} />
@@ -145,7 +145,7 @@ export function EventForm({ centers, sports, places, event, canFeature = false, 
                 'La oirán las personas que no pueden verla.')}
             </PhotoField>
           </section>
-          <section className="card stack">
+          <section className="card stack form-part">
             <h2>Dónde y con quién</h2>
             <div className="columns">
               {field('centerId', 'Centro organizador', (
@@ -175,7 +175,7 @@ export function EventForm({ centers, sports, places, event, canFeature = false, 
             {field('contact', 'Contacto', <input {...bind('contact', true)} maxLength={200} />,
               'Será público. Usa un buzón genérico, no un dato personal.')}
           </section>
-          <section className="card stack">
+          <section className="card stack form-part">
             <div>
               <h2>Qué llevar y normas</h2>
               <p className="hint">Una cosa en cada línea. Lo que dejes vacío no aparece en la página pública.</p>
@@ -185,7 +185,7 @@ export function EventForm({ centers, sports, places, event, canFeature = false, 
               {field('rules', 'Normas (opcional)', <textarea {...bind('rules')} rows={4} maxLength={2500} />)}
             </div>
           </section>
-          <section className="card stack">
+          <section className="card stack form-part">
             <div>
               <h2>Cuándo y cuántas plazas</h2>
               <p className="hint">Hora peninsular española.</p>
@@ -206,12 +206,12 @@ export function EventForm({ centers, sports, places, event, canFeature = false, 
             {!locked && !event?.past && written && <ClashCheck centerId={live.centerId ?? ''} location={live.location ?? ''} startsAt={startsAt} endsAt={endsAt} except={event?.id} />}
           </section>
           {!event && (
-            <section className="card stack">
+            <section className="card stack form-part">
               <h2>Repetición</h2>
               <RepeatFields value={repeat} onChange={setRepeat} dates={dates} error={errors.repeat} />
             </section>
           )}
-          <section className="card stack">
+          <section className="card stack form-part">
             <h2>Avisos</h2>
             <label className="check">
               <input type="checkbox" name="sendReminder" value="1" defaultChecked={(event ?? initial)?.sendReminder !== ''} />
@@ -233,11 +233,12 @@ export function EventForm({ centers, sports, places, event, canFeature = false, 
           {told && <p className={`notice ${mails ? '' : 'warning'}`}>{joined === 1 ? 'La persona apuntada no pierde su sitio.' : `Las ${joined} personas apuntadas o en espera no pierden su sitio.`} {mails ? 'Al guardar, avisaremos por correo del cambio.' : 'EventFlow aún no puede enviar correos: avisa tú del cambio.'}</p>}
         </div>
         {!locked && (
-          <div className="row-actions">
-            <button className={`button ${draft ? 'secondary' : ''}`} name="intent" value="save" disabled={pending || uploading || (blocked && !draft) || (repeating && !dates.chosen)}>
+          <div className="form-bar">
+            <p>{draft ? event ? 'Borrador: aún no se ve en la web.' : 'Aún no se ha guardado.' : 'Los cambios se ven en la web al guardar.'}</p>
+            <button className={`button ${draft ? 'ghost' : 'bright'}`} name="intent" value="save" disabled={pending || uploading || (blocked && !draft) || (repeating && !dates.chosen)}>
               {repeating ? 'Guardar borradores' : draft ? 'Guardar borrador' : 'Guardar cambios'}
             </button>
-            {draft && <button className="button" name="intent" value="publish" disabled={pending || uploading || blocked || (repeating && (!dates.chosen || dates.checking))}>
+            {draft && <button className="button bright" name="intent" value="publish" disabled={pending || uploading || blocked || (repeating && (!dates.chosen || dates.checking))}>
               {repeating && dates.chosen ? `Publicar ${dates.chosen === 1 ? '1 actividad' : `${dates.chosen} actividades`}` : 'Publicar'}</button>}
           </div>
         )}

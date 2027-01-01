@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Columns, Ratio } from '@/components/charts';
+import { Columns, Heat, Ratio, SportBars } from '@/components/charts';
 import { DownloadReport } from '@/components/downloads';
+import { Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
 import { formatDay } from '@/lib/event-options';
 import { PERIODS } from '@/lib/period';
@@ -14,49 +15,81 @@ const MAX_ROWS = 100;
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<StatsSearch> }) {
   const s = await loadStats(await searchParams);
-  const { period, centers, center, events, stats, rated, kpis, byYear, byBucket, byCenter, origins } = s;
+  const { period, centers, center, events, stats, rated, previous, byYear, byBucket, byCenter, origins } = s;
+  const before = (value: string | number | undefined | null) => value != null && <small>Antes: {value}</small>;
+  // «De cada 10 personas, vinieron 8» solo es exacto en las decenas.
+  const tenths = stats.attendance === null ? null : Math.round(stats.attendance / 10);
 
   return (
     <>
-      <div className="heading">
+      <div className="heading stats-heading">
         <div>
           <h1>Estadísticas</h1>
           <p className="subtitle">Actividades celebradas entre el {s.from} y el {s.to}.
             {PERIODS[period].before && ` «Antes» son ${PERIODS[period].before}.`}</p>
         </div>
-        {events.length > 0 && <DownloadReport scope={`${PERIODS[period].label} · ${center?.name ?? (centers.length === 1 ? centers[0].name : 'Todos los centros')}`}
+        <div className="stats-tools">
+          <form className="filter" key={`${period}|${center?.id}`}>
+            <div className="field">
+              <label htmlFor="periodo">Periodo</label>
+              <select id="periodo" name="periodo" defaultValue={period}>
+                {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
+              </select>
+            </div>
+            {centers.length > 1 && <div className="field">
+              <label htmlFor="centro">Centro</label>
+              <select id="centro" name="centro" defaultValue={center?.id ?? ''}>
+                <option value="">Todos los centros</option>
+                {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>}
+            <button className="button secondary">Filtrar</button>
+          </form>
+          {events.length > 0 && <DownloadReport scope={`${PERIODS[period].label} · ${center?.name ?? (centers.length === 1 ? centers[0].name : 'Todos los centros')}`}
           query={`periodo=${period}${center ? `&centro=${center.id}` : ''}`} />}
-      </div>
-      <form className="filter" key={`${period}|${center?.id}`}>
-        <div className="field">
-          <label htmlFor="periodo">Periodo</label>
-          <select id="periodo" name="periodo" defaultValue={period}>
-            {Object.entries(PERIODS).map(([key, { label }]) => <option key={key} value={key}>{label}</option>)}
-          </select>
         </div>
-        {centers.length > 1 && <div className="field">
-          <label htmlFor="centro">Centro</label>
-          <select id="centro" name="centro" defaultValue={center?.id ?? ''}>
-            <option value="">Todos los centros</option>
-            {centers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-        </div>}
-        <button className="button secondary">Filtrar</button>
-      </form>
-      <dl className="kpis">
-        {kpis.map(([label, value, old]) => (
-          <div key={label}><dt>{label}</dt><dd>{value}{label === 'Valoración' && rated.count > 0 && <small>{rated.count} opiniones</small>}{old != null && <small>Antes: {old}</small>}</dd></div>
+      </div>
+      <dl className="kpis score">
+        <div className="main">
+          <dt>Asistencia</dt>
+          <dd>{showPercent(stats.attendance)}{before(previous && showPercent(previous.attendance))}</dd>
+          <dd className="note">{tenths === null ? 'Aún no hay asistencia marcada.' : `De cada 10 personas marcadas en la lista, ${tenths === 1 ? 'vino' : 'vinieron'} ${stats.attendance! % 10 ? 'unas ' : ''}${tenths}.`}
+            {s.pending > 0 && ` ${s.pending === 1 ? 'Queda 1' : `Quedan ${s.pending}`} sin marcar.`}</dd>
+        </div>
+        {([
+          ['Plazas ofrecidas', s.capacity, s.capacityBefore, `en ${stats.events} ${stats.events === 1 ? 'actividad' : 'actividades'}${previous ? ` (antes, ${previous.events})` : ''}`, 'offered'],
+          ['Inscripciones', stats.registrations, previous?.registrations, `${showPercent(stats.occupancy)} de ocupación${previous ? ` (antes, ${showPercent(previous.occupancy)})` : ''}`, 'signed'],
+          ['Asistieron', stats.attended, previous?.attended, '', 'came'],
+        ] as const).map(([label, value, old, note, kind]) => (
+          <div key={label} className={`step ${kind}`}>
+            <dt>{label}{note && <span>{note}</span>}</dt>
+            <dd>{value}{before(old)}</dd>
+            <dd className="track" aria-hidden="true"><i style={{ width: `${s.capacity ? (value / s.capacity) * 100 : 0}%` }} /></dd>
+          </div>
         ))}
+        <div className="rating"><dt>Valoración</dt><dd>{showRating(rated.value)}<Icon name="star" />{rated.count > 0 && <small>{rated.count} {rated.count === 1 ? 'opinión' : 'opiniones'}</small>}{before(s.ratedBefore && showRating(s.ratedBefore.value))}</dd></div>
       </dl>
       {events.length === 0 ? <p className="card">No se celebró ninguna actividad en este periodo.</p> : (
         <>
           <div className="stats-pair">
-            <section className="card">
+            <section>
               <h2>Personas que asistieron, por {byYear ? 'año' : 'mes'}</h2>
-              <p className="muted">{stats.attended} en total</p>
-              <Columns title="Personas que asistieron" data={byBucket} />
+              <p className="muted">{stats.attended} en total{s.best && `. Lo mejor, ${s.best.label}, con ${s.best.value}`}</p>
+              <Columns title="Personas que asistieron" data={byBucket.map((b, i) => ({ ...b, before: s.bucketsBefore?.[i] }))} />
+              {s.bucketsBefore && <p className="legend"><span className="attended">Asistieron</span><span className="line">{period === '6m' ? 'Seis meses antes' : 'El mismo mes, un año antes'}</span></p>}
             </section>
-            <section className="card plain">
+            <section>
+              <h2>Cuándo viene más gente</h2>
+              <p className="muted">{s.heat.best ?? (stats.attended ? 'Personas que asistieron, según el día y la hora' : 'Aún no hay asistencia marcada')}</p>
+              <Heat rows={s.heat.rows} />
+              <p className="hint">Según la hora a la que empieza: mañana hasta las 12, mediodía hasta las 16, tarde hasta las 19.</p>
+            </section>
+            <section>
+              <h2>Por deporte</h2>
+              <p className="muted">{s.bySport.length ? 'Cuántas personas vinieron, de las que se apuntaron' : 'No hubo inscripciones.'}</p>
+              <SportBars sports={s.bySport} />
+            </section>
+            <section className="plain">
               <h2>De qué centro vienen</h2>
               {stats.registrations === 0 ? <p className="muted">No hubo inscripciones.</p> : (
                 <>

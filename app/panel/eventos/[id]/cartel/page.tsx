@@ -8,6 +8,7 @@ import { QrShare } from '@/components/qr-share';
 import { requireManager } from '@/lib/auth';
 import { fileSlug } from '@/lib/download';
 import { formatLong, formatWhen } from '@/lib/event-options';
+import { coverOf } from '@/lib/event-cover';
 import { getEvent, isUuid } from '@/lib/events';
 import { publishedUrl, siteUrl } from '@/lib/site';
 
@@ -21,7 +22,7 @@ export default async function PosterPage({ params }: { params: Promise<{ id: str
   const url = `${await siteUrl()}/eventos/${id}`;
   return (
     <>
-      <EventHeading id={id} name={event.name} when={`${formatLong(event.start)} · ${event.registrations} de ${event.capacity} plazas`} />
+      <EventHeading id={id} cover={coverOf(event)} name={event.name} when={`${formatLong(event.start)} · ${event.registrations} de ${event.capacity} plazas`} />
       <EventTabs id={id} current="cartel" status={event.status} past={event.past} />
       {!publishedUrl() && <p className="notice warning">EventFlow aún no está en internet: este QR solo se abre desde este ordenador o su misma red. Para repartir el cartel, espera a publicarlo.</p>}
       {event.closed && <p className="notice warning">El plazo de inscripción ha terminado: quien escanee el QR verá la actividad, pero no podrá apuntarse.</p>}

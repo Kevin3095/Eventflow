@@ -58,7 +58,7 @@ const status = async (target, path) => (await target.goto(BASE + path)).status()
 
 let link, manager;
 test('la administración general da acceso y obtiene un enlace', async () => {
-  assert.deepEqual(await menu(page), ['Inicio', 'Eventos', 'Calendario', 'Avisos', 'Crear evento', 'Participantes', 'Estadísticas', 'Centros', 'Instalaciones', 'Deportes', 'Personas y accesos', 'Actividad', 'Privacidad y copias']);
+  assert.deepEqual(await menu(page), ['Crear evento', 'Inicio', 'Calendario', 'Eventos', 'Participantes', 'Avisos', 'Estadísticas', 'Centros', 'Instalaciones', 'Deportes', 'Personas y accesos', 'Actividad', 'Privacidad y copias']);
   await grant('Responsable Ficticia', ' Responsable@Example.com', 'Responsable de centro', ['Alcobendas']);
   await page.getByRole('heading', { name: 'Acceso creado' }).waitFor();
   await see('Pendiente de entrar');
@@ -104,7 +104,7 @@ test('la persona invitada elige su contraseña y el enlace deja de servir', asyn
 });
 
 test('una persona responsable solo ve su centro, también por dirección directa', async () => {
-  assert.deepEqual(await menu(manager), ['Inicio', 'Eventos', 'Calendario', 'Avisos', 'Crear evento', 'Participantes', 'Estadísticas', 'Instalaciones']);
+  assert.deepEqual(await menu(manager), ['Crear evento', 'Inicio', 'Calendario', 'Eventos', 'Participantes', 'Avisos', 'Estadísticas', 'Instalaciones']);
   await manager.getByText('Yoga en Alcobendas', { exact: true }).first().waitFor();
   assert.equal(await manager.getByText('Iniciación al pádel').count(), 0);
   if (process.env.SCREENSHOT_DIR) await manager.screenshot({ path: `${process.env.SCREENSHOT_DIR}/vista-responsable.png` });

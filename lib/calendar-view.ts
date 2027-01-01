@@ -2,6 +2,7 @@
 // así un cambio de hora no mueve nada de sitio.
 import type { Category, EventStatus } from './event-options';
 import type { Photo } from './photo-options';
+import type { SportLook } from './sport-options';
 
 export const VIEWS = { mes: 'Mes', semana: 'Semana', dia: 'Día', agenda: 'Agenda' } as const;
 export type View = keyof typeof VIEWS;
@@ -81,7 +82,9 @@ export type CalendarItem = {
   /** «Viernes 15 de enero, de 18:30 a 20:30» */
   when: string;
   status: EventStatus; capacity: number; registrations: number; waiting: number; past: boolean; started: boolean;
-  createdBy: string | null; photo: Photo | null; clashes: { id: string; name: string; status: EventStatus; when: string }[];
+  createdBy: string | null; photo: Photo | null;
+  /** Aspecto y foto de su deporte. La foto se usa si la actividad no tiene la suya. */
+  look: SportLook | null; sportPhoto: Photo | null; clashes: { id: string; name: string; status: EventStatus; when: string }[];
 };
 
 /** Último día que ocupa. Si termina a medianoche, el anterior. */

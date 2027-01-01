@@ -75,8 +75,8 @@ async function Sent({ organizer, search }: { organizer: Organizer; search: Searc
             <table className="events notices">
               <thead><tr><th scope="col">Aviso</th><th scope="col">Para</th><th scope="col">Cuándo</th><th scope="col">Estado</th></tr></thead>
               <tbody>
-                {notices.map((n) => (
-                  <tr key={`${n.kind}|${n.eventId}|${n.at.getTime()}|${n.subject}`}>
+                {notices.map((n, i) => (
+                  <tr key={`${n.kind}|${n.eventId}|${n.at.getTime()}|${n.subject}|${i}`}>
                     <td><span>{MAIL_KINDS[n.kind]}{n.subject && `: ${n.subject}`}</span><Link className="email" href={`/panel/eventos/${n.eventId}`}>{n.eventName}</Link></td>
                     <td>{people(n.people)}</td>
                     <td>{formatRecent(n.at)}</td>

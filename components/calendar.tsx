@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type DragEvent, type MouseEvent } from 'react';
+import { useState, type CSSProperties, type DragEvent, type MouseEvent } from 'react';
 import { ChangeDate, EventDetails } from '@/components/calendar-dialogs';
 import { EventPhoto } from '@/components/event-photo';
 import { CATEGORY_ICONS, Icon } from '@/components/icon';
+import { SportIcon } from '@/components/sport-icon';
 import {
   dayName, dayNumber, daysBetween, during, hoursFor, hoursLabel, occupies, onDay, placeInDay, startLabel, weekday,
   type CalendarItem, type Period, type View,
@@ -15,15 +16,21 @@ import { CATEGORIES, type Category } from '@/lib/event-options';
 const movable = (e: CalendarItem) => e.status === 'draft' || (e.status === 'published' && !e.started);
 const state = (e: CalendarItem) => (e.status === 'draft' ? 'Borrador' : e.status === 'cancelled' ? 'Cancelado'
   : e.past ? `Terminado · ${e.registrations} de ${e.capacity}` : e.registrations >= e.capacity ? 'Completo' : `${e.registrations} de ${e.capacity}`);
-const look = (e: CalendarItem) => `cal-ev ${e.category} ${e.status}${e.past && e.status === 'published' ? ' past' : ''}`;
+const look = (e: CalendarItem) => `cal-ev ${e.look ? 'sport' : e.category} ${e.status}${e.past && e.status === 'published' ? ' past' : ''}`;
+const tint = (e: CalendarItem | undefined) => (e?.look ? { '--sport': e.look.color } as CSSProperties : undefined);
+const symbol = (e: CalendarItem) => (e.look ? <SportIcon icon={e.look.icon} /> : <Icon name={CATEGORY_ICONS[e.category]} />);
+/** La foto de la actividad o, si no tiene, la de su deporte. */
+const photoOf = (e: CalendarItem) => e.photo ?? e.sportPhoto;
 const people = (n: number) => `${n} ${n === 1 ? 'evento' : 'eventos'}`;
 
 type Props = {
   view: View; day: string; today: string; period: Period; events: CalendarItem[]; query: Record<string, string>;
   canManage: boolean; mails: boolean; filtered: boolean; next: { name: string; when: string; day: string } | null;
+  /** Los deportes de lo que se ve, para la leyenda. */
+  sports: { id: string; name: string; icon: string; color: string }[];
 };
 
-export function Calendar({ view, day, today, period, events, query, canManage, mails, filtered, next }: Props) {
+export function Calendar({ view, day, today, period, events, query, canManage, mails, filtered, next, sports }: Props) {
   const [openId, setOpenId] = useState<string | null>(null);
   /** Cambio de fecha en marcha. Con `to`, ya se ha soltado en otro día. */
   const [moving, setMoving] = useState<{ id: string; to?: string } | null>(null);
@@ -41,7 +48,7 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
   // Un enlace normal que, con JavaScript, abre el resumen sin salir del calendario.
   const link = (e: CalendarItem) => ({
     href: canManage && e.status === 'draft' ? `/panel/eventos/${e.id}` : `/panel/eventos/${e.id}/inscritos`,
-    prefetch: false, className: look(e),
+    prefetch: false, className: look(e), style: tint(e),
     onClick: (event: MouseEvent) => {
       if (event.ctrlKey || event.metaKey || event.shiftKey) return;
       event.preventDefault();
@@ -72,13 +79,13 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
 
   const tile = (e: CalendarItem, date: string) => (
     <Link key={e.id} {...link(e)} {...drag(e, date)}>
-      <span className="cal-when"><Icon name={CATEGORY_ICONS[e.category]} /><b>{startLabel(e, date)}</b>{warn(e)}</span>
+      <span className="cal-when">{symbol(e)}<b>{startLabel(e, date)}</b>{warn(e)}</span>
       <span className="cal-name">{e.name}</span><span>{state(e)}</span>{label(e)}
     </Link>
   );
   const row = (e: CalendarItem, date: string) => (
     <Link key={e.id} {...link(e)}>
-      <Icon name={CATEGORY_ICONS[e.category]} />
+      {symbol(e)}
       <span><b className="cal-name">{e.name}</b><span>{hoursLabel(e, date)} · {state(e)}</span></span>{warn(e)}{label(e)}
     </Link>
   );
@@ -120,7 +127,7 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
               const short = s.end - s.start < 60;
               return (
                 <Link key={e.id} {...link(e)} {...drag(e, c.date)} style={{
-                  top: `calc(${(s.start / 60 - first) * 4}rem + 1px)`, height: `calc(${((s.end - s.start) / 60) * 4}rem - 2px)`,
+                  ...tint(e), top: `calc(${(s.start / 60 - first) * 4}rem + 1px)`, height: `calc(${((s.end - s.start) / 60) * 4}rem - 2px)`,
                   left: `calc(${(s.lane / s.lanes) * 100}% + 3px)`, width: `calc(${100 / s.lanes}% - 6px)`,
                 }}>
                   <span className="cal-when"><b>{short || s.lanes > 1 || view === 'semana' ? startLabel(e, c.date) : hoursLabel(e, c.date)}</b>{short && <span className="cal-name">{e.name}</span>}{warn(e)}</span>
@@ -159,10 +166,13 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
             {days.slice(0, 7).map((d) => <span className="cal-head" key={d}>{weekday(d)}</span>)}
             {days.map((d) => {
               const list = on(d);
+              const main = list.find((e) => e.status !== 'cancelled' && photoOf(e)) ?? list.find((e) => e.status !== 'cancelled');
+              const picture = main && photoOf(main);
               return (
                 <div key={d} className={`cal-day ${d < period.from || d >= period.to ? 'outside' : ''} ${over === d ? 'over' : ''}`} {...drop(d)}>
                   <div className="cal-day-top">
-                    <Link className={d === today ? 'number today' : 'number'} href={url('dia', d)} prefetch={false} aria-label={`${dayName(d)}, ${people(list.length)}`}>{dayNumber(d)}</Link>
+                    <Link className={`number ${d === today ? 'today' : ''} ${picture ? 'pictured' : main ? look(main).replace('cal-ev', 'marked') : ''}`} style={tint(main)} href={url('dia', d)} prefetch={false} aria-label={`${dayName(d)}, ${people(list.length)}`}>
+                      {picture && <EventPhoto photo={{ ...picture, alt: '' }} sizes="3rem" />}<b>{dayNumber(d)}</b></Link>
                     {canCreate(d) && <Link className="cal-add" href={createUrl(d)} prefetch={false} aria-label={`Crear evento el ${dayName(d).toLowerCase()}`}><Icon name="plus" />Crear</Link>}
                   </div>
                   {(list.length > 3 ? list.slice(0, 2) : list).map((e) => tile(e, d))}
@@ -178,13 +188,13 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
                 if (d < period.from || d >= period.to) return <i key={d} />;
                 const list = on(d);
                 // La foto de la primera actividad que tenga; las demás, con un número. Sin foto, un punto por actividad.
-                const pictured = list.find((e) => e.photo && e.status !== 'cancelled');
+                const pictured = list.find((e) => photoOf(e) && e.status !== 'cancelled');
                 return (
                   <Link key={d} href={url('mes', d)} scroll={false} prefetch={false} aria-label={`${dayName(d)}, ${people(list.length)}`}
                     aria-current={d === day ? 'date' : undefined} className={`${d === today ? 'today' : ''} ${pictured ? `with-photo ${pictured.past ? 'past' : ''}` : ''}`}>
-                    {pictured && <EventPhoto photo={{ ...pictured.photo!, alt: '' }} sizes="4rem" />}
+                    {pictured && <EventPhoto photo={{ ...photoOf(pictured)!, alt: '' }} sizes="4rem" />}
                     <b>{dayNumber(d)}</b>
-                    {pictured ? list.length > 1 && <small aria-hidden="true">+{list.length - 1}</small> : <span aria-hidden="true">{list.slice(0, 3).map((e) => <i key={e.id} className={look(e)} />)}</span>}
+                    {pictured ? list.length > 1 && <small aria-hidden="true">+{list.length - 1}</small> : <span aria-hidden="true">{list.slice(0, 3).map((e) => <i key={e.id} className={look(e)} style={tint(e)} />)}</span>}
                   </Link>
                 );
               })}
@@ -236,7 +246,7 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
                 <span className="muted">{e.location} · {e.centerName}</span>
               </div>
               <div className="cal-state">
-                <span className={`cal-kind ${e.category}`}><Icon name={CATEGORY_ICONS[e.category]} />{CATEGORIES[e.category]}</span>
+                <span className={`cal-kind ${e.look ? 'sport' : e.category}`} style={tint(e)}>{symbol(e)}{CATEGORIES[e.category]}</span>
                 <b className={e.status}>{state(e)}</b>
                 {e.clashes.length > 0 && <span className="cal-clash"><Icon name="alert" />Coincide</span>}
               </div>
@@ -250,7 +260,8 @@ export function Calendar({ view, day, today, period, events, query, canManage, m
       )))}
 
       <div className="cal-legend">
-        {Object.entries(CATEGORIES).map(([key, text]) => <span key={key}><i className={`cal-ev ${key}`}><Icon name={CATEGORY_ICONS[key as Category]} /></i>{text}</span>)}
+        {sports.map((s) => <span key={s.id}><i className="cal-ev sport" style={{ '--sport': s.color } as CSSProperties}><SportIcon icon={s.icon} /></i>{s.name}</span>)}
+        {Object.entries(CATEGORIES).filter(([key]) => events.some((e) => !e.look && e.category === key)).map(([key, text]) => <span key={key}><i className={`cal-ev ${key}`}><Icon name={CATEGORY_ICONS[key as Category]} /></i>{text}</span>)}
         {canManage && <span><i className="cal-ev draft" />Borrador</span>}
         {canManage && <span><Icon name="alert" />Coincide con otro evento</span>}
       </div>

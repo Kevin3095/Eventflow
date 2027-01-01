@@ -2,6 +2,7 @@
 import { requireManager } from './auth';
 import { dateParts, formatShort } from './event-options';
 import { isUuid, listCenters } from './events';
+import { heatOf, sportTotals } from './insights';
 import { buckets, madridToday, periodRange, PERIODS, type Period, type Range } from './period';
 import { formatRating, listReviewTotals } from './reviews';
 import { listPastEvents, percent, showPercent, summarize, total, type PastEvent } from './stats';
@@ -11,6 +12,13 @@ type Reviewed = PastEvent & { reviews: number; points: number | null };
 
 const noon = (day: string) => new Date(`${day}T12:00:00Z`);
 const bucketLabel = (key: string) => (key.length === 4 ? key : dateParts(noon(`${key}-15`)).month);
+
+const longMonth = new Intl.DateTimeFormat('es-ES', { month: 'long', timeZone: 'Europe/Madrid' });
+/** El mes o año con más asistencia, si hay varios con gente y uno destaca. */
+const bestOf = (items: { label: string; value: number }[]) => {
+  const [first, second] = [...items].sort((a, b) => b.value - a.value);
+  return second?.value && first.value > second.value ? first : null;
+};
 
 /** Media de las actividades con respuestas suficientes. */
 export const rating = (events: Reviewed[]) => {
@@ -37,6 +45,10 @@ export async function loadStats({ periodo, centro }: StatsSearch) {
   const previous = old && summarize(old);
   const [rated, ratedBefore] = [rating(events), old && rating(old)];
   const keys = buckets(now);
+  // Mes a mes solo se compara si los dos periodos se reparten igual: en 30 días sueltos no hay meses equivalentes.
+  const oldKeys = before && period !== '30d' ? buckets(before) : [];
+  const comparable = oldKeys.length === keys.length && Boolean(previous?.attended);
+  const attendedIn = (list: PastEvent[], key: string) => total(list.filter((e) => e.day.startsWith(key)), (e) => e.attended);
   const origins = new Map<string, number>();
   for (const e of events) for (const [name, count] of Object.entries(e.origins)) origins.set(name, (origins.get(name) ?? 0) + count);
 
@@ -51,7 +63,13 @@ export async function loadStats({ periodo, centro }: StatsSearch) {
       ['Valoración', showRating(rated.value), ratedBefore && showRating(ratedBefore.value)],
     ] as [label: string, value: string | number, before: string | number | null | undefined][],
     byYear: keys[0]?.length === 4,
-    byBucket: keys.map((key) => ({ key, label: bucketLabel(key), value: total(events.filter((e) => e.day.startsWith(key)), (e) => e.attended) })),
+    byBucket: keys.map((key) => ({ key, label: bucketLabel(key), value: attendedIn(events, key) })),
+    /** Lo mismo del periodo anterior, mes a mes, o nulo si no se puede comparar. */
+    bucketsBefore: comparable ? oldKeys.map((key) => attendedIn(old!, key)) : null,
+    capacity: total(events, (e) => e.capacity), capacityBefore: old && total(old, (e) => e.capacity),
+    previous, ratedBefore, pending: total(events, (e) => e.pending),
+    best: bestOf(keys.map((key) => ({ label: key.length === 4 ? key : longMonth.format(noon(`${key}-15`)), value: attendedIn(events, key) }))),
+    heat: heatOf(events), bySport: sportTotals(events),
     byCenter: centers.map((c) => {
       const mine = events.filter((e) => e.centerId === c.id);
       const sum = (value: (e: PastEvent) => number) => total(mine, value);

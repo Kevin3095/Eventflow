@@ -6,10 +6,14 @@ import { asUser } from './db';
 import { formatDay, type Attendance, type Participant } from './event-options';
 import { listPromoted, type EventRow } from './events';
 import { sendsMail } from './mail';
+import type { SportLook } from './sport-options';
 
 export type PastEvent = {
   id: string; name: string; day: string; startsAt: Date; centerId: string; centerName: string; capacity: number;
   registrations: number; attended: number; absent: number; pending: number; archived: boolean;
+  sportId: string | null; sportName: string | null; look: SportLook | null;
+  /** Cuándo empezó en Madrid: de 1 (lunes) a 7, y la hora de 0 a 23. */
+  weekday: number; hour: number;
   /** Inscripciones según el centro de trabajo de cada persona. */
   origins: Record<string, number>;
 };
@@ -18,10 +22,13 @@ export type PastEvent = {
 export const listPastEvents = (userId: string, centerId?: string): Promise<PastEvent[]> => asUser(userId, async (c) => (await c.query(
   `select e.id, e.name, to_char(e.starts_at at time zone 'Europe/Madrid', 'YYYY-MM-DD') as day, e.starts_at as "startsAt",
           c.id as "centerId", c.name as "centerName", s.capacity, s.registrations, s.attended, s.absent, s.pending, e.archived_at is not null as archived,
+          e.sport_id as "sportId", d.name as "sportName", case when d.id is not null then json_build_object('icon', d.icon, 'color', d.color) end as look,
+          extract(isodow from e.starts_at at time zone 'Europe/Madrid')::int as weekday, extract(hour from e.starts_at at time zone 'Europe/Madrid')::int as hour,
           (select coalesce(json_object_agg(o.name, o.total), '{}') from (
              select w.name, count(*)::int as total from public.registrations r join public.centers w on w.id = r.work_center_id
              where r.event_id = e.id and r.status = 'active' group by w.name) o) as origins
    from public.event_stats s join public.events e on e.id = s.event_id join public.centers c on c.id = e.center_id
+   left join public.sports d on d.id = e.sport_id
    where e.ends_at < now() and ($1::uuid is null or e.center_id = $1)
    order by e.starts_at desc`, [centerId ?? null])).rows);
 

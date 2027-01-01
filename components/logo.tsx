@@ -7,5 +7,5 @@ const Mark = () => (
   </>
 );
 
-/** Logotipo de la web pública. `plain`: sin enlace, para el pie. */
-export const Logo = ({ plain }: { plain?: boolean }) => (plain ? <span className="brand"><Mark /></span> : <Link href="/" className="brand"><Mark /></Link>);
+/** `plain`: sin enlace, para el pie. En el panel lleva a Inicio. */
+export const Logo = ({ plain, href = '/' }: { plain?: boolean; href?: string }) => (plain ? <span className="brand"><Mark /></span> : <Link href={href} className="brand"><Mark /></Link>);

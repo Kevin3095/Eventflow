@@ -6,6 +6,7 @@ import { ReviewComments } from '@/components/event-reviews';
 import { Occupancy } from '@/components/occupancy';
 import { requireManager } from '@/lib/auth';
 import { formatDay } from '@/lib/event-options';
+import { coverOf } from '@/lib/event-cover';
 import { getEvent, isUuid } from '@/lib/events';
 import { formatRating, getEventReviews } from '@/lib/reviews';
 import { total } from '@/lib/stats';
@@ -22,7 +23,7 @@ export default async function ReviewsPage({ params }: { params: Promise<{ id: st
   const list = <Link href={`/panel/eventos/${id}/inscritos`}>Pasar lista</Link>;
   return (
     <>
-      <EventHeading id={id} name={event.name} when={`${formatDay.format(event.start)}${event.past ? ' · Celebrada' : ''}`} />
+      <EventHeading id={id} cover={coverOf(event)} name={event.name} when={`${formatDay.format(event.start)}${event.past ? ' · Celebrada' : ''}`} />
       <EventTabs id={id} current="opiniones" status={event.status} past={event.past} />
       {r.counts ? (
         <>

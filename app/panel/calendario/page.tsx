@@ -39,31 +39,29 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <div className="heading">
+      <div className="heading cal-heading">
         <div>
           <h1>{period.title}</h1>
           <p className="subtitle">{inPeriod.length === 0 ? 'Sin eventos' : `${inPeriod.length} ${inPeriod.length === 1 ? 'evento' : 'eventos'}${centers.length > 1 ? ` en ${places} ${places === 1 ? 'centro' : 'centros'}` : ''}`}</p>
         </div>
-        {canManage && <Link className="button wide-only" href={`/panel/eventos/nuevo${view === 'dia' && day >= today ? `?dia=${day}` : ''}`}><Icon name="plus" />Crear evento</Link>}
-      </div>
-      {search.aviso === 'nada' && <p className="notice" role="status">No hay actividades publicadas próximas{filtered && ' con estos filtros'}: no hay nada que descargar.</p>}
-      <div className="cal-bar">
-        <nav className="tabs" aria-label="Vista">
-          {Object.entries(VIEWS).map(([key, label]) => (
-            <Link key={key} href={url({ vista: key })} aria-current={key === view ? 'page' : undefined}>{label}</Link>
-          ))}
-        </nav>
         <div className="cal-steps">
           <Link className="button secondary neutral" href={url({ fecha: period.previous })} aria-label={`${period.unit} anterior`}><Icon name="previous" /></Link>
           <Link className="button secondary neutral" href={url({ fecha: today })}>Hoy</Link>
           <Link className="button secondary neutral" href={url({ fecha: period.next })} aria-label={`${period.unit} siguiente`}><Icon name="next" /></Link>
         </div>
         <a className="button secondary neutral cal-file" href={`/panel/calendario/archivo?${new URLSearchParams(query)}`}><Icon name="download" />Descargar calendario</a>
+        {canManage && <Link className="button wide-only" href={`/panel/eventos/nuevo${view === 'dia' && day >= today ? `?dia=${day}` : ''}`}><Icon name="plus" />Crear evento</Link>}
       </div>
+      {search.aviso === 'nada' && <p className="notice" role="status">No hay actividades publicadas próximas{filtered && ' con estos filtros'}: no hay nada que descargar.</p>}
+      <nav className="tabs" aria-label="Vista">
+        {Object.entries(VIEWS).map(([key, label]) => (
+          <Link key={key} href={url({ vista: key })} aria-current={key === view ? 'page' : undefined}>{label}</Link>
+        ))}
+      </nav>
       <CalendarFilters key={JSON.stringify([view, day, query])} view={view} day={day} filter={filter} clear={`/panel/calendario?${new URLSearchParams({ vista: view, fecha: day })}`}
         centers={centers.length > 1 ? centers.map(({ id, name }) => ({ id, name })) : []} sports={sports.map(({ id, name }) => ({ id, name }))} creators={creators.length > 1 ? creators : []} />
       <Calendar view={view} day={chosen} today={today} period={period} events={events} query={query} canManage={canManage} mails={sendsMail()}
-        filtered={filtered} next={next && { name: next.name, when: next.when, day: next.startsAt.slice(0, 10) }} />
+        filtered={filtered} sports={sports.filter((s) => events.some((e) => e.sportId === s.id)).map(({ id, name, icon, color }) => ({ id, name, icon, color }))} next={next && { name: next.name, when: next.when, day: next.startsAt.slice(0, 10) }} />
     </>
   );
 }

@@ -38,7 +38,7 @@ Orden acordado el 27/12/2026: 9, 10, 11, 12 y 13; al final, lo que queda del 8.
 | I4 | Deportes con icono, color, descripción y foto; instalaciones con deporte, horario, fotos y sitio en la foto | COMPLETADO (01/01/2027) |
 | I5 | Mapa en la web pública: cámara, luz, marcadores, filtros y lista | COMPLETADO (01/01/2027) |
 | I6 | Fichas e inscripción sin salir del mapa: actividad, formulario, lista de espera, fechas y confirmación; fotos de las instalaciones | COMPLETADO (01/01/2027) |
-| I7 | Nueva imagen del panel, con propuesta propia | EN CURSO: propuesta visual preparada, pendiente de aprobar |
+| I7 | Nueva imagen del panel y del acceso: Inicio con la foto del complejo y lo de hoy, menú por grupos, pasar lista con marcador, calendario por colores de deporte y estadísticas por día y hora, por deporte y comparadas. [Propuesta visual](https://claude.ai/artifact/PuYie1dqd1UEBBVK2mD5Mq), aprobada | COMPLETADO (01/01/2027) |
 | I8 | Revisión final | PENDIENTE |
 
 ## 2. Criterios de aceptación del PRD
@@ -55,7 +55,7 @@ Resultado: 12 de 13 probados de principio a fin.
 
 | Módulo | Hecho | Falta | Bloque | Estado |
 |---|---|---|---|---|
-| 1 Dashboard | Inicio con cifras, próximos eventos, inscripciones por día, ocupación por centro y avisos | — | 4 | COMPLETADO |
+| 1 Dashboard | Inicio con la foto del complejo y lo que hay hoy en cada instalación, cifras, próximos eventos, inscripciones por día, ocupación por centro y avisos | — | 4 | COMPLETADO |
 | 2 Eventos | Listado por estado, búsqueda, crear, editar, borrador, publicar, cancelar, eliminar borradores, centro, fechas, límite, aforo, contacto, deporte, nivel, foto con encuadre, qué llevar, normas, apertura de inscripción, duplicar, archivar, volver a borrador, cómo llegar, destacar en la portada, cartel con QR para apuntarse; actividades que se repiten, con una actividad por fecha, cambios y cancelación de una o de las siguientes | Cursos de varios días con una sola inscripción | Sin fecha | COMPLETADO |
 | 3 Participantes | Listado por evento, búsqueda, filtros, ficha con otras actividades, alta manual, corregir, cancelar, CSV; listado general con búsqueda, filtro por centro y ficha | — | 4 | COMPLETADO |
 | 4 Calendario | Mes, semana, día y agenda; filtros por centro, deporte, categoría y quien organiza; abrir, crear en un día y cambiar de fecha arrastrando o con «Cambiar fecha»; aviso si coinciden en el mismo lugar; descarga `.ics` | Sincronización automática con Google y Outlook, con la web publicada | 8 | COMPLETADO |
@@ -64,7 +64,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | 7 Inscripciones | Sin cuenta, validación, duplicados, aforo, confirmación en pantalla, límite de intentos, enlace privado para consultar o liberar la plaza, enlace nuevo desde la ficha, correo de confirmación | Campos propios, condiciones; envío real de correos | 8 | EN DESARROLLO |
 | 8 Lista de espera | Entrar, ver el puesto y salir; avance automático hasta el fin del plazo; después, «Dar plaza»; aviso por correo o, si falla, a quién hay que decírselo | Envío real de correos | 8 | COMPLETADO, sin envío real |
 | 9 Notificaciones | Correos de plaza confirmada, lista de espera, plaza conseguida, plaza liberada, cambio, recordatorio, cancelación con motivo, mensajes de quien organiza, anuncios a quien pide avisos, petición de opinión, acceso y contraseña. Textos propios, historial, cola con prioridades, tope diario y reintento | Conectar Brevo | 8, 10 | EN DESARROLLO |
-| 10 Estadísticas | Pantalla con periodo, centro, comparación con el periodo anterior, asistencia por mes, origen, centros y actividades, valoración media; informe en PDF y Excel, solo con cifras | — | 11 | COMPLETADO |
+| 10 Estadísticas | Pantalla con periodo, centro, comparación con el periodo anterior, plazas, inscripciones y asistentes, asistencia por mes, por día y hora y por deporte, origen, centros y actividades, valoración media; informe en PDF y Excel, solo con cifras | — | 11 | COMPLETADO |
 | 11 Multicentro | Crear, renombrar y desactivar centros; datos separados por centro; comparativa de centros; base preparada para varias organizaciones | Pantalla para varias organizaciones y web pública de cada una | Sin fecha | EN DESARROLLO |
 | 12 Usuarios y permisos | Acceso, sesiones, RLS, cuatro roles por centro, invitación con enlace de un solo uso, cambiar y quitar accesos, invitación por correo, recuperar la contraseña sin ayuda | Envío real de correos | 8 | PROBADO |
 | 13 Instalaciones | Pistas, campos, pabellones y salas de cada centro; no admiten dos actividades a la vez, salvo las compartidas; otras libres y siguiente hueco; cerrar y reservar; ocupación por semana o por día; aviso de aforo; desactivar; deporte, descripción, horario habitual, hasta seis fotos y sitio en la foto del complejo | Inventario de material | Sin fecha | COMPLETADO |

@@ -78,7 +78,7 @@ async function visit(email, fn) {
   }
 }
 const kpis = async (target = page) => Object.fromEntries(await target.locator('main > dl.kpis > div').evaluateAll((items) =>
-  items.map((d) => [d.querySelector('dt').textContent, d.querySelector('dd').innerText.replace(/\s+/g, ' ').trim()])));
+  items.map((d) => [d.querySelector('dt').firstChild.textContent, [d.querySelector('dd').innerText.replace(/\s+/g, ' ').trim(), d.querySelector('dt span')?.textContent].filter(Boolean).join(' · ')])));
 const alerts = async (target = page) => target.locator('.alert b').allInnerTexts();
 const names = async (target = page) => target.locator('.name-button').allInnerTexts();
 
@@ -134,9 +134,9 @@ test('Estadísticas solo cuenta lo celebrado y lo marcado', async () => {
   await button('Filtrar').click();
   await page.waitForURL(/periodo=30d/);
   await page.getByText('Antes: 100 %').waitFor();
-  assert.deepEqual(await kpis(), { Actividades: '2 Antes: 1', Inscripciones: '5 Antes: 1', Asistieron: '2 Antes: 1',
-    Asistencia: '67 % Antes: 100 %', Ocupación: '36 % Antes: 10 %', Valoración: '— Antes: —' });
-  const rows = async (n) => (await page.locator('table').nth(n).locator('tbody tr').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
+  assert.deepEqual(await kpis(), { 'Plazas ofrecidas': '14 Antes: 10 · en 2 actividades (antes, 1)', Inscripciones: '5 Antes: 1 · 36 % de ocupación (antes, 10 %)',
+    Asistieron: '2 Antes: 1', Asistencia: '67 % Antes: 100 %', Valoración: '— Antes: —' });
+  const rows = async (n) => (await page.locator('table.events').nth(n).locator('tbody tr').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
   assert.deepEqual(await rows(0), ['Alcobendas 1 2 50 % — —', 'San Sebastián de los Reyes 1 3 30 % 67 % —']);
   assert.match((await rows(1))[0], /^Carrera .* 3 de 10 2 67 % —$/);
   assert.match((await rows(1))[1], /^Yoga .* 2 de 4 0 — —$/);
@@ -149,11 +149,11 @@ test('Estadísticas solo cuenta lo celebrado y lo marcado', async () => {
   await button('Filtrar').click();
   await page.waitForURL(/centro=0/);
   await page.getByText('Antes: 0', { exact: true }).first().waitFor();
-  assert.deepEqual(await kpis(), { Actividades: '1 Antes: 0', Inscripciones: '2 Antes: 0', Asistieron: '0 Antes: 0',
-    Asistencia: '— Antes: —', Ocupación: '50 % Antes: —', Valoración: '— Antes: —' });
+  assert.deepEqual(await kpis(), { 'Plazas ofrecidas': '4 Antes: 0 · en 1 actividad (antes, 0)', Inscripciones: '2 Antes: 0 · 50 % de ocupación (antes, —)',
+    Asistieron: '0 Antes: 0', Asistencia: '— Antes: —', Valoración: '— Antes: —' });
 
   await page.goto(`${BASE}/panel/estadisticas?periodo=todo`);
-  assert.deepEqual(await kpis(), { Actividades: '3', Inscripciones: '6', Asistieron: '3', Asistencia: '75 %', Ocupación: '25 %', Valoración: '—' });
+  assert.deepEqual(await kpis(), { 'Plazas ofrecidas': '24 · en 3 actividades', Inscripciones: '6 · 25 % de ocupación', Asistieron: '3', Asistencia: '75 %', Valoración: '—' });
   for (const query of ['periodo=constructor', 'periodo=x&periodo=y', "centro='", 'centro=a&centro=b']) {
     assert.equal((await page.goto(`${BASE}/panel/estadisticas?${query}`)).status(), 200, query);
   }
@@ -191,7 +191,7 @@ test('cada rol solo ve las cifras y las personas de sus eventos', async () => {
     assert.deepEqual(await kpis(target), { 'Próximos eventos': '1', Inscripciones: '1', 'Plazas libres': '0', Ocupación: '100 %' });
     assert.deepEqual(await alerts(target), ['Yoga: faltan 2 personas por marcar']);
     await target.goto(`${BASE}/panel/estadisticas?periodo=todo&centro=${SANSE}`); // Un centro ajeno no abre nada.
-    assert.equal((await kpis(target)).Inscripciones, '2');
+    assert.match((await kpis(target)).Inscripciones, /^2 · /);
     assert.equal(await target.getByText('Carrera').count(), 0);
     await target.goto(`${BASE}/panel/participantes`);
     assert.deepEqual(await names(target), ['Ana Prueba', 'Eva Prueba']);
@@ -202,7 +202,7 @@ test('cada rol solo ve las cifras y las personas de sus eventos', async () => {
   await visit('organiza@example.com', async (target) => {
     assert.deepEqual(await alerts(target), []);
     await target.goto(`${BASE}/panel/estadisticas?periodo=todo`);
-    assert.equal((await kpis(target)).Actividades, '1');
+    assert.match((await kpis(target))['Plazas ofrecidas'], /en 1 actividad$/);
     await target.goto(`${BASE}/panel/participantes`);
     assert.deepEqual(await names(target), ['Ana Prueba', 'Bea Prueba', 'Carlos Prueba']);
   });

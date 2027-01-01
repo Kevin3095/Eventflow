@@ -6,6 +6,7 @@ import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
 import { ATTENDANCE, formatBrief, formatDate, formatLong, formatMoment, formatRecent, formatTime, formatWhen, type Person } from '@/lib/event-options';
 import { sendsMail, writesMail } from '@/lib/mail';
+import { coverOf } from '@/lib/event-cover';
 import { getEvent, isUuid, listAttendance, listCenters, listPromoted, listRegistrations, type Registration } from '@/lib/events';
 
 export const metadata: Metadata = { title: 'Inscritos' };
@@ -40,7 +41,7 @@ export default async function RegistrationsPage({ params }: { params: Promise<{ 
   const when = formatWhen(event.start, event.end);
 
   return (
-      <RegistrationManager key={id} eventId={id} eventName={event.name} when={`${formatLong(event.start)} · ${event.registrations} de ${event.capacity} plazas`}
+      <RegistrationManager key={id} cover={coverOf(event)} eventId={id} eventName={event.name} when={`${formatLong(event.start)} · ${event.registrations} de ${event.capacity} plazas`}
         tabs={!limited && <EventTabs id={id} current="inscritos" status={event.status} past={event.past} />} open={event.attendanceOpen} capacity={Number(event.capacity)}
         limited={limited} started={event.started} editable={event.status === 'published'}
         badge={<StatusBadge status={event.status} past={event.past} full={event.registrations >= Number(event.capacity)} />}

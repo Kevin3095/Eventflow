@@ -1,6 +1,6 @@
 # EventFlow inmersivo · Diagnóstico y plan
 
-Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fases I4, I5 e I6 hechas; la siguiente es I7.
+Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fases I4 a I7 hechas; la siguiente es I8.
 
 ## En resumen
 
@@ -92,6 +92,15 @@ De abajo arriba:
 - Con el formulario a medias, tocar el mapa o pulsar Escape no cierra la ficha, y volver a mirar los detalles no borra lo escrito.
 - Una actividad sin instalación en el mapa también se abre, con la vista general detrás.
 - Las fotos de una instalación son públicas solo mientras se ve en el mapa (migración `20270105000000_public_place_photos.sql`).
+
+**Cómo ha quedado en I7:**
+
+- Inicio abre con la foto del complejo, con la luz de la hora real. Cada instalación colocada lleva su hora y sus plazas de hoy; si no hay ninguna colocada, se ve la foto sin marcadores. No hay textos ni cifras de ejemplo.
+- El menú conserva todas las opciones, en grupos, con «Crear evento» arriba. En el móvil sigue mostrando solo los iconos. Cada rol ve lo suyo.
+- Inscritos, opiniones y cartel llevan la foto de la instalación de la actividad o, si no tiene, la del complejo. En el móvil, «Escanear QR» queda fijo abajo.
+- Estadísticas añade tres lecturas con datos reales: cuándo viene más gente, asistencia por deporte y cada mes frente al periodo anterior.
+- Calendario y Eventos usan el color de cada deporte. Las tablas y los formularios siguen en blanco.
+- No ha hecho falta cambiar la base de datos.
 
 ## 6. Los tres deportes iniciales
 
@@ -205,7 +214,7 @@ Cada una termina con pruebas, revisión en móvil, tableta y ordenador, y aproba
 | I4 · Datos | Deportes, instalaciones, horarios, fotos y posición; gestión y colocación en el panel | I1. Puede avanzar durante I2 |
 | I5 · Mapa | Escenario, marcadores, filtros, zoom, ambiente y vista de lista | I3 e I4 |
 | I6 · Fichas e inscripción | Instalación, actividad, inscripción y confirmación sin salir del mapa | I5 |
-| I7 · Panel | Identidad nueva y estadísticas. [Propuesta visual](https://claude.ai/artifact/PuYie1dqd1UEBBVK2mD5Mq) del 01/01/2027, pendiente de aprobar | I3 |
+| I7 · Panel | Identidad nueva y estadísticas. [Propuesta visual](https://claude.ai/artifact/PuYie1dqd1UEBBVK2mD5Mq) del 01/01/2027, aprobada y programada | I3 |
 | I8 · Revisión final | Rendimiento, accesibilidad, demo y documentos | Todo |
 
 El bloque 13 y la publicación real (bloque 8) quedan después. Nada de este plan tiene coste obligatorio.

@@ -22,6 +22,11 @@ const month = madrid({ month: 'short' });
 const when = madrid({ weekday: 'long', hour: 'numeric', minute: '2-digit' });
 export const formatDay = madrid({ day: 'numeric', month: 'long' });
 export const formatShort = madrid({ day: 'numeric', month: 'short', year: 'numeric' });
+const year = madrid({ year: 'numeric' });
+const shortDay = madrid({ weekday: 'short', day: 'numeric', month: 'short' });
+const shortDayYear = madrid({ weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+/** «vie, 15 ene», con el año si no es el actual. */
+export const formatWeekday = (date: Date) => (year.format(date) === year.format(new Date()) ? shortDay : shortDayYear).format(date);
 export const formatToday = madrid({ weekday: 'long', day: 'numeric', month: 'long' });
 /** Fecha por partes para las tarjetas: 15, «ene» y «viernes, 18:30». */
 export const dateParts = (date: Date) => ({ day: day.format(date), month: month.format(date), when: when.format(date) });

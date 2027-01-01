@@ -1,13 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { DateTile } from '@/components/date-tile';
 import { ArchiveButton, DuplicateButton, RestoreButton } from '@/components/event-dialogs';
 import { EventPhoto } from '@/components/event-photo';
 import { Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
+import { EventMark } from '@/components/sport-icon';
 import { StatusBadge } from '@/components/status-badge';
 import { requireOrganizer } from '@/lib/auth';
-import { formatDate, list, plain } from '@/lib/event-options';
+import { formatWeekday, list, plain } from '@/lib/event-options';
 import { countDates } from '@/lib/repeat';
 import { isUuid, listCenters, listEvents, listSports, type EventRow } from '@/lib/events';
 
@@ -103,7 +103,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
       ) : (
         <table className="events">
           <thead>
-            <tr><th scope="col">Evento</th><th scope="col">Fecha</th><th scope="col">Ocupación</th><th scope="col">Estado</th>
+            <tr><th scope="col">Evento</th><th scope="col">Cuándo</th><th scope="col">Ocupación</th><th scope="col">Estado</th>
               <th scope="col"><span className="sr-only">Acciones</span></th></tr>
           </thead>
           <tbody>
@@ -112,11 +112,11 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
                 <td>
                   <div className="with-tile">
                     {e.photo ? <span className="thumb"><EventPhoto photo={{ ...e.photo, alt: '' }} sizes="6rem" /></span>
-                      : <DateTile date={e.startsAt} category={e.category} />}
-                    <div><Link href={e.dates > 1 ? `/panel/eventos/series/${e.seriesId}` : canManage ? `/panel/eventos/${e.id}` : `/panel/eventos/${e.id}/inscritos`}>{e.name}</Link><span className="email">{e.sportName && `${e.sportName} · `}{e.centerName}</span>{canManage && e.seriesId && <span className="email repeats"><Icon name="repeat" />{e.dates > 1 ? countDates(e.dates) : 'Se repite'} · <Link href={`/panel/eventos/series/${e.seriesId}`}>Ver todas<span className="sr-only"> las fechas de {e.name}</span></Link></span>}</div>
+                      : <EventMark look={e.look} category={e.category} />}
+                    <div><Link href={e.dates > 1 ? `/panel/eventos/series/${e.seriesId}` : canManage ? `/panel/eventos/${e.id}` : `/panel/eventos/${e.id}/inscritos`}>{e.name}</Link><span className="email">{e.sportName && `${e.sportName} · `}{e.location}{centers.length > 1 && ` · ${e.centerName}`}</span>{canManage && e.seriesId && <span className="email repeats"><Icon name="repeat" />{e.dates > 1 ? countDates(e.dates) : 'Se repite'} · <Link href={`/panel/eventos/series/${e.seriesId}`}>Ver todas<span className="sr-only"> las fechas de {e.name}</span></Link></span>}</div>
                   </div>
                 </td>
-                <td>{e.dates > 1 && 'Próxima: '}{formatDate.format(e.startsAt)}</td>
+                <td className="when"><b>{e.local.startsAt.slice(11).replace(/^0/, '')}</b><span>{e.dates > 1 && 'Próxima: '}{formatWeekday(e.startsAt)}</span></td>
                 <td className="occupancy">{e.status === 'draft' ? <>{e.capacity} plazas</> : (
                   <><p><b>{e.registrations} de {e.capacity}</b><span>{Math.round((e.registrations / e.capacity) * 100)} %</span></p>
                     <Occupancy taken={e.registrations} capacity={e.capacity} /></>

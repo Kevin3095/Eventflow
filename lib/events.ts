@@ -3,7 +3,8 @@ import type { Attendance, Category, Center, EventStatus, EventValues, LocalDates
 import type { CalendarItem } from './calendar-view';
 import { formatWhen } from './event-options';
 import type { Photo } from './photo-options';
-import type { SportRow } from './sport-options';
+import type { Position } from './scene';
+import type { SportLook, SportRow } from './sport-options';
 
 export const isUuid = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -11,7 +12,8 @@ export const isUuid = (value: unknown): value is string =>
 export type EventRow = {
   id: string; name: string; category: Category; centerName: string; startsAt: Date; status: EventStatus;
   capacity: number; registrations: number; past: boolean; registrationDeadline: Date; archived: boolean;
-  sportId: string | null; sportName: string | null; photo: Photo | null; local: LocalDates;
+  sportId: string | null; sportName: string | null; look: SportLook | null; photo: Photo | null; local: LocalDates;
+  location: string; placeId: string | null;
   /** Personas inscritas sin marcar en la lista de asistencia. */
   pending: number;
   /** Personas en la lista de espera. Quien colabora no la ve: siempre 0. */
@@ -42,7 +44,7 @@ export const listEvents = (userId: string, centerId?: string): Promise<EventRow[
     `select e.id, e.name, e.category, c.name as "centerName", e.starts_at as "startsAt", e.status, e.capacity,
             e.ends_at < now() as past, e.registration_deadline as "registrationDeadline",
             private.active_registrations(e.id) as registrations, e.archived_at is not null as archived,
-            e.sport_id as "sportId", s.name as "sportName", ${PENDING} as pending, ${WAITING} as waiting, e.series_id as "seriesId",
+            e.sport_id as "sportId", s.name as "sportName", case when s.id is not null then json_build_object('icon', s.icon, 'color', s.color) end as look, e.location, e.place_id as "placeId", ${PENDING} as pending, ${WAITING} as waiting, e.series_id as "seriesId",
             json_build_object('startsAt', ${local('starts_at')}, 'endsAt', ${local('ends_at')},
               'registrationOpensAt', ${local('registration_opens_at')},
               'registrationDeadline', ${local('registration_deadline')}) as local,
@@ -66,10 +68,12 @@ export const listCalendar = (userId: string, from: string, to: string | null): P
             e.starts_at as start, e.ends_at as "end", e.ends_at < now() as past, e.starts_at <= now() as started, e.created_by as "createdBy",
             private.active_registrations(e.id) as registrations, ${WAITING} as waiting,
             case when p.id is not null then json_build_object('id', p.id, 'width', p.width, 'height', p.height,
-              'alt', e.photo_alt, 'x', e.photo_x, 'y', e.photo_y) end as photo,
+              'alt', e.photo_alt, 'x', e.photo_x, 'y', e.photo_y) end as photo, case when s.id is not null then json_build_object('icon', s.icon, 'color', s.color) end as look,
+            case when sp.id is not null then json_build_object('id', sp.id, 'width', sp.width, 'height', sp.height, 'alt', s.photo_alt, 'x', s.photo_x, 'y', s.photo_y) end as "sportPhoto",
             case when e.status = 'cancelled' or e.ends_at < now() then '[]'::json else (
               select coalesce(json_agg(x), '[]') from public.find_clashes(e.center_id, e.location, e.starts_at, e.ends_at, e.id) x) end as clashes
      from public.events e join public.centers c on c.id = e.center_id left join public.photos p on p.id = e.photo_id
+     left join public.sports s on s.id = e.sport_id left join public.photos sp on sp.id = s.photo_id
      where e.archived_at is null and e.ends_at > $1::date::timestamp at time zone 'Europe/Madrid'
        and ($2::date is null or e.starts_at < $2::date::timestamp at time zone 'Europe/Madrid')
      order by e.starts_at, e.name`, [from, to])).rows.map(({ start, end, clashes, ...e }) => ({
@@ -166,6 +170,9 @@ export type EventDetail = EventValues & {
   /** Alguien se ha apuntado alguna vez, aunque después se cancelara su plaza. */
   everRegistered: boolean;
   photoWidth: number | null; photoHeight: number | null;
+  look: SportLook | null;
+  /** Lo que se ve de la foto del complejo donde está su instalación. Quien colabora no la recibe. */
+  frame: Position | null;
   cancelReason: string;
   seriesId: string | null;
   /** Fechas siguientes de la serie que aún se pueden cambiar, y las personas apuntadas o en espera contando esta, cada una una vez. */
@@ -194,5 +201,7 @@ export const getEvent = (userId: string, id: string): Promise<EventDetail | null
             (select count(*)::int from public.events l where l.status = 'published' and ${LATER}) as "laterPublished",
             (select count(distinct r.email)::int from public.registrations r join public.events l on l.id = r.event_id
              where r.status in ('active', 'waiting') and (l.id = e.id or (${LATER}))) as "laterPeople",
-            p.width as "photoWidth", p.height as "photoHeight"
-     from public.events e left join public.photos p on p.id = e.photo_id where e.id = $1`, [id])).rows[0] ?? null);
+            p.width as "photoWidth", p.height as "photoHeight", case when s.id is not null then json_build_object('icon', s.icon, 'color', s.color) end as look,
+            case when i.map_x is not null then json_build_object('x', i.map_x, 'y', i.map_y, 'frameX', i.frame_x, 'frameY', i.frame_y, 'frameSize', i.frame_size) end as frame
+     from public.events e left join public.photos p on p.id = e.photo_id left join public.sports s on s.id = e.sport_id
+     left join public.places i on i.id = e.place_id where e.id = $1`, [id])).rows[0] ?? null);

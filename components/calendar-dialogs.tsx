@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type CSSProperties } from 'react';
 import { moveEvent } from '@/app/panel/actions';
 import { ClashCheck } from '@/components/clash-check';
 import { Dialog } from '@/components/dialog';
@@ -20,7 +20,7 @@ export function EventDetails({ event: e, state, canManage, canMove, onMove, onCl
   return (
     <Dialog title={e.name} onClose={onClose}>
       <button className="close cal-close" type="button" aria-label="Cerrar" onClick={onClose}><Icon name="close" /></button>
-      <span className={`cal-kind ${e.category}`}><Icon name={CATEGORY_ICONS[e.category]} />{CATEGORIES[e.category]}</span>
+      <span className={`cal-kind ${e.look ? 'sport' : e.category}`} style={e.look ? { '--sport': e.look.color } as CSSProperties : undefined}><Icon name={CATEGORY_ICONS[e.category]} />{CATEGORIES[e.category]}</span>
       <div className="cal-facts">
         <p><Icon name="calendar" />{e.when}</p>
         <p><Icon name="pin" /><span>{e.location}<br />{e.centerName}</span></p>

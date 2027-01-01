@@ -12,10 +12,11 @@ import { EventHeading } from '@/components/event-heading';
 import { Icon } from '@/components/icon';
 import { Occupancy } from '@/components/occupancy';
 import { PersonForm } from '@/components/person-form';
+import type { Cover } from '@/lib/event-cover';
 import { ATTENDANCE, initials, plain, type Attendance, type Person } from '@/lib/event-options';
 
 type Props = {
-  eventId: string; eventName: string; when: string; capacity: number; badge: ReactNode; tabs: ReactNode;
+  eventId: string; eventName: string; when: string; capacity: number; cover: Cover; badge: ReactNode; tabs: ReactNode;
   /** Solo pasar lista: sin correos, fechas, cambios ni descarga. */
   limited: boolean;
   /** Ya se puede pasar lista: desde una hora antes de empezar. */
@@ -76,7 +77,7 @@ function PersonLink({ person }: { person: Person }) {
 }
 
 // Se filtra en el navegador para que los nombres y correos buscados no queden en la URL.
-export function RegistrationManager({ eventId, eventName, when, capacity, badge, tabs, limited, open, started, editable, centers, people, closed, past, deadline, promoted, sendsMail, canWrite }: Props) {
+export function RegistrationManager({ eventId, eventName, when, capacity, cover, badge, tabs, limited, open, started, editable, centers, people, closed, past, deadline, promoted, sendsMail, canWrite }: Props) {
   const [shown, showAttendance] = useOptimistic(people, (list, change: { id: string; attendance: Attendance }) =>
     list.map((p) => (p.id === change.id ? { ...p, attendance: change.attendance } : p)));
   const [pending, startTransition] = useTransition();
@@ -168,22 +169,23 @@ export function RegistrationManager({ eventId, eventName, when, capacity, badge,
     });
   }
 
+  const scan = `/panel/eventos/${eventId}/inscritos/escanear`;
+  const addable = !limited && editable && spots > 0;
+
   return (
     <>
-      <EventHeading id={limited ? null : eventId} name={eventName} when={when}>
+      <EventHeading id={limited ? null : eventId} name={eventName} when={when} cover={cover}>
         <div className="row-actions">
-          {!limited && people.length > 0 && <DownloadList eventId={eventId} />}
+          {canScan && <Link className="button bright scan" href={scan}><Icon name="qr" />Escanear QR</Link>}
+          {addable && (
+            <button className={canScan ? 'button ghost scan' : 'button bright'} type="button" onClick={(e) => openSide({ kind: 'add' }, e.currentTarget)}><Icon name="plus" />Añadir persona</button>
+          )}
           {canWrite && editable && !started && active.length + waiting.length > 0 && (
-            <Link className="button secondary" href={`/panel/eventos/${eventId}/escribir`}><Icon name="mail" /><span>Escribir<span className="wide-only"> a los apuntados</span></span></Link>
+            <Link className="button ghost" href={`/panel/eventos/${eventId}/escribir`}><Icon name="mail" /><span>Escribir<span className="wide-only"> a los apuntados</span></span></Link>
           )}
-          {!limited && editable && spots > 0 && (
-            <button className={canScan ? 'button secondary' : 'button'} type="button" onClick={(e) => openSide({ kind: 'add' }, e.currentTarget)}><Icon name="plus" /><span>Añadir<span className={canScan ? 'wide-only' : undefined}> persona</span></span></button>
-          )}
-          {canScan && <Link className="button scan" href={`/panel/eventos/${eventId}/inscritos/escanear`}><Icon name="qr" />Escanear QR</Link>}
+          {!limited && people.length > 0 && <DownloadList eventId={eventId} />}
         </div>
       </EventHeading>
-      {tabs}
-      {badge}
       {open && active.length > 0 ? (
         <section className="attendance-summary" aria-label="Resumen de asistencia">
           <dl>
@@ -197,12 +199,16 @@ export function RegistrationManager({ eventId, eventName, when, capacity, badge,
           </div>
         </section>
       ) : null}
+      {tabs}
+      <div className="list-state">
+      {badge}
       <div className={`occupancy wide ${open ? 'wide-only' : ''}`}>
         <p><b>{active.length} de {capacity} plazas ocupadas{waiting.length > 0 && ` · ${waiting.length} en espera`}</b></p>
         <Occupancy taken={active.length} capacity={capacity} />
         {!limited && editable && spots === 0 && <p className="hint">{waiting.length > 0 && !closed
           ? 'Completo. Si cancelas una plaza, pasa a la primera persona en espera.' : 'Completo. Para añadir a alguien, libera una plaza.'}</p>}
         {editable && !open && active.length > 0 && <p className="hint">Una hora antes de empezar podrás pasar lista aquí y escanear los QR.</p>}
+      </div>
       </div>
       {promoted.map((p) => (
         <section className="call" key={p.id} aria-label={`Avisar a ${p.fullName}`}>
@@ -381,6 +387,13 @@ export function RegistrationManager({ eventId, eventName, when, capacity, badge,
           </aside>
         )}
       </div>
+
+      {canScan && (
+        <div className="list-bar">
+          <Link className="button bright" href={scan}><Icon name="qr" />Escanear QR</Link>
+          {addable && <button className="button ghost" type="button" aria-label="Añadir persona" onClick={(e) => openSide({ kind: 'add' }, e.currentTarget)}><Icon name="plus" /></button>}
+        </div>
+      )}
 
       {closing && (
         <Dialog title={unmarked === 1 ? '¿Marcar que no ha venido?' : `¿Marcar que ${unmarked} personas no han venido?`} onClose={() => setClosing(false)}>

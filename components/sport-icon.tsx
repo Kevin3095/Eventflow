@@ -1,5 +1,7 @@
 import { Bike, Dumbbell, Flower2, Footprints, MapPin, Trophy, Volleyball, WavesLadder, type LucideIcon } from 'lucide-react';
 import type { CSSProperties, ReactNode } from 'react';
+import { CATEGORY_ICONS, Icon } from '@/components/icon';
+import type { Category } from '@/lib/event-options';
 import type { SportLook } from '@/lib/sport-options';
 
 const LUCIDE: Record<string, LucideIcon> = {
@@ -27,3 +29,7 @@ export function SportIcon({ icon }: { icon: string }) {
 /** El icono sobre el color del deporte. Solo acompaña al nombre. */
 export const SportBadge = ({ look }: { look: SportLook }) =>
   <span className="sport-badge" aria-hidden="true" style={{ '--sport': look.color } as CSSProperties}><SportIcon icon={look.icon} /></span>;
+
+/** El deporte de una actividad o, si no tiene, su categoría. */
+export const EventMark = ({ look, category }: { look: SportLook | null; category: Category }) => (look ? <SportBadge look={look} />
+  : <span className="sport-badge plain" aria-hidden="true"><Icon name={CATEGORY_ICONS[category]} /></span>);
