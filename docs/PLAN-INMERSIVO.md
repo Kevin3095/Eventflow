@@ -117,7 +117,7 @@ Claude Code no genera fotografías. Hay que crearlas con la herramienta con la q
 
 ### Estado (01/01/2027)
 
-Recibidas las versiones de atardecer, noche y día con pádel, fútbol 7 y vóley playa, sin interfaz. Superpuestas, coinciden: la diferencia medida es de unos 2 píxeles. **Falta la validación del usuario.** Pendiente: un atardecer más dorado, porque el actual se parece a la noche, y ampliar las tres, que miden unos 1586 × 992. Las imágenes están en `.local/escena/`, fuera del repositorio. Las instrucciones de abajo son las iniciales; al final la imagen de partida fue el atardecer.
+Recibidas las versiones de atardecer, noche y día con pádel, fútbol 7 y vóley playa, sin interfaz. Superpuestas, coinciden: la diferencia medida es de unos 2 píxeles. El atardecer definitivo es el dorado, la tercera versión. Hay una [propuesta visual navegable](https://claude.ai/artifact/5Vgjb11DqtuJPbD2JvFzYT) (privada) con el mapa, las fichas, la inscripción, el móvil y la gestión de deportes e instalaciones. **Falta que el usuario apruebe la escena, el plan y la propuesta.** Pendiente: ampliar las tres imágenes, que miden unos 1586 × 992. Las imágenes están en `.local/escena/`, fuera del repositorio. Las instrucciones de abajo son las iniciales; al final la imagen de partida fue el atardecer.
 
 ### Orden de trabajo
 
