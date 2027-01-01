@@ -180,9 +180,9 @@ test('página pública: foto, listas y aviso de que aún no está abierta', asyn
   await page.goto(`${BASE}/eventos/${eventId}`);
   await button('Apuntarme').waitFor();
   await shot('b5-publica-abierta');
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   assert.equal(await page.getByAltText('Pista verde vista desde arriba').getAttribute('loading'), 'lazy');
-  await app.fits('b5-portada', BASE);
+  await app.fits('b5-portada', `${BASE}/?vista=lista`);
 });
 
 test('duplicar: borrador sin inscritos y con todas las fechas movidas', async () => {

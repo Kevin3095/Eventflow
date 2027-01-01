@@ -51,6 +51,7 @@ export function Finder({ filters, centers, sports, items }: Props) {
             {Object.entries(WHEN).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>
+        <input type="hidden" name="vista" value="lista" />
         {filters.sport && <input type="hidden" name="deporte" value={filters.sport} />}
         <button className="button finder-go"><Icon name="search" /><span>Buscar</span></button>
         <button className="button secondary finder-open" type="button"

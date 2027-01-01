@@ -15,6 +15,8 @@ export type PublicEvent = {
   waiting: number;
   /** Si se repite, la serie a la que pertenece. */
   seriesId: string | null; seriesFrequency: Frequency | null; seriesWeekdays: number[] | null;
+  /** La instalación en la que se hace, si es una de la lista. */
+  placeId: string | null;
 };
 /** Una fecha que se puede marcar al apuntarse. */
 export type DateChoice = {
@@ -34,7 +36,7 @@ const SELECT = `
          starts_at as "startsAt", ends_at as "endsAt", registration_deadline as "registrationDeadline",
          capacity, available_spots as spots, sport_id as "sportId", sport_name as "sportName", level, what_to_bring as "whatToBring", rules,
          registration_opens_at as "registrationOpensAt", photo,
-         map_place as "mapPlace", map_target as "mapTarget", featured, waiting, series_id as "seriesId", series_frequency as "seriesFrequency", series_weekdays as "seriesWeekdays",
+         map_place as "mapPlace", map_target as "mapTarget", featured, waiting, series_id as "seriesId", series_frequency as "seriesFrequency", series_weekdays as "seriesWeekdays", place_id as "placeId",
          case when status = 'cancelled' then 'cancelled'
               when ends_at < now() then 'past'
               when registration_deadline < now() then 'closed'

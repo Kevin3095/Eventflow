@@ -1,1 +1,1 @@
-export { notFound, redirect, usePathname, useRouter } from '../router.jsx';
+export { notFound, redirect, usePathname, useRouter, useSearchParams } from '../router.jsx';

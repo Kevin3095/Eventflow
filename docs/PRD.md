@@ -160,7 +160,7 @@ Primera pantalla del panel. Muestra los próximos eventos publicados con sus ins
 - Cerrar o reservar un rato nunca cancela ni mueve actividades: dice cuáles quedan dentro. El motivo solo lo ve quien organiza.
 - Puede tener deporte principal, descripción, hasta seis fotos, horario habitual por día y un sitio en la foto del complejo, con lo que enfocará la cámara al visitarla. Nada de eso es obligatorio.
 - El horario solo informa: una actividad fuera de él avisa, pero se puede crear.
-- La foto del complejo es una recreación, común a todos los centros. Las instalaciones y sus fotos aún no se ven en la web pública.
+- La foto del complejo es una recreación, común a todos los centros. La web pública enseña en el mapa las instalaciones activas que estén colocadas, con su deporte, horario, descripción y próximas actividades. Si una está cerrada, se dice hasta cuándo, nunca el motivo. Sus fotos aún no se ven.
 - Una instalación con actividades se desactiva; solo se elimina si no se ha usado.
 
 ### Actividades que se repiten

@@ -1,6 +1,6 @@
 # EventFlow inmersivo · Diagnóstico y plan
 
-Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fase I4 hecha; la siguiente es I5.
+Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fases I4 e I5 hechas; la siguiente es I6.
 
 ## En resumen
 
@@ -75,6 +75,14 @@ De abajo arriba:
 - Sin dependencias nuevas: `sharp`, que ya está, crea las versiones AVIF y WebP.
 
 **Three.js o similares: no.** Obligarían a modelar el complejo y empeorarían el fotorrealismo, la batería y la carga. Separar la foto en capas para dar algo de profundidad queda como mejora posterior, solo si aporta.
+
+**Cómo ha quedado en I5:**
+
+- La portada es el mapa. La lista (`/?vista=lista`) conserva el buscador, los filtros, la destacada, los avisos y «Cómo funciona», y añade las instalaciones. Un enlace antiguo con filtros sigue llevando a la lista.
+- La foto ligera es WebP de 1600 píxeles; la completa y las de cerca, AVIF. Solo se descarga la luz que se ve, y las otras al cambiarla. Con el ahorro de datos activado se queda en la ligera.
+- La ficha de la instalación ya existe en su versión sencilla: datos, horario, cierre (sin el motivo), «Cómo llegar» y próximas actividades, que abren su página de siempre. Las fotos de la instalación, la actividad y la inscripción sobre el mapa son la I6.
+- La web pública lee las instalaciones con `get_public_places()`: solo las activas, colocadas y de centros activos.
+- La luz elegida se guarda en el navegador, no en una cookie.
 
 ## 6. Los tres deportes iniciales
 

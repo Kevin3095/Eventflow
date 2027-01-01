@@ -201,7 +201,7 @@ step('la contraseña olvidada se cambia con un correo, sin decir si la cuenta ex
 
 step('la página de privacidad dice lo que falta y se completa desde el panel', async () => {
   await app.fits('publicacion-privacidad-pendiente', `${BASE}/privacidad`);
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/?vista=lista`);
   await page.getByRole('contentinfo').getByRole('link', { name: 'Privacidad' }).click();
   await see('Organización pendiente de designar');
   await phone.goto(URL_EVENT);

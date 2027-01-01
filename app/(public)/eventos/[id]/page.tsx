@@ -105,7 +105,7 @@ export default async function PublicEventPage({ params, searchParams }: Props) {
       <section className={event.photo ? 'hero event with-photo' : 'hero event'}>
         {!event.photo && <Court />}
         <div className="wrap hero-text">
-          <Link className="back" href="/#actividades">← Todas las actividades</Link>
+          <Link className="back" href="/?vista=lista">← Todas las actividades</Link>
           <h1>{event.name}</h1>
           <p className="when">{when}</p>
           {series && (event.availability === 'cancelled' || !series.some((e) => e.id === event.id)) && <p className="notice">{event.availability === 'cancelled' ? `El ${dayOf(event.startsAt).toLowerCase()} se ha cancelado.` : `El ${dayOf(event.startsAt).toLowerCase()} ya pasó.`} Estas son las fechas que faltan.</p>}

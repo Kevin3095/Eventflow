@@ -120,7 +120,7 @@ function write(m: MailData, site: string, link: string): Text {
   /** El saludo y el mensaje, en el mismo párrafo. */
   const greet = ([first, ...rest]: string[]) => [`${hello} ${first}`, ...rest];
   const mine: [string, string] = ['Ver mi inscripción', link];
-  const others: [string, string] = ['Ver otras actividades', `${site}/#actividades`];
+  const others: [string, string] = ['Ver otras actividades', `${site}/?vista=lista`];
   if (m.dates) return writeDates(m, m.dates, site, own);
   switch (m.kind) {
     case 'confirmed': { const t = own('confirmed'); return {

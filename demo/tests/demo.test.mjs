@@ -62,15 +62,36 @@ before(async () => {
 after(async () => { await browser?.close(); server?.close(); });
 
 test('la portada enseña las actividades con su foto y los filtros funcionan', async () => {
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/?vista=lista`);
   await page.getByRole('heading', { name: 'Próximas actividades' }).waitFor();
   await page.waitForFunction(() => document.querySelector('.featured-media img')?.naturalWidth > 0);
   await shot('portada');
   await page.getByRole('link', { name: 'Pádel', exact: true }).click();
-  await page.getByText('1 actividad', { exact: true }).waitFor();
+  await page.getByText('2 actividades', { exact: true }).waitFor();
   assert.match(page.url(), /\/Eventflow\/\?/);
   await page.goBack();
   await page.getByRole('heading', { name: 'Próximas actividades' }).waitFor();
+});
+
+test('el mapa enseña las instalaciones, vuela a cada una y Atrás la cierra', async () => {
+  await page.goto(`${BASE}/`);
+  await page.locator('.stage[data-sharp]').waitFor();
+  assert.ok((await page.locator('.photos img').evaluateAll((all) => all.map((i) => i.naturalWidth))).includes(3164), 'la foto completa');
+  assert.equal(await page.locator('.pin').count(), 3);
+  await shot('mapa');
+  await page.getByRole('navigation', { name: 'Deportes' }).getByRole('link', { name: 'Vóley playa' }).click();
+  await page.getByRole('heading', { name: 'Pistas de vóley playa' }).waitFor();
+  assert.match(page.url(), /\/Eventflow\/\?instalacion=/);
+  await page.getByText('Completa, 2 en espera').waitFor();
+  await page.locator('.stage:not([data-moving])').waitFor();
+  await shot('mapa-ficha');
+  await page.goBack();
+  await page.locator('.immersive:not(.opened)').waitFor();
+  await page.goForward();
+  await page.locator('.map-sheet').getByRole('link', { name: /Vóley playa 4x4/ }).click();
+  await page.getByRole('heading', { level: 1, name: 'Vóley playa 4x4' }).waitFor();
+  await page.goBack();
+  await page.getByRole('heading', { name: 'Pistas de vóley playa' }).waitFor();
 });
 
 test('una persona se apunta, abre su enlace privado y libera la plaza', async () => {
@@ -173,7 +194,7 @@ test('se crea y publica una actividad con foto, y sale en la web', async () => {
   await page.locator('[name=photoAlt]').fill('Una pista');
   await page.getByRole('button', { name: /publicar/i }).last().click();
   await page.waitForURL(/aviso=publicado/).catch(async (error) => { await shot('crear-error'); throw new Error(`${page.url()} ${await page.locator('.field-error, .notice.error').allInnerTexts()}`, { cause: error }); });
-  await page.goto(`${BASE}/`);
+  await page.goto(`${BASE}/?vista=lista`);
   await page.getByRole('link', { name: 'Partido de prueba' }).click();
   await page.getByRole('heading', { level: 1, name: 'Partido de prueba' }).waitFor();
 });
@@ -236,18 +257,21 @@ test('cada rol ve solo lo suyo y se puede salir', async () => {
 
 test('reiniciar devuelve los datos de ejemplo', async () => {
   await page.goto(`${BASE}/`);
-  await button('Reiniciar').click();
-  await page.waitForFunction(() => !document.body.innerText.includes('Partido de prueba') && document.querySelector('.event-cards'));
+  await Promise.all([page.waitForEvent('load'), button('Reiniciar').click()]);
+  await page.locator('.immersive').waitFor();
+  await page.goto(`${BASE}/?vista=lista`);
+  await page.locator('.event-cards').first().waitFor();
+  assert.equal(await page.getByText('Partido de prueba').count(), 0);
 });
 
 test('cabe en móvil, tableta y ordenador', async () => {
   await Promise.all([[360, 740], [820, 1100], [1280, 900]].map(async ([width, height]) => {
     const target = await open({ width, height });
     await enter('Administración', target);
-    for (const path of ['/', '/mis-actividades', `/eventos/${WEEKLY}`, '/panel/instalaciones', '/demo/correos', '/panel', '/panel/calendario', '/panel/estadisticas']) {
+    for (const path of ['/', '/?vista=lista', '/mis-actividades', `/eventos/${WEEKLY}`, '/panel/instalaciones', '/demo/correos', '/panel', '/panel/calendario', '/panel/estadisticas']) {
       await target.goto(`${BASE}${path}`);
       await target.locator('h1').first().waitFor();
-      await shot(`${width}${path.replace(/\//g, '-')}`, target);
+      await shot(`${width}${path.replace(/[/?]/g, '-')}`, target);
       assert.ok(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${path} se desborda a ${width}`);
     }
     await target.context().close();

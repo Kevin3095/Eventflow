@@ -27,7 +27,7 @@ async function fillRegistration(target, email, name = 'Ana Ficticia') {
 }
 
 test('la zona pública solo muestra actividades próximas y publicadas', async () => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   await see('Iniciación al pádel');
   await see('11 plazas libres');
   await shot('publico-lista');
@@ -152,7 +152,7 @@ test('las pantallas públicas caben en móvil, tableta y portátil', async () =>
 
 test('un evento cancelado sigue visible, sin inscripción', async () => {
   await admin.query(`update public.events set status = 'cancelled' where id = $1`, [YOGA]);
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   await see('Yoga al aire libre');
   await see('Cancelado');
   await page.goto(`${BASE}/eventos/${YOGA}`);

@@ -193,7 +193,7 @@ step('quien organiza consulta las instalaciones y quien colabora no las ve', asy
 let phone;
 step('en la web hay una sola tarjeta y se eligen varias fechas', async () => {
   phone = await visitor();
-  await phone.goto(BASE);
+  await phone.goto(`${BASE}/?vista=lista`);
   assert.equal(await phone.locator('.event-card, .hero').getByText('Pádel de los jueves ficticio').count() >= 1, true);
   assert.equal(await phone.locator('#actividades').getByText('Pádel de los jueves ficticio').count() <= 1, true);
   await widths(phone, 'home');

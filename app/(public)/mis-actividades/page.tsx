@@ -107,7 +107,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </section>
       <div className="wrap account-body">
         {tab === 'proximas' && (next.length > 0 ? <div className="mine-list">{next.map((a) => <Upcoming key={a.id} activity={a} now={now} />)}</div> : (
-          <div className="nothing"><h2>No tienes nada pendiente</h2><p>Cuando te apuntes con {person.email}, lo verás aquí.</p><Link className="button" href="/#actividades">Ver actividades</Link></div>
+          <div className="nothing"><h2>No tienes nada pendiente</h2><p>Cuando te apuntes con {person.email}, lo verás aquí.</p><Link className="button" href="/?vista=lista">Ver actividades</Link></div>
         ))}
         {tab === 'historial' && <History activities={past} />}
         {tab === 'datos' && <AccountDetails key={`${person.fullName}${person.centerId}`} person={person} centers={await listActiveCenters()} announcements={writesMail()} />}

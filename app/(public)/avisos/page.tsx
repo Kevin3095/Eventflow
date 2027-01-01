@@ -15,7 +15,7 @@ export default async function SubscribePage({ searchParams }: { searchParams: Pr
       <section className="wrap section notices-page">
         <h1>Ya no recibes avisos</h1>
         <p role="status">Hemos borrado tu correo de esta lista. Si tienes plaza en alguna actividad, la conservas.</p>
-        <Link className="button" href="/">Ver actividades</Link>
+        <Link className="button" href="/?vista=lista">Ver actividades</Link>
       </section>
     );
   }

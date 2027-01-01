@@ -46,6 +46,11 @@ const EVENTS = [
   { id: 107, name: 'Taller de primeros auxilios', category: 'formacion', center: 0, day: 21, at: '10:00', hours: 2, capacity: 20, people: 4, place: 'Aula 2', text: 'Qué hacer, y qué no, en los primeros minutos.' },
   { id: 108, name: 'Voleibol mixto', sport: 'Voleibol', center: 0, day: 26, at: '19:00', hours: 2, capacity: 18, people: 0, level: 'todos', place: 'Polideportivo', text: 'Borrador de ejemplo: aún no se ve en la web.', status: 'draft' },
   { id: 109, name: 'Tenis de mesa', category: 'deporte', center: 0, day: 0, at: soon, soon: true, hours: 2, capacity: 12, people: 7, place: 'Sala de juegos', text: 'Partidas rápidas al salir. Hay palas y pelotas.' },
+  // En las instalaciones que se ven en el mapa.
+  { id: 110, name: 'Vóley playa 4x4', sport: 'Vóley playa', center: 0, day: 2, at: '18:30', hours: 1.5, capacity: 16, people: 9, level: 'todos', place: 'Pistas de vóley playa', text: 'Partidos cortos y equipos mezclados. Vale cualquier nivel.' },
+  { id: 111, name: 'Pádel por parejas', sport: 'Pádel', center: 0, day: 5, at: '18:00', hours: 1.5, capacity: 8, people: 5, level: 'medio', place: 'Pistas de pádel', text: 'Partidos a dos sets y cambio de pareja.' },
+  { id: 112, name: 'Fútbol 7 abierto', sport: 'Fútbol', center: 1, day: 7, at: '19:00', hours: 1, capacity: 14, people: 11, level: 'todos', place: 'Campo de fútbol 7', text: 'Dos equipos que se hacen al llegar. Trae camiseta clara y oscura.' },
+  { id: 113, name: 'Iniciación al vóley playa', sport: 'Vóley playa', center: 0, day: 10, at: '11:30', hours: 1.25, capacity: 12, people: 12, waiting: 2, level: 'iniciacion', place: 'Pistas de vóley playa', text: 'Saque, recepción y desplazamiento sobre la arena.' },
   // Se repite cada semana: una actividad por fecha.
   ...[12, 7, 3, 0, 0, 0].map((people, i) => ({ id: 301 + i, name: 'Voleibol semanal', sport: 'Voleibol', center: 0, day: 4 + i * 7, at: '19:00', hours: 1.5, capacity: 12, people, series: true, opens: i > 2 ? 14 : 0,
     level: 'todos', place: 'Polideportivo', text: 'Cada semana, equipos nuevos. Ven los días que puedas.', bring: 'Zapatillas de suela limpia' })),

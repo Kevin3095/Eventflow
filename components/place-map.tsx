@@ -37,7 +37,7 @@ export function PlaceMap({ places, centers, sports, canManage }: { places: Place
           {group('Sin colocar', active.filter((p) => !p.position))}
         </div>
       </div>
-      <p className="hint">La foto es una recreación. De momento solo se ve aquí: el mapa de la web pública es el siguiente paso.</p>
+      <p className="hint">La foto es una recreación. Las instalaciones activas que coloques en ella se ven en el mapa de la web pública, con su deporte, su descripción, su horario y sus próximas actividades.</p>
     </>
   );
 }

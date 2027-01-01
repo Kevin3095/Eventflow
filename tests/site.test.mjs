@@ -151,7 +151,7 @@ test('la administración pone el mapa y destaca una actividad', async () => {
 });
 
 test('portada: destacada, lista por fecha y avisos de pocas plazas', async () => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   const featured = page.locator('.event-featured');
   assert.match(await featured.innerText(), /Destacada · [\s\S]*Ruta de senderismo[\s\S]*Alcobendas[\s\S]*18 plazas libres de 20[\s\S]*Ver y apuntarme/);
   assert.deepEqual(await names(), ['Iniciación al pádel', 'Partido de fútbol 7', 'Baloncesto al aire libre', 'Yoga en el parque']);
@@ -163,7 +163,7 @@ test('portada: destacada, lista por fecha y avisos de pocas plazas', async () =>
 });
 
 test('buscar y combinar filtros; cada uno se quita por separado y viven en la dirección', async () => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   await page.getByLabel('Qué te apetece').fill('FUTBOL');
   await button('Buscar').click();
   await page.waitForURL(`${BASE}/?buscar=FUTBOL`);
@@ -171,7 +171,7 @@ test('buscar y combinar filtros; cada uno se quita por separado y viven en la di
   assert.deepEqual(await names(), ['Partido de fútbol 7']);
   assert.equal(await page.locator('.event-featured').count(), 0);
 
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   await page.getByLabel('Centro').selectOption('Alcobendas');
   await page.getByLabel('Cuándo').selectOption('Próximos 30 días');
   await button('Buscar').click();
@@ -193,7 +193,7 @@ test('buscar y combinar filtros; cada uno se quita por separado y viven en la di
   assert.equal(await page.getByLabel('Centro').locator('option:checked').innerText(), 'Alcobendas');
   assert.ok(await page.getByLabel('Solo con plazas libres').isChecked());
   await link('Quitar filtros').click();
-  await page.waitForURL(`${BASE}/`);
+  await page.waitForURL(`${BASE}/?vista=lista`);
 
   await page.goto(`${BASE}/?buscar=esgrima&cuando=semana`);
   await see('No hay actividades con «esgrima» esta semana');
@@ -203,7 +203,7 @@ test('buscar y combinar filtros; cada uno se quita por separado y viven en la di
 
 test('en el móvil el menú se pliega y los filtros se eligen en una ventana con el recuento al momento', async () => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   assert.ok(!(await link('Cómo funciona').isVisible()));
   await button('Menú').click();
   await link('Cómo funciona').waitFor();
@@ -331,7 +331,7 @@ test('sin mapa no hay botón, y lo cancelado o pasado no se ofrece', async () =>
   assert.equal(await link('Añadir al calendario').count(), 0);
   assert.equal((await fetch(`${BASE}/eventos/${ids.yoga}/calendario`)).status, 404);
   assert.equal((await fetch(`${BASE}/eventos/no-existe/calendario`)).status, 404);
-  await page.goto(BASE); // La destacada se ha cancelado: el espacio desaparece.
+  await page.goto(`${BASE}/?vista=lista`); // La destacada se ha cancelado: el espacio desaparece.
   await page.locator('.event-cards').waitFor();
   assert.equal(await page.locator('.event-featured').count(), 0);
   await query(`update public.organizations set featured_event_id = $1`, [ids.basket]);
@@ -340,7 +340,7 @@ test('sin mapa no hay botón, y lo cancelado o pasado no se ofrece', async () =>
 test('sin JavaScript se puede buscar, filtrar y usar cada enlace', async () => {
   const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const plain = await context.newPage();
-  await plain.goto(BASE);
+  await plain.goto(`${BASE}/?vista=lista`);
   await plain.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Cómo funciona' }).waitFor();
   await plain.getByLabel('Centro').selectOption('San Sebastián de los Reyes');
   await plain.getByLabel('Qué te apetece').fill('padel');
@@ -354,7 +354,7 @@ test('sin JavaScript se puede buscar, filtrar y usar cada enlace', async () => {
 });
 
 test('las pantallas nuevas caben en móvil, tableta y portátil', async () => {
-  await app.fits('b6-ancho-portada', BASE);
+  await app.fits('b6-ancho-portada', `${BASE}/?vista=lista`);
   await app.fits('b6-ancho-resultados', `${BASE}/?centro=${SANSE}&cuando=30dias&libres=1&buscar=a`);
   await app.fits('b6-ancho-vacio', `${BASE}/?buscar=${'esgrima'.repeat(10)}&libres=1`);
   await app.fits('b6-ancho-evento', `${BASE}/eventos/${ids.basket}`);

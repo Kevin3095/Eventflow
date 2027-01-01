@@ -1,5 +1,5 @@
 // Hace en el navegador lo que Next.js hace en el servidor: elegir la página, prepararla y volver a dibujarla tras cada acción.
-import { Component, Fragment, cloneElement, isValidElement, useSyncExternalStore } from 'react';
+import { Component, Fragment, cloneElement, isValidElement, useMemo, useSyncExternalStore } from 'react';
 import ErrorPage from '../../app/error';
 import NotFoundPage from '../../app/not-found';
 import { DemoMail } from './bar.jsx';
@@ -100,6 +100,15 @@ const listeners = new Set();
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 const useRouterState = () => useSyncExternalStore(subscribe, () => state);
 export const usePathname = () => useRouterState().path;
+
+// Como en Next.js, también se entera de los cambios hechos directamente con history.pushState.
+const searchListeners = new Set();
+const searchChanged = () => searchListeners.forEach((fn) => fn());
+const subscribeSearch = (fn) => { searchListeners.add(fn); return () => searchListeners.delete(fn); };
+export function useSearchParams() {
+  const text = useSyncExternalStore(subscribeSearch, () => location.search);
+  return useMemo(() => new URLSearchParams(text), [text]);
+}
 
 async function show(url) {
   const turn = ++latest;
@@ -206,6 +215,9 @@ export function follow(href, options) {
 
 function listen() {
   history.scrollRestoration = 'manual';
+  const push = history.pushState.bind(history);
+  history.pushState = (...args) => { push(...args); searchChanged(); };
+  window.addEventListener('popstate', searchChanged);
   document.addEventListener('click', (e) => {
     const link = e.target.closest?.('a[href]');
     if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (link.target && link.target !== '_self')) return;

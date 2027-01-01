@@ -69,7 +69,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
     return (
       <Gone title="Este enlace ya no sirve">
         <p>Puede estar incompleto o haberse sustituido por otro. Pide uno nuevo al contacto de la actividad.</p>
-        {account ? <Link className="button" href={ACCOUNT}>Mis actividades</Link> : <Link className="button" href="/#actividades">Ver actividades</Link>}
+        {account ? <Link className="button" href={ACCOUNT}>Mis actividades</Link> : <Link className="button" href="/?vista=lista">Ver actividades</Link>}
       </Gone>
     );
   }
@@ -77,7 +77,7 @@ export default async function OwnRegistrationPage({ params, searchParams }: {
     return (
       <Gone title="Actividad archivada">
         <p>Esta actividad ya no se muestra en la web.</p>
-        <Link className="button" href="/#actividades">Ver actividades</Link>
+        <Link className="button" href="/?vista=lista">Ver actividades</Link>
       </Gone>
     );
   }

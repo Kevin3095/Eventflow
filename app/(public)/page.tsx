@@ -2,15 +2,20 @@ import { ArrowUpRight } from 'lucide-react';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import pista from '@/app/images/pista.jpg';
+import scene from '@/app/images/escena/tarde.webp';
 import { ButtonWithIcon } from '@/components/button-with-icon';
 import { EventCard } from '@/components/event-card';
 import { EventPhoto } from '@/components/event-photo';
 import { Finder, OnlyFree } from '@/components/finder';
 import { Court, Icon } from '@/components/icon';
+import { MapHome } from '@/components/map-home';
+import { PlaceRows } from '@/components/place-rows';
+import { ViewSwitch } from '@/components/view-switch';
+import { lightAt } from '@/lib/daylight';
 import { formatLong } from '@/lib/event-options';
-import { finderUrl, isFiltered, matches, nothingFound, PAGE, readFilters, readShown, WHEN, type Filters, type Params } from '@/lib/finder';
+import { finderUrl, isFiltered, LIST_URL, matches, nothingFound, PAGE, readFilters, readShown, wantsList, WHEN, type Filters, type Params } from '@/lib/finder';
 import { writesMail } from '@/lib/mail';
+import { listPublicPlaces, nextByCenter } from '@/lib/public-places';
 import { groupSeries, listActiveCenters, listPublicEvents, type PublicEvent } from '@/lib/public-events';
 
 export const metadata: Metadata = { title: 'Próximas actividades' };
@@ -58,6 +63,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const filtered = isFiltered(filters);
   const [centers, all] = await Promise.all([listActiveCenters(), listPublicEvents()]);
   const now = new Date();
+  const allPlaces = await listPublicPlaces(all);
+  if (!wantsList(params)) return <MapHome places={allPlaces} centers={centers} next={nextByCenter(all)} light={lightAt(now)} />;
 
   const featured = filtered ? undefined : all.find((e) => e.featured);
   const found = groupSeries(all.filter((e) => e !== featured && !(featured?.seriesId && e.seriesId === featured.seriesId) && matches(e, filters, now)), all)
@@ -89,6 +96,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <OnlyFree filters={filters} />
     </div>
   );
+  // Una instalación no tiene texto, fecha ni plazas que buscar.
+  const places = filters.text || filters.when || filters.free ? [] : allPlaces.filter((p) => (!filters.sport || p.sportId === filters.sport) && (!filters.center || p.centerId === filters.center));
+  const installations = places.length > 0 && (
+    <section className="wrap section compact" id="instalaciones">
+      <h2>Instalaciones</h2>
+      <PlaceRows places={places} />
+    </section>
+  );
   const more = found.length > shown && (
     <Link className="button secondary more" href={finderUrl(filters, shown + PAGE)} scroll={false} prefetch={false}>Ver más</Link>
   );
@@ -96,15 +111,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   return (
     <>
       {filtered ? (
-        <section className="hero results"><div className="wrap"><h1>Actividades</h1></div></section>
+        <section className="hero results"><div className="wrap"><h1>Actividades</h1><ViewSwitch view="list" center={filters.center} /></div></section>
       ) : (
         <section className="hero home">
           <div className="hero-text">
             <h1>Sal del trabajo. <br />Entra en juego.</h1>
             <p>Actividades cerca de tu centro. Apúntate con tu correo, sin crear una cuenta.</p>
+            <ViewSwitch view="list" center="" />
           </div>
           <div className="hero-media">
-            <Image src={pista} alt="" fill sizes="(min-width: 56rem) 55vw, 100vw" loading="eager" fetchPriority="high" />
+            <Image src={scene} alt="" fill sizes="100vw" loading="eager" fetchPriority="high" />
           </div>
         </section>
       )}
@@ -113,6 +129,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           .map(({ sportId, centerId, startsAt, endsAt, spots, availability, seriesId }) => ({ sportId, centerId, startsAt, endsAt, spots, availability, seriesId }))} />
       </div>
       {filtered ? (
+        <>
         <section className="wrap section compact" id="actividades">
           {choices}
           <div className="found">
@@ -122,19 +139,21 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 <span className="sr-only">Quitar filtro: </span>{label}<Icon name="close" />
               </Link>
             ))}
-            {found.length > 0 && <Link className="clear" href="/">Quitar filtros</Link>}
+            {found.length > 0 && <Link className="clear" href={LIST_URL}>Quitar filtros</Link>}
           </div>
           {found.length > 0 ? <><Cards events={found.slice(0, shown)} />{more}</> : (
             <>
               <div className="nothing" role="status">
                 <h2>{nothingFound(filters, sport?.name, center?.name)}</h2>
                 <p>Prueba con {filters.when ? 'otra fecha' : 'otra búsqueda'} o mira todo lo que viene.</p>
-                <Link className="button" href="/">Quitar filtros</Link>
+                <Link className="button" href={LIST_URL}>Quitar filtros</Link>
               </div>
               {all.length > 0 && <><h2>Lo próximo</h2><Cards events={groupSeries(all.filter((e) => e.availability !== 'cancelled'), all).slice(0, 3)} /></>}
             </>
           )}
         </section>
+        {installations}
+        </>
       ) : (
         <>
           <section className="wrap section" id="actividades">
@@ -148,6 +167,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               </>
             )}
           </section>
+          {installations}
           {writesMail() && centers.length > 0 && (
             <section className="wrap section join-notices">
               <div>

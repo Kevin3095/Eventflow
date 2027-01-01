@@ -186,7 +186,7 @@ step('escribir a los apuntados: se revisa, se confirma y cada persona recibe el 
 
 let manage;
 step('pedir avisos en la web: nada empieza hasta confirmarlo desde el correo', async () => {
-  await page.goto(BASE);
+  await page.goto(`${BASE}/?vista=lista`);
   await link('Quiero avisos').click();
   await page.waitForURL(`${BASE}/avisos`);
   await page.getByLabel('Correo electrónico').fill('Veinte@example.com');

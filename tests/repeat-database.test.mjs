@@ -382,3 +382,27 @@ test('el aspecto de un deporte solo lo cambia la administración, y uno desactiv
   await details('admin', one, { sport: id });
   await assert.rejects(details('admin', two, { sport: id }), /INVALID_SPORT/);
 });
+
+test('la web pública solo ve las instalaciones activas y colocadas, sin datos internos', async () => {
+  const seen = async () => (await as('anon', null, (c) => c.query('select * from public.get_public_places()'))).rows;
+  const [sport] = await root("select id from public.sports where name = 'Pádel'");
+  const id = await place('Pista pública');
+  assert.ok(!(await seen()).some((p) => p.id === id), 'sin colocar no se ve');
+  await details('admin', id, { sport: sport.id, text: 'Dos pistas', at: [.5, .4, .52, .41, .3], hours: [{ weekday: 1, opens: '09:00', closes: '24:00' }] });
+  await root("insert into public.place_blocks (place_id, kind, starts_at, ends_at, reason) values ($1, 'closed', now() - interval '1 hour', now() + interval '1 hour', 'Motivo interno')", [id]);
+  const found = (await seen()).find((p) => p.id === id);
+  assert.deepEqual([found.sport_name, found.icon, found.map_x, found.frame_size, found.hours], ['Pádel', 'padel', .5, .3, [{ weekday: 1, opens: '09:00', closes: '24:00' }]]);
+  assert.ok(found.closed_until > new Date());
+  assert.ok(!JSON.stringify(found).includes('Motivo interno') && !('capacity' in found) && !('kind' in found));
+  for (const table of ['places', 'place_hours', 'place_photos', 'place_blocks', 'sports']) {
+    await assert.rejects(as('anon', null, (c) => c.query(`select * from public.${table}`)), /permission denied/, table);
+  }
+  const played = await event(id, 40, 10, 11);
+  assert.equal((await as('anon', null, (c) => c.query('select place_id from public.get_public_events() where id = $1', [played.id]))).rows[0].place_id, id);
+  await root('update public.places set active = false where id = $1', [id]);
+  assert.ok(!(await seen()).some((p) => p.id === id), 'desactivada no se ve');
+  await root('update public.places set active = true where id = $1', [id]);
+  await root('update public.centers set active = false where id = $1', [SANSE]);
+  assert.ok(!(await seen()).some((p) => p.id === id), 'de un centro desactivado no se ve');
+  await root('update public.centers set active = true where id = $1', [SANSE]);
+});

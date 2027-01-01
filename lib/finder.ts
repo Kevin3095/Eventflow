@@ -32,6 +32,19 @@ export const readShown = (params: Params) => {
 
 export const isFiltered = (f: Filters) => Boolean(f.text || f.sport || f.center || f.when || f.free);
 
+/** La lista de actividades. Sin nada más en la dirección, la portada es el mapa. */
+export const LIST_URL = '/?vista=lista';
+/** Un enlace con filtros, o con la vista pedida, lleva a la lista. */
+export const wantsList = (params: Params) => params.vista === 'lista' || (params.vista !== 'mapa' && (isFiltered(readFilters(params)) || params.ver !== undefined));
+
+/** El mapa, con una instalación abierta o solo las de un centro. `?centro=` a secas es la lista. */
+export function mapUrl({ place, center }: { place?: string; center?: string }) {
+  const query = new URLSearchParams();
+  if (center) { query.set('vista', 'mapa'); query.set('centro', center); }
+  if (place) query.set('instalacion', place);
+  return query.size ? `/?${query}` : '/';
+}
+
 export function finderUrl(f: Filters, shown?: number) {
   const query = new URLSearchParams();
   if (f.text) query.set('buscar', f.text);
@@ -40,7 +53,8 @@ export function finderUrl(f: Filters, shown?: number) {
   if (f.when) query.set('cuando', f.when);
   if (f.free) query.set('libres', '1');
   if (shown && shown > PAGE) query.set('ver', String(shown));
-  return query.size ? `/?${query}` : '/';
+  if (!query.size || !isFiltered(f)) query.set('vista', 'lista');
+  return `/?${query}`;
 }
 
 /** Principio y fin del periodo, en días de Madrid. El fin de semana es el que está en curso o el próximo. */

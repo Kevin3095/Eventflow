@@ -22,7 +22,7 @@ export default async function ReviewPage({ params, searchParams }: {
   if (account && !await getPerson()) redirect(ACCOUNT);
   const own = await getOwnRegistration(token);
   const event = own && await getPublicEvent(own.eventId);
-  const others = account ? <Link className="button dark" href={`${ACCOUNT}?ver=historial`}>Volver a mis actividades</Link> : <Link className="button dark" href="/#actividades">Ver otras actividades</Link>;
+  const others = account ? <Link className="button dark" href={`${ACCOUNT}?ver=historial`}>Volver a mis actividades</Link> : <Link className="button dark" href="/?vista=lista">Ver otras actividades</Link>;
   if (!own || !event) {
     return (
       <section className="wrap section own-out">
