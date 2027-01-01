@@ -67,7 +67,7 @@ export function CenterManager({ centers }: { centers: Center[] }) {
           }}>
             <div className="field">
               <label htmlFor="name">Nombre del centro</label>
-              <input id="name" name="name" required maxLength={120} autoComplete="off" autoFocus defaultValue={open.center?.name}
+              <input id="name" name="name" required maxLength={120} autoComplete="off" data-first defaultValue={open.center?.name}
                 aria-invalid={error ? true : undefined} aria-describedby={error ? 'name-error' : undefined} />
               {error && <p className="field-error" id="name-error" role="alert">{error}</p>}
             </div>
@@ -80,7 +80,7 @@ export function CenterManager({ centers }: { centers: Center[] }) {
         <Dialog title="¿Desactivar el centro?" onClose={() => setOpen(null)}>
           <p>En <b>{open.center.name}</b> no se podrán crear eventos y nadie podrá elegirlo al inscribirse. Sus eventos e inscritos se conservan, y puedes volver a activarlo.</p>
           <button className="button destructive solid" type="button" onClick={() => { setOpen(null); toggle(open.center); }}>Sí, desactivar</button>
-          <button className="button secondary" type="button" autoFocus onClick={() => setOpen(null)}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={() => setOpen(null)}>No, volver</button>
         </Dialog>
       )}
     </>

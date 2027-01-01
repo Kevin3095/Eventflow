@@ -76,7 +76,7 @@ export function RetentionForm({ registrations, log }: { registrations: number | 
           <p>Al guardar se borrarán el nombre y el correo de <b>{people(affected ?? 0)}</b> en actividades de hace más de {keep} meses. Las cifras no cambian.</p>
           <p><b>No se puede deshacer.</b></p>
           <button className="button destructive solid" type="button" onClick={save}>Sí, guardar y borrar</button>
-          <button className="button secondary" type="button" autoFocus onClick={() => setAsking(false)}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={() => setAsking(false)}>No, volver</button>
         </Dialog>
       )}
     </form>

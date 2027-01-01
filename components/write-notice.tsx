@@ -39,7 +39,7 @@ function Confirm({ title, subject, count, left, error, pending, onSend, onClose 
       </ul>
       {error && <p className="notice error" role="alert">{error}</p>}
       <button className="button" type="button" disabled={pending} onClick={onSend}>{left === null ? 'Sí, guardar' : 'Sí, enviar'}</button>
-      <button className="button secondary neutral" type="button" autoFocus onClick={onClose}>Volver al mensaje</button>
+      <button className="button secondary neutral" type="button" data-first onClick={onClose}>Volver al mensaje</button>
     </Dialog>
   );
 }

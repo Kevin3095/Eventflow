@@ -42,7 +42,9 @@ export function PlaceAvailability({ name, check, startsAt, endsAt, note, onPlace
     const start = Math.max(from, first), end = Math.min(to, last);
     return { '--from': `${((start - first) / (last - first)) * 100}%`, '--long': `${(Math.max(end - start, .25) / (last - first)) * 100}%` } as CSSProperties;
   };
-  const marks = Array.from({ length: Math.floor((last - first) / 2) + 1 }, (_, i) => first + i * 2);
+  // Cada hora en su sitio de la barra; si el día es largo, de cuatro en cuatro, para que quepan en el móvil.
+  const every = last - first > 16 ? 4 : 2;
+  const marks = Array.from({ length: Math.floor((last - first) / every) + 1 }, (_, i) => { const at = (i * every) / (last - first) * 100; return { hour: first + i * every, style: { left: `${at}%`, translate: `-${at}%` } }; });
   const { blocked, beside, free, next, outside } = check;
   const sameDay = next?.startsAt.slice(0, 10) === day;
   return (
@@ -52,7 +54,7 @@ export function PlaceAvailability({ name, check, startsAt, endsAt, note, onPlace
         {check.day.map((b) => <i key={b.id} className={b.kind} style={bar(span(b))} />)}
         <i className={blocked ? 'own bad' : 'own'} style={bar(own)} />
       </div>
-      <div className="place-hours" aria-hidden="true">{marks.map((h) => <span key={h}>{h}:00</span>)}</div>
+      <div className="place-hours" aria-hidden="true">{marks.map((m) => <span key={m.hour} style={m.style}>{m.hour}:00</span>)}</div>
       <ul className="place-key">
         {check.day.map((b) => <li key={b.id}><i className={b.kind} />{b.kind === 'event' ? b.name : b.kind === 'closed' ? 'Cerrada' : `Reservada${b.name && `: ${b.name}`}`} <span className="muted">{dayText(b, day)}</span></li>)}
         <li><i className={blocked ? 'own bad' : 'own'} />Tu actividad</li>

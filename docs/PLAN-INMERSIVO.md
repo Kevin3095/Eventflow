@@ -1,6 +1,6 @@
 # EventFlow inmersivo · Diagnóstico y plan
 
-Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Fases I4 a I7 hechas; la siguiente es I8.
+Fecha: 01/01/2027. Versión analizada: 0.15.0 (`898407e`). Estado: **aprobado el 01/01/2027**, con la escena y la propuesta de pantallas. Todas las fases hechas.
 
 ## En resumen
 
@@ -101,6 +101,21 @@ De abajo arriba:
 - Estadísticas añade tres lecturas con datos reales: cuándo viene más gente, asistencia por deporte y cada mes frente al periodo anterior.
 - Calendario y Eventos usan el color de cada deporte. Las tablas y los formularios siguen en blanco.
 - No ha hecho falta cambiar la base de datos.
+
+**Cómo ha quedado en I8** (02/01/2027, con la aplicación compilada):
+
+| Primera visita en un móvil (4G, 8 Mb/s, procesador cuatro veces más lento) | Peso | Lo principal se ve en |
+|---|---|---|
+| Mapa | 1,3 MB, casi todo la foto completa, que llega después de la ligera | 1,3 s |
+| Actividad en el mapa | 1,5 MB | 1,3 s |
+| Lista | 0,6 MB | 1,5 s |
+| Inicio del panel | 0,6 MB | 1,4 s |
+| Estadísticas y calendario | 0,3 MB | 0,9 s |
+
+- Nada se mueve mientras carga. Con el ahorro de datos del móvil activado, el mapa se queda con la foto ligera.
+- El contraste se mide sobre la imagen real, texto a texto, en todas las pantallas; el mapa, las fichas e Inicio, con las tres luces. Todo llega al nivel AA.
+- Con el teclado siempre se ve dónde se está. Todas las pantallas caben a 320 px.
+- Se ha corregido lo que no cumplía: «Saltar al contenido», foco en las ventanas, campos tapados por las barras fijas, títulos de las fichas del mapa, páginas no encontradas, enlaces pequeños y fotos de las tarjetas, más ligeras en el móvil.
 
 ## 6. Los tres deportes iniciales
 
@@ -215,7 +230,7 @@ Cada una termina con pruebas, revisión en móvil, tableta y ordenador, y aproba
 | I5 · Mapa | Escenario, marcadores, filtros, zoom, ambiente y vista de lista | I3 e I4 |
 | I6 · Fichas e inscripción | Instalación, actividad, inscripción y confirmación sin salir del mapa | I5 |
 | I7 · Panel | Identidad nueva y estadísticas. [Propuesta visual](https://claude.ai/artifact/PuYie1dqd1UEBBVK2mD5Mq) del 01/01/2027, aprobada y programada | I3 |
-| I8 · Revisión final | Rendimiento, accesibilidad, demo y documentos | Todo |
+| I8 · Revisión final | Rendimiento, accesibilidad, demo y documentos. Hecha el 02/01/2027 | Todo |
 
 El bloque 13 y la publicación real (bloque 8) quedan después. Nada de este plan tiene coste obligatorio.
 

@@ -68,7 +68,7 @@ export function AccessManager({ person, centers }: Props) {
             setRemoving(false);
             run(() => toggleAccess(person.id, false), 'Acceso quitado.');
           }}>Sí, quitar el acceso</button>
-          <button className="button secondary" type="button" autoFocus onClick={() => setRemoving(false)}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={() => setRemoving(false)}>No, volver</button>
         </Dialog>
       )}
     </>

@@ -117,7 +117,7 @@ function DeleteAccount() {
           <p>Para borrar también tus inscripciones, mira <a href="/privacidad">cómo usamos tus datos</a>.</p>
           {error && <p className="notice error" role="alert">{error}</p>}
           <button className="button destructive solid" type="button" disabled={pending} onClick={() => start(async () => setError((await deleteAccount()) ?? null))}>Sí, borrar mi cuenta</button>
-          <button className="button secondary" type="button" autoFocus onClick={() => setOpen(false)}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={() => setOpen(false)}>No, volver</button>
         </Dialog>
       )}
     </>

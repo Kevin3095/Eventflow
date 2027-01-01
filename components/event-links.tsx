@@ -80,7 +80,7 @@ export function EventLinks({ data }: { data: EventLinksData }) {
           {copied === false && (
             <div className="field">
               <label htmlFor="enlace">Cópialo desde aquí</label>
-              <input id="enlace" readOnly value={data.url} autoFocus onFocus={(e) => e.currentTarget.select()} />
+              <input id="enlace" readOnly value={data.url} data-first onFocus={(e) => e.currentTarget.select()} />
             </div>
           )}
           {canShare && (

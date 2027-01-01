@@ -205,7 +205,7 @@ export function PlaceEditor({ place, photos: saved, sports, centers, others, spo
           <button className="button destructive solid" type="button" disabled={pending}
             onClick={() => (asking === 'off' ? run(() => setPlaceActive(place.id, false), 'desactivada') : run(() => deletePlace(place.id), 'eliminada'))}>
             {asking === 'off' ? 'Sí, desactivar' : 'Sí, eliminar'}</button>
-          <button className="button secondary" type="button" autoFocus onClick={() => setAsking(null)}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={() => setAsking(null)}>No, volver</button>
         </Dialog>
       )}
     </>

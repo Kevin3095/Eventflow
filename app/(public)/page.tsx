@@ -144,7 +144,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <section className="wrap section compact" id="actividades">
           {choices}
           <div className="found">
-            {found.length > 0 && <h2 role="status">{found.length === 1 ? '1 actividad' : `${found.length} actividades`}</h2>}
+            {found.length > 0 && <h2><span role="status">{found.length === 1 ? '1 actividad' : `${found.length} actividades`}</span></h2>}
             {tags.map(([label, change]) => (
               <Link key={label as string} className="tag" href={without(change)} prefetch={false}>
                 <span className="sr-only">Quitar filtro: </span>{label}<Icon name="close" />

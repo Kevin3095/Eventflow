@@ -1,6 +1,6 @@
 # EventFlow · Seguimiento del desarrollo
 
-Actualizado: 01/01/2027. Se actualiza al terminar cada bloque.
+Actualizado: 02/01/2027. Se actualiza al terminar cada bloque.
 
 **Estados:** PENDIENTE · EN PLANIFICACIÓN · EN DESARROLLO · IMPLEMENTADO · PROBADO · COMPLETADO · BLOQUEADO.
 Una función solo es COMPLETADA si funciona, tiene pruebas y se ha revisado su aspecto en móvil, tableta y escritorio con el diseño definitivo.
@@ -39,7 +39,7 @@ Orden acordado el 27/12/2026: 9, 10, 11, 12 y 13; al final, lo que queda del 8.
 | I5 | Mapa en la web pública: cámara, luz, marcadores, filtros y lista | COMPLETADO (01/01/2027) |
 | I6 | Fichas e inscripción sin salir del mapa: actividad, formulario, lista de espera, fechas y confirmación; fotos de las instalaciones | COMPLETADO (01/01/2027) |
 | I7 | Nueva imagen del panel y del acceso: Inicio con la foto del complejo y lo de hoy, menú por grupos, pasar lista con marcador, calendario por colores de deporte y estadísticas por día y hora, por deporte y comparadas. [Propuesta visual](https://claude.ai/artifact/PuYie1dqd1UEBBVK2mD5Mq), aprobada | COMPLETADO (01/01/2027) |
-| I8 | Revisión final | PENDIENTE |
+| I8 | Revisión final de rendimiento, accesibilidad, demo y documentos, con la aplicación compilada | COMPLETADO (02/01/2027) |
 
 ## 2. Criterios de aceptación del PRD
 
@@ -71,7 +71,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | 14 Experiencia del participante | Añadir al calendario, cómo llegar y compartir, también al confirmar; consultar y liberar la plaza con el enlace privado; cuenta opcional sin contraseña con próximas, historial, justificante en PDF y datos; apuntarse con un toque | Envío real de correos, necesario para entrar | 8 | COMPLETADO, sin envío real |
 | 15 Valoraciones | De 1 a 5 estrellas con comentario opcional, solo para quien consta que vino; correo al día siguiente a las 10:00; se ven sin nombres y desde tres opiniones; borrar un comentario sin tocar la nota; no son públicas | Envío real de correos | 8 | COMPLETADO, sin envío real |
 | 16 IA y automatizaciones | — | Todo. La IA tiene coste | 13 | PENDIENTE |
-| 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; 360, 820 y 1024 px; etiquetas y errores accesibles; fotos adaptadas a cada pantalla | Estados de carga, modo oscuro | Sin fecha | EN DESARROLLO |
+| 17 Diseño y accesibilidad | Colores, tipografía e iconos comunes; menú lateral, plegable en móvil y tableta; desde 320 px de ancho; etiquetas y errores accesibles; contraste, teclado y nombres comprobados en cada pantalla; fotos adaptadas a cada pantalla | Estados de carga, modo oscuro | Sin fecha | EN DESARROLLO |
 | 18 Seguridad y privacidad | RLS, validación en servidor, sesiones cifradas, aviso informativo, separación por centro y organización, registro de actividad, página de privacidad, corregir y borrar los datos de una persona, borrado automático por plazo, copias cifradas y recuperación | Responsable y plazo, que decide la organización; copia de la web publicada | 8 | EN DESARROLLO |
 | 19 Marketing | — | Todo | 13 | PENDIENTE |
 | 20 Configuración | Deportes, responsable de los datos, plazos, recordatorios y textos de los correos | Otros datos de la organización | 13 | EN DESARROLLO |
@@ -82,7 +82,7 @@ Resultado: 12 de 13 probados de principio a fin.
 - **Tecnología:** Next.js 16, React 19, TypeScript y PostgreSQL local. Sin dependencias sobrantes ni servicios de pago; las fotos se procesan aquí con `sharp` (gratuito, ya venía con Next.js). Los QR (`uqr`, `jsqr`), el Excel (`fflate`) y los PDF (`pdf-lib`, `@pdf-lib/fontkit`) también se hacen aquí, con bibliotecas libres y sin enviar nada fuera. Se conserva.
 - **Tablas:** `organizations`, `organizers` (personas con acceso y su rol), `organizer_centers`, `centers`, `events`, `registrations`, `sports`, `photos`, `places`, `place_blocks`, `place_hours`, `place_photos`, `series`, `activity_log`, y la vista `event_stats`. Aparte, sin acceso desde los roles de la web: `accounts` (cuentas, contraseñas, sesiones, enlaces de acceso e intentos) y `private` (`emails`, `registration_links`, `backups`, `reviews`, `participants` y sus enlaces y sesiones, entre otras).
 - **Funciones:** `get_public_events`, `register_for_event`, `add_registration`, `update_registration`, `cancel_registration`, `set_attendance`, `get_attendance_list`, `log_download`, `list_people`, `save_access`, `set_access_active`, `authorize_access_link`, `save_center`, `set_center_active`, `save_sport`, `save_sport_details`, `save_place_details`, `set_sport_active`, `is_public_photo`, `delete_unused_photos`, `set_featured_event`, `get_featured_event`, `get_own_registration`, `release_own_registration`, `remove_from_waitlist`, `give_place`, `mark_notified`, `renew_registration_link`, `get_privacy`, `erase_person`, `correct_person`, `count_expired_people`, `save_privacy`, `save_retention`, `get_data_settings`, `retry_email`, `find_clashes`, `check_in`, `get_entry`, `mark_rest_absent`, `save_own_review`, `get_event_reviews`, `remove_review_comment`, `save_review_settings`. Internas de la aplicación: `claim_emails`, `add_email_link`, `finish_email`, `request_password_reset`, `purge_old_data`, `photo_bytes`.
-- **Pruebas:** 286 (76 de base de datos, 4 de preparación de Supabase, 5 de copias y 201 de cálculos y con la aplicación en marcha). Los correos de las pruebas los recibe un servidor simulado en este equipo.
+- **Pruebas:** 305 (76 de base de datos, 4 de preparación de Supabase, 5 de copias y 220 de cálculos y con la aplicación en marcha). `review.test.mjs` recorre todas las pantallas con la aplicación compilada, como cuando esté publicada. Los correos de las pruebas los recibe un servidor simulado en este equipo.
 - **Demo:** <https://kevin3095.github.io/Eventflow/>. Usa el código de la aplicación en el navegador, con datos inventados (`demo/`, con 16 pruebas propias). No sustituye a la publicación del bloque 8.
 - **Diseño:** estilos en `app/globals.css`. Fuentes Barlow (licencia OFL) en `app/fonts/` y foto CC0 en `app/images/`: no se pide nada a terceros. Las llamadas a la acción destacadas usan `components/button-with-icon.tsx`, adaptado de Shadcn Space (MIT), con iconos de Lucide (ISC). El menú del panel en pantallas pequeñas (`components/fluid-toggle.tsx`) adapta «Fluid menu», de @deepaksslibra en 21st.dev.
 
@@ -93,7 +93,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | Mi inscripción y lista de espera | `app/(public)/mi-inscripcion/`, `components/private-link.tsx`, `release.tsx`, `lib/own-registration.ts`, `token.ts` |
 | Centros y accesos | `app/panel/personas/`, `centros/`, `actividad/`, `app/entrar/`, `components/access-*.tsx`, `grant-access.tsx`, `center-manager.tsx`, `lib/access.ts` |
 | Fotos y deportes | `lib/photos.ts`, `lib/photo-options.ts`, `app/fotos/`, `app/panel/fotos/`, `app/panel/deportes/`, `components/photo-field.tsx`, `event-photo.tsx`, `event-dialogs.tsx`, `sport-manager.tsx` |
-| Inicio, estadísticas y participantes | `app/panel/page.tsx`, `estadisticas/`, `participantes/`, `components/charts.tsx`, `participant-list.tsx`, `lib/stats.ts`, `lib/period.ts` |
+| Inicio, estadísticas y participantes | `app/panel/page.tsx`, `estadisticas/`, `participantes/`, `components/today-hero.tsx`, `charts.tsx`, `participant-list.tsx`, `lib/stats.ts`, `today.ts`, `insights.ts`, `period.ts` |
 | Calendario del panel | `app/panel/calendario/`, `components/calendar.tsx`, `calendar-dialogs.tsx`, `calendar-filters.tsx`, `clash-check.tsx`, `lib/calendar-view.ts`, `calendar-filter.ts` |
 | Correos | `lib/mail.ts`, `mail-templates.ts`, `maintenance.ts`, `instrumentation.ts`, `app/recuperar/` |
 | Avisos | `app/panel/avisos/`, `app/panel/eventos/[id]/escribir/`, `anunciar/`, `app/(public)/avisos/`, `components/notices.tsx`, `write-notice.tsx`, `mail-preview.tsx`, `mail-off.tsx`, `subscribe-form.tsx`, `lib/notices.ts`, `subscriptions.ts` |
@@ -102,7 +102,7 @@ Resultado: 12 de 13 probados de principio a fin.
 | Mis actividades | `app/(public)/mis-actividades/`, `components/account.tsx`, `lib/participant.ts`, `participant-links.ts` |
 | Privacidad y copias | `app/(public)/privacidad/`, `app/panel/privacidad/`, `components/data-settings.tsx`, `person-data.tsx`, `lib/privacy.ts`, `storage.ts`, `scripts/backup.mjs`, `restore.mjs`, `Hacer copia.cmd` |
 | Acceso y datos | `lib/auth.ts`, `lib/db.ts`, `supabase/migrations/` |
-| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs`, `backup.test.mjs`, `publication.test.mjs`, `publish-db.test.mjs`, `calendar.test.mjs`, `notices.test.mjs`, `qr.test.mjs`, `repeat-database.test.mjs`, `repeat.test.mjs` |
+| Pruebas | `tests/database.test.mjs`, `app.test.mjs`, `public.test.mjs`, `access.test.mjs`, `stats.test.mjs`, `events.test.mjs`, `site.test.mjs`, `waitlist.test.mjs`, `backup.test.mjs`, `publication.test.mjs`, `publish-db.test.mjs`, `calendar.test.mjs`, `notices.test.mjs`, `qr.test.mjs`, `repeat-database.test.mjs`, `repeat.test.mjs`, `map.test.mjs`, `public-map.test.mjs`, `map-signup.test.mjs`, `map-activity.test.mjs`, `panel.test.mjs`, `review.test.mjs` |
 
 ### Errores y riesgos pendientes
 
@@ -138,16 +138,19 @@ Resultado: 12 de 13 probados de principio a fin.
 29. La sesión de «Mis actividades» dura 30 días en ese navegador. En un ordenador compartido hay que cerrarla en «Mis datos»; la página de entrada lo recuerda.
 30. Las actividades anteriores conservan el lugar que tenían escrito. Para que cuenten en la ocupación hay que editarlas y elegir la instalación.
 31. El justificante dice que una persona consta como asistente. No lleva firma ni código para comprobarlo.
+32. La fluidez del mapa y la voz de un lector de pantalla (VoiceOver o TalkBack) están comprobadas en este equipo con un navegador, no en un iPhone ni en un Android de verdad. (Bloque 8)
 
 ### Resueltos
 
 | Fecha | Problema | Solución |
 |---|---|---|
+| 02/01/2027 | Las ventanas de confirmación no controlaban dónde empezaba el teclado ni a dónde volvía | Empiezan en «No, volver» y devuelven el foco al botón que las abrió (`components/dialog.tsx`) |
+| 02/01/2027 | Las barras fijas tapaban el campo enfocado, no se podía saltar el menú y las fichas del mapa no tenían título principal | Corregido y comprobado en todas las pantallas (`tests/review.test.mjs`) |
 | 28/12/2026 | Al cancelar una actividad no se avisaba a nadie | Correo inmediato a quien tiene plaza o espera, con motivo opcional |
 | 25/12/2026 | No había copia de la base de datos ni de las fotos | Copia cifrada con contraseña y recuperación probada en otra carpeta |
 | 25/12/2026 | Quien olvidaba la contraseña dependía de la administración | Enlace por correo de una hora y un solo uso |
 | 23/12/2026 | Sin control de versiones | Repositorio Git local, rama `main` |
-| 25/12/2026 | El historial solo estaba en este equipo | Repositorio privado en GitHub, actualizado con cada avance |
+| 25/12/2026 | El historial solo estaba en este equipo | Repositorio en GitHub, ahora público, actualizado con cada avance |
 | 25/12/2026 | La foto de la portada no llenaba su espacio por un estilo del panel | Estilos de Inicio limitados al panel |
 | 23/12/2026 | La contraseña podía quedar en la URL | El formulario se envía siempre por POST (`components/login-form.tsx`) |
 | 23/12/2026 | Cualquier organizador veía los datos de todos los centros | Roles por centro, aplicados en la base de datos |

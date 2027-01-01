@@ -27,7 +27,7 @@ export function ErasePerson({ email, name, upcoming, onClose, onDone }: {
         const message = await erasePerson(email);
         if (message) setError(message); else onDone();
       })}>{pending ? 'Borrando…' : 'Sí, borrar sus datos'}</button>
-      <button className="button secondary" type="button" autoFocus onClick={onClose}>No borrar</button>
+      <button className="button secondary" type="button" data-first onClick={onClose}>No borrar</button>
     </Dialog>
   );
 }

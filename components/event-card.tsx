@@ -23,7 +23,7 @@ export function EventCard({ name, category, sportName, centerName, startsAt, cap
   return (
     <>
       <div className={`event-band ${category}`}>
-        {photo ? <EventPhoto photo={photo} sizes="(min-width: 80rem) 25rem, (min-width: 44rem) 50vw, 100vw" /> : <Court />}
+        {photo ? <EventPhoto photo={photo} sizes="(min-width: 80rem) 25rem, (min-width: 44rem) 50vw, 16rem" /> : <Court />}
         {date && <p className={photo ? 'date-chip' : 'big-date'}><b>{date.day}</b> {date.month}</p>}
       </div>
       <div className="event-body">

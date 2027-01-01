@@ -133,7 +133,7 @@ export function PlaceWeek({ places, busy, days, day, today, canManage }: {
             const message = await unblockPlace(block.id);
             if (message) setError(message); else done(block.kind === 'closed' ? 'Cierre quitado: vuelve a estar libre.' : 'Reserva quitada: vuelve a estar libre.');
           })}>{block.kind === 'closed' ? 'Volver a abrir' : 'Quitar la reserva'}</button>
-          <button className="button secondary neutral" type="button" autoFocus onClick={() => setOpen(null)}>Volver</button>
+          <button className="button secondary neutral" type="button" data-first onClick={() => setOpen(null)}>Volver</button>
         </Dialog>
       )}
     </>

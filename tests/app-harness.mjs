@@ -13,7 +13,8 @@ import { prepareDatabase, removeLocalPostgres, startLocalPostgres } from '../scr
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
-export async function startApp({ name, port, dbPort, env = {}, host = 'localhost' }) {
+/** `production`: compila y arranca como cuando esté publicada, en vez de en desarrollo. */
+export async function startApp({ name, port, dbPort, env = {}, host = 'localhost', production = false }) {
   const base = `http://localhost:${port}`;
   const browserErrors = [];
   let dir, db, admin, next, browser, output = '';
@@ -37,9 +38,13 @@ export async function startApp({ name, port, dbPort, env = {}, host = 'localhost
     await prepareDatabase(db);
     await prepareDatabase(db); // Un segundo arranque no debe fallar.
     admin = new pg.Pool({ connectionString: db.adminUrl, max: 2 });
-    next = spawn(process.execPath, [join(root, 'node_modules/next/dist/bin/next'), 'dev', '-H', host, '-p', String(port)], {
-      cwd: root, env: { ...process.env, DATABASE_URL: db.appUrl, PHOTOS_DIR: join(dir, 'fotos'), NEXT_DIST_DIR: `.next-test/${name}`, NEXT_TELEMETRY_DISABLED: '1', ...env },
-    });
+    const cli = join(root, 'node_modules/next/dist/bin/next');
+    const options = { cwd: root, env: { ...process.env, DATABASE_URL: db.appUrl, PHOTOS_DIR: join(dir, 'fotos'), NEXT_DIST_DIR: `.next-test/${name}`, NEXT_TELEMETRY_DISABLED: '1', ...env } };
+    if (production) {
+      const built = spawnSync(process.execPath, [cli, 'build'], { ...options, encoding: 'utf8', timeout: 150_000 });
+      if (built.status !== 0) throw new Error(`No se ha podido compilar:\n${built.stdout}${built.stderr}`);
+    }
+    next = spawn(process.execPath, [cli, production ? 'start' : 'dev', '-H', host, '-p', String(port)], options);
     for (const stream of [next.stdout, next.stderr]) stream.on('data', (chunk) => { output += chunk; });
     const limit = Date.now() + 60_000;
     while (!(await fetch(`${base}/login`).then((r) => r.ok, () => false))) {

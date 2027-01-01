@@ -42,7 +42,7 @@ export function DuplicateButton({ event, dates, label }: { event: Event; dates: 
             <p>Se copia todo menos los inscritos. Queda en borrador hasta que lo publiques.</p>
             <div className="field">
               <label htmlFor="newStart">Nueva fecha de inicio</label>
-              <input id="newStart" type="datetime-local" required autoFocus value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+              <input id="newStart" type="datetime-local" required data-first value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
             </div>
             <div>
               <h3>Lo demás se ajusta solo</h3>
@@ -83,7 +83,7 @@ export function ArchiveButton({ event, unmarked, label }: { event: Event; unmark
             setError(message);
             if (ok) setOpen(false);
           })}><Icon name="box" />Sí, archivar</button>
-          <button className="button secondary" type="button" autoFocus onClick={() => setOpen(false)}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={() => setOpen(false)}>No, volver</button>
         </Dialog>
       )}
     </>

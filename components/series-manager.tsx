@@ -76,7 +76,7 @@ export function SeriesDrafts({ id, count, ready }: { id: string; count: number; 
         <Dialog title={`¿Eliminar ${drafts(count)}?`} onClose={() => setAsking(false)}>
           <p>Se {count === 1 ? 'borrará' : 'borrarán'} definitivamente. Las fechas publicadas no cambian.</p>
           <button className="button destructive solid" type="button" disabled={pending} onClick={() => run('delete')}>Sí, eliminar</button>
-          <button className="button secondary" type="button" autoFocus onClick={() => setAsking(false)}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={() => setAsking(false)}>No, volver</button>
         </Dialog>
       )}
     </section>

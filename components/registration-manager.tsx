@@ -6,7 +6,7 @@ import {
   addRegistration, cancelRegistration, givePlace, markNotified, markRestAbsent, removeFromWaitlist, renewLink, setAttendance, updateRegistration,
 } from '@/app/panel/eventos/[id]/inscritos/actions';
 import { NewLink } from '@/components/access-link';
-import { Dialog } from '@/components/dialog';
+import { Dialog, openDialog } from '@/components/dialog';
 import { DownloadList } from '@/components/downloads';
 import { EventHeading } from '@/components/event-heading';
 import { Icon } from '@/components/icon';
@@ -139,7 +139,7 @@ export function RegistrationManager({ eventId, eventName, when, capacity, cover,
       opener.current = null;
     }
   }, [sideKey]);
-  useEffect(() => { if (cancelling) dialog.current?.showModal(); }, [cancelling]);
+  useEffect(() => { if (cancelling) openDialog(dialog.current); }, [cancelling]);
 
   function openSide(next: NonNullable<Side>, from: HTMLElement) {
     opener.current = from;
@@ -403,7 +403,7 @@ export function RegistrationManager({ eventId, eventName, when, capacity, cover,
             const expected = unmarked;
             act(() => markRestAbsent(eventId, expected), '', expected === 1 ? '1 persona marcada como que no ha venido.' : `${expected} personas marcadas como que no han venido.`);
           }}>Sí, marcar</button>
-          <button className="button secondary" type="button" onClick={(e) => e.currentTarget.closest('dialog')?.close()}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={(e) => e.currentTarget.closest('dialog')?.close()}>No, volver</button>
         </Dialog>
       )}
 
@@ -413,7 +413,7 @@ export function RegistrationManager({ eventId, eventName, when, capacity, cover,
             <h2 id="titulo-cancelar">¿Quitar de la lista?</h2>
             <p><b>{cancelling.fullName}</b> perderá su puesto en la lista de espera de {eventName}. EventFlow no envía avisos: díselo tú.</p>
             <button className="button destructive solid" type="button" onClick={() => act(removeFromWaitlist, cancelling.id, `${cancelling.fullName} ya no está en la lista de espera.`)}>Sí, quitar de la lista</button>
-            <button className="button secondary" type="button" autoFocus onClick={() => dialog.current?.close()}>No, volver</button>
+            <button className="button secondary" type="button" data-first onClick={() => dialog.current?.close()}>No, volver</button>
           </>
         )}
         {cancelling && !cancelling.position && (
@@ -421,7 +421,7 @@ export function RegistrationManager({ eventId, eventName, when, capacity, cover,
             <h2 id="titulo-cancelar">¿Cancelar esta plaza?</h2>
             <p><b>{cancelling.fullName}</b> perderá su plaza en {eventName} {first && !closed ? <>y pasará a <b>{first.fullName}</b>, la primera persona en espera</> : 'y quedará libre para otra persona'}. EventFlow no envía avisos: díselo tú.</p>
             <button className="button destructive solid" type="button" onClick={() => act(cancelRegistration, cancelling.id, `Plaza de ${cancelling.fullName} cancelada.`)}>Sí, cancelar la plaza</button>
-            <button className="button secondary" type="button" autoFocus onClick={() => dialog.current?.close()}>No, volver</button>
+            <button className="button secondary" type="button" data-first onClick={() => dialog.current?.close()}>No, volver</button>
           </>
         )}
       </dialog>

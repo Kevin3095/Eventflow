@@ -34,7 +34,7 @@ export function ReviewComments({ eventId, comments }: { eventId: string; comment
           <p>«{removing.comment}»</p>
           <p>No se puede recuperar. {removing.rating === 1 ? 'Su estrella sigue' : `Sus ${removing.rating} estrellas siguen`} contando.</p>
           <button className="button destructive solid" type="button" disabled={pending} onClick={() => remove(removing)}>Sí, borrar</button>
-          <button className="button secondary" type="button" autoFocus onClick={(e) => e.currentTarget.closest('dialog')?.close()}>No, volver</button>
+          <button className="button secondary" type="button" data-first onClick={(e) => e.currentTarget.closest('dialog')?.close()}>No, volver</button>
         </Dialog>
       )}
     </section>

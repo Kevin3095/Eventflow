@@ -47,7 +47,7 @@ export function Release({ asking, ...props }: Props & { asking: boolean }) {
       {open && (
         <Dialog title={title} onClose={() => setOpen(false)}>
           {text}
-          <Confirmation {...props} no={<button className="button secondary" type="button" autoFocus onClick={() => setOpen(false)}>{keep}</button>} />
+          <Confirmation {...props} no={<button className="button secondary" type="button" data-first onClick={() => setOpen(false)}>{keep}</button>} />
         </Dialog>
       )}
     </>

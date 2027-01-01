@@ -7,13 +7,14 @@ import { writesMail } from '@/lib/mail';
 export default function PublicLayout({ children }: { children: ReactNode }) {
   return (
     <>
+      <a className="skip" href="#contenido">Saltar al contenido</a>
       <header className="topbar">
         <div className="wrap">
           <Logo />
           <PublicNav account={writesMail()} />
         </div>
       </header>
-      <main>{children}</main>
+      <main id="contenido" tabIndex={-1}>{children}</main>
       <footer className="footer">
         <div className="wrap">
           <Logo plain />
