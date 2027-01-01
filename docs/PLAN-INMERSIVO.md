@@ -205,7 +205,7 @@ Cada una termina con pruebas, revisión en móvil, tableta y ordenador, y aproba
 | I4 · Datos | Deportes, instalaciones, horarios, fotos y posición; gestión y colocación en el panel | I1. Puede avanzar durante I2 |
 | I5 · Mapa | Escenario, marcadores, filtros, zoom, ambiente y vista de lista | I3 e I4 |
 | I6 · Fichas e inscripción | Instalación, actividad, inscripción y confirmación sin salir del mapa | I5 |
-| I7 · Panel | Identidad nueva y estadísticas | I3 |
+| I7 · Panel | Identidad nueva y estadísticas. [Propuesta visual](https://claude.ai/artifact/PuYie1dqd1UEBBVK2mD5Mq) del 01/01/2027, pendiente de aprobar | I3 |
 | I8 · Revisión final | Rendimiento, accesibilidad, demo y documentos | Todo |
 
 El bloque 13 y la publicación real (bloque 8) quedan después. Nada de este plan tiene coste obligatorio.

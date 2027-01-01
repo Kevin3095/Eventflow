@@ -38,7 +38,7 @@ Orden acordado el 27/12/2026: 9, 10, 11, 12 y 13; al final, lo que queda del 8.
 | I4 | Deportes con icono, color, descripción y foto; instalaciones con deporte, horario, fotos y sitio en la foto | COMPLETADO (01/01/2027) |
 | I5 | Mapa en la web pública: cámara, luz, marcadores, filtros y lista | COMPLETADO (01/01/2027) |
 | I6 | Fichas e inscripción sin salir del mapa: actividad, formulario, lista de espera, fechas y confirmación; fotos de las instalaciones | COMPLETADO (01/01/2027) |
-| I7 | Nueva imagen del panel, con propuesta propia | PENDIENTE |
+| I7 | Nueva imagen del panel, con propuesta propia | EN CURSO: propuesta visual preparada, pendiente de aprobar |
 | I8 | Revisión final | PENDIENTE |
 
 ## 2. Criterios de aceptación del PRD
