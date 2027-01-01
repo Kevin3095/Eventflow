@@ -115,6 +115,10 @@ Para añadir un deporte: se crea, se elige icono y color de un catálogo, se cre
 
 Claude Code no genera fotografías. Hay que crearlas con la herramienta con la que se hizo la referencia u otra similar, y revisar que sus condiciones permitan este uso. Después se encarga de comprobar que coinciden, corregir desviaciones pequeñas, crear las versiones para web y situar los marcadores.
 
+### Estado (01/01/2027)
+
+Recibidas las versiones de atardecer, noche y día con pádel, fútbol 7 y vóley playa, sin interfaz. Superpuestas, coinciden: la diferencia medida es de unos 2 píxeles. **Falta la validación del usuario.** Pendiente: un atardecer más dorado, porque el actual se parece a la noche, y ampliar las tres, que miden unos 1586 × 992. Las imágenes están en `.local/escena/`, fuera del repositorio. Las instrucciones de abajo son las iniciales; al final la imagen de partida fue el atardecer.
+
 ### Orden de trabajo
 
 1. Crear **solo la de noche**, con la referencia adjunta y la instrucción A.
